@@ -339,9 +339,11 @@ def unflatten (K : ℕ) (v : List U8) : Fin K → Sym :=
 
 /-- The decoder invariant for payload chunks `msg`: it needs `16 K` points, its slots are
 sorted sets, and every stored point of slot `s` lies on the polynomial of slot `s`. -/
+-- ANCHOR: Inv
 def Inv {K : ℕ} (msg : Fin K → Sym) (d : PolyDecoder) : Prop :=
   d.pts_needed.val = 16 * K ∧ PolyDecoder.PointsValid d.pts ∧
     ∀ s < 16, ∀ pt ∈ (d.pts.val[s]!).val, pt.y.toGF216 = (codePoly msg s).eval pt.x.toGF216
+-- ANCHOR_END: Inv
 
 open spqr.encoding.polynomial.PolyDecoder.Insts.SpqrEncodingDecoder in
 /-- The code's `PolyDecoder` as a stream decoder. A failing `add_chunk` (a panic in Rust)
@@ -637,9 +639,12 @@ theorem decodedPayload_honest {M : Type} (K : ℕ) (hKN : K ≤ 2 ^ 16) (cd : Co
 any counter to a `PolyDecoder` that holds only points of `p` keeps it so, and the decoder then
 decodes nothing or `p`. `StreamDecoder.Sound.of_inv` turns this step into soundness, with the
 invariant `Inv (cd.ser p)`. -/
+-- ANCHOR: polyStreamDecoder_sound
 theorem polyStreamDecoder_sound {M : Type} (K : ℕ) (hK : 0 < K) (hKN : K ≤ 2 ^ 16)
     (cd : Codec M K) :
-    (polyStreamDecoder K hKN cd).Sound (ecp K hK hKN cd) := by
+    (polyStreamDecoder K hKN cd).Sound (ecp K hK hKN cd)
+-- ANCHOR_END: polyStreamDecoder_sound
+    := by
   refine ErasureCodePayload.Streaming.StreamDecoder.Sound.of_inv (fun p d => Inv (cd.ser p) d)
     (inv_empty K hKN cd) fun d p i hd => ?_
   have hinv : Inv (cd.ser p)

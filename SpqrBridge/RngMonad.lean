@@ -65,9 +65,12 @@ theorem runProg_pure {R α : Type} (i : rand_1.rng.Rng R) (r : Result α) (rng :
 
 /-- Let `R` be a type, and let `i₁` and `i₂` be the RNG instances of `R`. Then, for every state
 `s` and every `rng : R`, `States.send i₁ i₂ s rng = runProg i₁ (sendResult s) rng`. -/
+-- ANCHOR: send_eq_prog
 theorem send_eq_prog {R : Type} (i₁ : rand_1.rng.Rng R) (i₂ : rand_core_1.CryptoRng R)
     (s : States) (rng : R) :
-    States.send i₁ i₂ s rng = runProg i₁ (sendResult s) rng := by
+    States.send i₁ i₂ s rng = runProg i₁ (sendResult s) rng
+-- ANCHOR_END: send_eq_prog
+    := by
   cases s with
   | KeysUnsampled st =>
     simp only [sendResult, sendProg, sendBuf, bind_assoc, pure_bind, runProg_query, sendRest,

@@ -78,6 +78,47 @@ jobs:
           fi
           exit $status
 
+      # Build the Verso Blueprint manual and render it. The `anchor` blocks of the manual compare
+      # each quoted Lean statement with the source, so this step also fails on a stale quote.
+      - name: Render documentation
+        id: docs
+        run: |
+          set -o pipefail
+          # SubVerso's highlighter panics with "index out of bounds" on `NextChunkWrap.lean` and
+          # then continues. The proof build keeps `LEAN_ABORT_ON_PANIC`. This step does not, and
+          # fails below on any other panic.
+          unset LEAN_ABORT_ON_PANIC
+          scripts/render-docs.sh 2>&1 | tee docs-build.log
+          test -f _out/site/html-multi/index.html
+          test -f _out/site/html-multi/Dependency-Graph/index.html
+          test -f _out/site/html-multi/Blueprint-Summary/index.html
+          if grep -E 'KaTeX rejected' docs-build.log; then
+            echo "::error::KaTeX rejected some math in the documentation."
+            exit 1
+          fi
+          # A panic is allowed only if it is "index out of bounds" and the last Lake job line
+          # before it is the highlighting of `SpqrBridge.NextChunkWrap`.
+          if ! awk '
+            /\[[0-9]+\/[0-9]+\]/ { job = $0 }
+            /^(PANIC|backtrace:)/ {
+              if (!(job ~ /SpqrBridge\.NextChunkWrap:highlighted/ &&
+                    prev == "Error: index out of bounds")) {
+                print NR ": " prev " (in: " job ")"; bad = 1
+              }
+            }
+            { prev = $0 }
+            END { exit bad }' docs-build.log; then
+            echo "::error::The documentation build panicked outside the known SubVerso case."
+            exit 1
+          fi
+
+      - name: Upload documentation
+        if: steps.docs.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: docs-site
+          path: _out/site/html-multi
+
       - name: Save Lake cache
         if: >-
           ${{

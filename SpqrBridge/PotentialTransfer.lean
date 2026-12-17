@@ -60,6 +60,7 @@ variable {IK₁ StA₁ StB₁ Rho₁ Rand₁ IK₂ StA₂ StB₂ Rho₂ Rand₂ 
 /-- Two game states are related when their party states are related by `RA` and `RB`, their
 transit arrays hold messages related by `RM` with equal epochs, and all other bookkeeping of the
 correctness game (key tables, counters, current epochs, correctness flag) is equal. -/
+-- ANCHOR: GameRel
 structure GameRel (RA : StA₁ → StA₂ → Prop) (RB : StB₁ → StB₂ → Prop)
     (RM : Rho₁ → Rho₂ → Prop)
     (s₁ : GameState StA₁ StB₁ I Rho₁) (s₂ : GameState StA₂ StB₂ I Rho₂) : Prop where
@@ -74,24 +75,29 @@ structure GameRel (RA : StA₁ → StA₂ → Prop) (RB : StB₁ → StB₂ → 
   tcurA : s₂.tcurA = s₁.tcurA
   tcurB : s₂.tcurB = s₁.tcurB
   correct : s₂.correct = s₁.correct
+-- ANCHOR_END: GameRel
 
 /-- Correspondence of two send results: both refuse, or both succeed with the same key and epoch,
 related messages and related next states. -/
+-- ANCHOR: SendRel
 def SendRel {St₁ St₂ : Type} (R : St₁ → St₂ → Prop) (RM : Rho₁ → Rho₂ → Prop) :
     Option (Option (ℕ × I) × Rho₁ × ℕ × St₁) → Option (Option (ℕ × I) × Rho₂ × ℕ × St₂) → Prop
   | none, none => True
   | some (k₁, ρ₁, t₁, st₁), some (k₂, ρ₂, t₂, st₂) =>
       k₂ = k₁ ∧ RM ρ₁ ρ₂ ∧ t₂ = t₁ ∧ R st₁ st₂
   | _, _ => False
+-- ANCHOR_END: SendRel
 
 /-- Correspondence of two receive results: the second scheme refuses, or both accept with the
 same key and epoch and related next states. A refusal of the second scheme is compatible with any
 result of the first, because it clears the second game's correctness flag. -/
+-- ANCHOR: RecvRel
 def RecvRel {St₁ St₂ : Type} (R : St₁ → St₂ → Prop) :
     Option (Option (ℕ × I) × ℕ × St₁) → Option (Option (ℕ × I) × ℕ × St₂) → Prop
   | _, none => True
   | some (k₁, t₁, st₁), some (k₂, t₂, st₂) => k₂ = k₁ ∧ t₂ = t₁ ∧ R st₁ st₂
   | none, some _ => False
+-- ANCHOR_END: RecvRel
 
 /-- The per-query obligations that relate `S₁` to `S₂`. In each obligation the two game states
 are related, the flag of the first is true, and the second meets `S₂`'s invariant `Inv₂`.
@@ -101,6 +107,7 @@ are related, the flag of the first is true, and the second meets `S₂`'s invari
 * `sendA`, `sendB`: the sends of the two schemes are coupled on `SendRel`.
 * `recvA`, `recvB`: on a delivered message and its related message, the receives agree in the
   sense of `RecvRel`. -/
+-- ANCHOR: TransferObligations
 structure TransferObligations [DecidableEq I]
     (S₁ : SCKAScheme ProbComp IK₁ StA₁ StB₁ I Rho₁ Rand₁)
     (S₂ : SCKAScheme ProbComp IK₂ StA₂ StB₂ I Rho₂ Rand₂)
@@ -126,6 +133,7 @@ structure TransferObligations [DecidableEq I]
     s₁.correct = true → GameRel RA RB RM s₁ s₂ → Inv₂ ik₂ s₂ →
       s₁.msgA n = some (ρ₁, tsnd) → s₂.msgA n = some (ρ₂, tsnd) → RM ρ₁ ρ₂ →
         RecvRel RB (S₁.recvB s₁.stB ρ₁) (S₂.recvB s₂.stB ρ₂)
+-- ANCHOR_END: TransferObligations
 
 /-! ### Game updates preserve the relation -/
 
@@ -220,11 +228,13 @@ variable (RA : StA₁ → StA₂ → Prop) (RB : StB₁ → StB₂ → Prop) (RM
 /-- The potential of a game state of `S₁`: `1` if its flag is false, and otherwise the least
 potential `V₂` of a related game state of `S₂` that meets `Inv₂` for some initial key, capped at
 `1`. -/
+-- ANCHOR: transferPotential
 noncomputable def transferPotential (s₁ : GameState StA₁ StB₁ I Rho₁) : ℝ≥0∞ :=
   if s₁.correct then
     min 1 (⨅ (s₂ : GameState StA₂ StB₂ I Rho₂)
       (_ : GameRel RA RB RM s₁ s₂ ∧ ∃ ik₂, Inv₂ ik₂ s₂), V₂ s₂)
   else 1
+-- ANCHOR_END: transferPotential
 
 variable {RA RB RM Inv₂ V₂}
 

@@ -50,7 +50,9 @@ theorem exists_ok_of_spec {α : Type} {x : Result α} {P : α → Prop} (h : x �
 /-- `InitKey` is `{k : Slice Std.U8 // k.length + 32 ≤ Std.Usize.max}`. `init_a` and `init_b`
 succeed on `k` if and only if `k` satisfies this bound (`init_a_ok`, `init_a_ok_imp`, `init_b_ok`,
 `init_b_ok_imp`). -/
+-- ANCHOR: InitKey
 def InitKey : Type := {k : Slice Std.U8 // k.length + 32 ≤ Std.Usize.max}
+-- ANCHOR_END: InitKey
 
 /-- For every `k : InitKey`, `States.init_a k.1 = ok s` for some `s`. -/
 theorem init_a_ok (k : InitKey) : ∃ s, States.init_a k.1 = ok s := by
@@ -161,9 +163,11 @@ def fillImpl {R : Type} (i : rand_1.rng.Rng R) : QueryImpl fillSpec (StateT R Re
 
 /-- `unifImpl` answers the query `s` with `sliceOf t`, where `sampleB s.length` samples `t`. The
 answer has length `s.length` and does not depend on the content of `s`. -/
+-- ANCHOR: unifImpl
 def unifImpl : QueryImpl fillSpec ProbComp := fun s => do
   let t ← sampleB s.length
   return sliceOf t s.property
+-- ANCHOR_END: unifImpl
 
 /-- `fixedCore buf` is the `RngCore Unit` whose `fill_bytes` returns `ok ((), buf)` on every
 input, and whose `next_u32` and `next_u64` return `fail .panic`. -/
@@ -203,25 +207,31 @@ def noBuf : Slice Std.U8 := Slice.from [] (Nat.zero_le _)
 /-- `sendLen s` is 64 for `KeysUnsampled`, 32 for `HeaderReceived`, and 0 for each other state.
 It is the length of the slice that `sendBuf s` queries (`buf64_length`, `buf32_length`), and 0
 if `sendBuf s` makes no query. -/
+-- ANCHOR: sendLen
 def sendLen : States → ℕ
   | .KeysUnsampled _ => 64
   | .HeaderReceived _ => 32
   | _ => 0
+-- ANCHOR_END: sendLen
 
 /-- `sendBuf s` is the query `buf64` for `KeysUnsampled`, the query `buf32` for `HeaderReceived`,
 and `pure noBuf` for each other state. By `send_eq_prog` (`SpqrBridge.RngMonad`), these are the
 `fill_bytes` calls of the extracted `send`. -/
+-- ANCHOR: sendBuf
 def sendBuf : States → OracleComp fillSpec (Slice Std.U8)
   | .KeysUnsampled _ => liftM (fillSpec.query buf64)
   | .HeaderReceived _ => liftM (fillSpec.query buf32)
   | _ => pure noBuf
+-- ANCHOR_END: sendBuf
 
 /-- `sendProg s` runs `sendBuf s` and, for its value `b`, returns `(b, sendRest s b)`. -/
+-- ANCHOR: sendProg
 noncomputable def sendProg (s : States) :
     OracleComp fillSpec
       (Slice Std.U8 × Result (core.result.Result v1.chunked.states.Send spqr.Error)) := do
   let b ← sendBuf s
   return (b, sendRest s b)
+-- ANCHOR_END: sendProg
 
 /-- `runProg i p rng` is
 `Std.bind ((simulateQ (fillImpl i) p).run rng) (fun q => Std.bind q.1 (fun a => ok (a, q.2)))`.
@@ -291,10 +301,12 @@ noncomputable def recvStep (s : States) (msg : Message) : Option (Option (ℕ ×
 
 /-- `codeSendA s` interprets `sendProg s` with `unifImpl` and returns `stepOf` of the second
 component of the value. -/
+-- ANCHOR: codeSendA
 noncomputable def codeSendA (s : States) :
     ProbComp (Option (Option (ℕ × B 32) × Message × ℕ × States)) := do
   let p ← simulateQ unifImpl (sendProg s)
   return stepOf p.2
+-- ANCHOR_END: codeSendA
 
 /-- `codeSendRleak s` interprets `sendProg s` with `unifImpl`. Let `(b, r)` be the value. If
 `stepOf r = some (k, m, e, s')`, the result is `some (k, m, e, s', b)`. If not, it is `none`. -/
@@ -382,6 +394,7 @@ theorem sampleBuf_length (s : States) (b : Slice Std.U8) (h : b ∈ support (sam
 `initA k = pure (initAState k)` and `initB k = pure (initBState k)`. For both parties, the send is
 `codeSendA`, the receive is `recvStep`, and the send that leaks its randomness is
 `codeSendRleak`. The randomness type is `Slice Std.U8`. -/
+-- ANCHOR: codeScheme
 noncomputable def codeScheme (sampleInitKey : ProbComp InitKey) :
     SCKAScheme ProbComp InitKey States States (B 32) Message (Slice Std.U8) where
   initKeyGen := sampleInitKey
@@ -393,6 +406,7 @@ noncomputable def codeScheme (sampleInitKey : ProbComp InitKey) :
   sendB := codeSendA
   sendBrleak := codeSendRleak
   recvB := recvStep
+-- ANCHOR_END: codeScheme
 
 /-- `CodeReach sA sB mA mB n` is the least predicate with these rules:
 
@@ -406,6 +420,7 @@ noncomputable def codeScheme (sampleInitKey : ProbComp InitKey) :
 So `mA` and `mB` are the messages that A and B sent, and `n` is the number of successful sends.
 A call that returns `none` is not a step. A party can receive a message more than once, and in
 any order. The rules do not use `keyOf`. -/
+-- ANCHOR: CodeReach
 inductive CodeReach : States → States → List Message → List Message → ℕ → Prop
   | init (k : InitKey) : CodeReach (initAState k) (initBState k) [] [] 0
   | sendA {sA sB mA mB n} (buf : Slice Std.U8) (out : v1.chunked.states.Send) :
@@ -420,5 +435,6 @@ inductive CodeReach : States → States → List Message → List Message → �
   | recvB {sA sB mA mB n} (m : Message) (out : v1.chunked.states.Recv) :
       CodeReach sA sB mA mB n → m ∈ mA → codeRecv sB m = some out →
       CodeReach sA out.state mA mB n
+-- ANCHOR_END: CodeReach
 
 end SpqrBridge

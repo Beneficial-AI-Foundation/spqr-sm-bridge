@@ -97,21 +97,26 @@ end Generic
 `sendA := realSendA i₁ i₂ seed` and `sendB := realSendA i₁ i₂ seed`. All other fields, including
 the leaking sends, are those of `codeScheme sampleInitKey`. Each send samples a new state from
 `seed` and drops the final state. -/
+-- ANCHOR: realScheme
 noncomputable def realScheme (sampleInitKey : ProbComp InitKey) {R : Type}
     (i₁ : rand_1.rng.Rng R) (i₂ : rand_core_1.CryptoRng R) (seed : ProbComp R) :
     SCKAScheme ProbComp InitKey States States (B 32) Message (Slice Std.U8) :=
   { codeScheme sampleInitKey with
     sendA := realSendA i₁ i₂ seed
     sendB := realSendA i₁ i₂ seed }
+-- ANCHOR_END: realScheme
 
 /-- Let `IdealRng i₁ seed 64`. Then, for every correctness adversary `adv`,
 `correctnessExp (realScheme sampleInitKey i₁ i₂ seed) adv =ᵈ
 correctnessExp (codeScheme sampleInitKey) adv`. -/
+-- ANCHOR: realScheme_correctnessExp
 theorem realScheme_correctnessExp (sampleInitKey : ProbComp InitKey) {R : Type}
     (i₁ : rand_1.rng.Rng R) (i₂ : rand_core_1.CryptoRng R) (seed : ProbComp R)
     (h : IdealRng i₁ seed 64) (adv : SCKACorrectnessAdversary Message) :
     correctnessExp (realScheme sampleInitKey i₁ i₂ seed) adv =ᵈ
-      correctnessExp (codeScheme sampleInitKey) adv :=
+      correctnessExp (codeScheme sampleInitKey) adv
+-- ANCHOR_END: realScheme_correctnessExp
+    :=
   correctnessExp_evalDistEq (codeScheme sampleInitKey) _ _
     (send_bridge i₁ i₂ seed h) (send_bridge i₁ i₂ seed h) adv
 
@@ -120,12 +125,15 @@ theorem realScheme_correctnessExp (sampleInitKey : ProbComp InitKey) {R : Type}
 `q + 2 < 2 ^ 64`. Then the probability that
 `correctnessExp (realScheme sampleInitKey i₁ i₂ seed) adv` does not return `true` is at most
 `(q : ℝ≥0∞) * codeKem.correctnessError ProbCompRuntime.probComp`. -/
+-- ANCHOR: real_correctness_error_le
 theorem real_correctness_error_le (hB : BridgeObligations) (sampleInitKey : ProbComp InitKey)
     {R : Type} (i₁ : rand_1.rng.Rng R) (i₂ : rand_core_1.CryptoRng R) (seed : ProbComp R)
     (hI : IdealRng i₁ seed 64) (adv : SCKACorrectnessAdversary Message) (q : ℕ)
     (hq : SendQueryBound adv q) (hq64 : q + 2 < 2 ^ 64) :
     1 - Pr{let x ← correctnessExp (realScheme sampleInitKey i₁ i₂ seed) adv}[x = true] ≤
-      (q : ℝ≥0∞) * codeKem.correctnessError ProbCompRuntime.probComp := by
+      (q : ℝ≥0∞) * codeKem.correctnessError ProbCompRuntime.probComp
+-- ANCHOR_END: real_correctness_error_le
+    := by
   rw [(realScheme_correctnessExp sampleInitKey i₁ i₂ seed hI adv).prEvent_eq]
   exact code_correctness_error_le hB sampleInitKey adv q hq hq64
 

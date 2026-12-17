@@ -155,10 +155,13 @@ Then `RelTriple (codeSendA s) ((smScheme sampleInitKey).sendA st) (SendRel RA RM
 
 If `sendLen s` is 64 or 32, both computations sample with `sampleB (sendLen s)`, and the coupling
 is the identity on the sample. If `sendLen s = 0`, both computations are pure. -/
+-- ANCHOR: send_chunked
 theorem send_chunked (hB : BridgeObligations) (sampleInitKey : ProbComp InitKey) (s : States)
     (n : ℕ) (st : SMState) (hreach : ReachParty s n) (hep : s.epochOf.val + 1 < 2 ^ 64)
     (hRA : RA s st) :
-    RelTriple (codeSendA s) ((smScheme sampleInitKey).sendA st) (SendRel RA RM) := by
+    RelTriple (codeSendA s) ((smScheme sampleInitKey).sendA st) (SendRel RA RM)
+-- ANCHOR_END: send_chunked
+    := by
   obtain ⟨σ, hσ, hrel⟩ := hRA
   have h64 : st.epoch < 2 ^ 64 := by rw [← hrel.2.epoch, hσ.epoch]; omega
   have hlen := (sendLen_of_refines s σ hσ).trans (seedLen_of_chunkedRel σ st hrel)
@@ -197,14 +200,20 @@ theorem send_chunked (hB : BridgeObligations) (sampleInitKey : ProbComp InitKey)
 /-! ## Initial states -/
 
 /-- For every `k : InitKey`, `RA (initAState k) (SPQR.Chunked.initA codeParams codeAuth k)`. -/
+-- ANCHOR: ra_initA
 theorem ra_initA (k : InitKey) :
-    RA (initAState k) (SPQR.Chunked.initA codeParams codeAuth k) :=
+    RA (initAState k) (SPQR.Chunked.initA codeParams codeAuth k)
+-- ANCHOR_END: ra_initA
+    :=
   ⟨_, (init_refines codePrims codePrims_agreesSeeded.toCodeAgrees k.1).1 _ (init_a_eq k),
     auth_update_macKey_length _ (by norm_num) _, rfl, rfl⟩
 
 /-- For every `k : InitKey`, `RA (initBState k) (SPQR.Chunked.initB codeParams codeAuth k)`. -/
+-- ANCHOR: ra_initB
 theorem ra_initB (k : InitKey) :
-    RA (initBState k) (SPQR.Chunked.initB codeParams codeAuth k) := by
+    RA (initBState k) (SPQR.Chunked.initB codeParams codeAuth k)
+-- ANCHOR_END: ra_initB
+    := by
   refine ⟨_, (init_refines codePrims codePrims_agreesSeeded.toCodeAgrees k.1).2 _ (init_b_eq k),
     auth_update_macKey_length _ (by norm_num) _, rfl, rfl, ?_, ?_⟩
   · rw [codePrims_headerSize, codePrims_macSize]

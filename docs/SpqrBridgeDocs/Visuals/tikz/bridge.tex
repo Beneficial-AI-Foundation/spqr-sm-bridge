@@ -1,0 +1,30 @@
+% directive: bridgeBridgeFigure
+% aria-label: The conditional bridge. SparsePostQuantumRatchet-verify proves that a successful step of the extracted code is a BraidModel step for some randomness. The bridge assumes the stronger facts of BridgeObligations on reachable runs. This repository relates BraidModel to SPQR.Chunked on every arm. The RNG adapter codeScheme presents the code as an SCKA scheme, and the transfer moves the secure-messaging bound to it.
+\documentclass[tikz,border=6pt]{standalone}
+\input{preamble}
+\begin{document}
+\begin{tikzpicture}[every node/.append style={font=\small}]
+  \node[impl, text width=5.4cm] (rust) at (0, 2.3) {Rust code (SparsePostQuantumRatchet)};
+  \node[impl, text width=5.4cm] (lean) at (0, 1.1) {Lean code (Aeneas extraction)};
+  \node[spec, text width=5.4cm] (braid) at (0, -1.6) {\code{BraidModel}: ML-KEM Braid,\\with the code's deviations};
+  \draw[flow] (rust) -- node[right, label] {Aeneas} (lean);
+  \draw[rel] ([xshift=-1.2cm]lean.south) -- node[left, label, text=proofc, align=right]
+    {proved: a successful step\\is a \code{BraidModel} step\\for \emph{some} randomness} ([xshift=-1.2cm]braid.north);
+  \draw[gapc, very thick, dashed] ([xshift=1.2cm]lean.south) -- node[right, label, text=gapc, align=left]
+    {assumed (\code{BridgeObligations}),\\on reachable runs: send succeeds,\\its randomness is the RNG's\\answer, recv is complete} ([xshift=1.2cm]braid.north);
+  \node[spec, text width=4.4cm] (chunked) at (10.5, -1.6) {\code{SPQR.Chunked}: SM model\\of the code};
+  \node[proof, text width=3.6cm] (bound) at (10.5, -3.4) {SM bound $1 - \Pr[\text{ok}] \le q\varepsilon$};
+  \draw[flow, proofc] (chunked) -- node[right, label, text=proofc] {SM proof} (bound);
+  \draw[rel] (braid.east) -- node[above, label, text=proofc] {\code{ChunkedRel}, every arm}
+    node[below, label, text=proofc] {this repository} (chunked.west);
+  \node[impl, text width=5.4cm] (adapter) at (0, -3.4)
+    {\textbf{RNG adapter} \code{codeScheme}: \code{fill\_bytes} is an\\oracle with uniform answers; failure $\mapsto$ \code{none}};
+  \draw[flow, realc] (lean.west) -- ++(-0.4, 0) |- (adapter.west);
+  \node[proof, text width=2.6cm, line width=1.4pt] (codebound) at (5.0, -3.4)
+    {\textbf{on the code:}\\$1 - \Pr[\text{ok}] \le q\varepsilon$};
+  \draw[flow, realc] (adapter) -- (codebound);
+  \draw[flow, proofc, very thick] (bound.west) -- node[above, label, text=proofc] {transfer} (codebound.east);
+  \node[label, text=trustc] at (0, 3.1) {SparsePostQuantumRatchet-verify};
+  \node[label, text=trustc] at (10.5, -0.8) {secure-messaging (SM)};
+\end{tikzpicture}
+\end{document}

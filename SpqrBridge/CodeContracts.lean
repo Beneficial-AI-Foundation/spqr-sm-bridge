@@ -95,10 +95,13 @@ theorem codeGameInv_pres (sampleInitKey : ProbComp InitKey) :
 
 Consequence: if `s.nA + s.nB ≤ 2^64 - 2`, then `m.epoch.val + 1 < 2^64` for every recorded
 message `m`. -/
+-- ANCHOR: codeGameInv_epochs
 theorem codeGameInv_epochs (s : GameState States States (B 32) Message) (h : CodeGameInv s) :
     s.stA.epochOf.val ≤ s.nA + s.nB + 1 ∧ s.stB.epochOf.val ≤ s.nA + s.nB + 1 ∧
       ∀ n m t, (s.msgA n = some (m, t) ∨ s.msgB n = some (m, t)) →
-        m.epoch.val ≤ s.nA + s.nB :=
+        m.epoch.val ≤ s.nA + s.nB
+-- ANCHOR_END: codeGameInv_epochs
+    :=
   codeGameInvRaw_epochs s h
 
 /-! ## Upstream adapters -/
@@ -139,6 +142,32 @@ theorem codeRecv_stale (s : States) (msg : Message) (h : msg.epoch.val < s.epoch
     codeRecv s msg = some { key := none, state := s } := by
   simp only [codeRecv, recv_of_lt s msg h]
   rfl
+
+/-- Let `hok` be the field `recv_complete` with the state's bound `σ.epoch + 1 < 2 ^ 64` in place
+of the message's bound `msg.epoch.val + 1 < 2 ^ 64`. Then `recv_complete` holds as
+`BridgeObligations` states it. If the message is stale, `codeRecv_stale` and `recv_refines` give
+the result with no bound. Otherwise `msg.epoch ≥ σ.epoch`, so the message's bound gives the
+state's bound. The upstream `recv_ok` (issue #785, statement 2) has the state's bound. -/
+theorem recv_complete_of_state_epoch
+    (hok : ∀ (s : States) (n : ℕ) (σ σ' : BraidModel.State encoding.polynomial.PolyEncoder
+        encoding.polynomial.PolyDecoder) (msg : Message) (k : Option Key),
+      ReachRecv s msg n → Refines s σ → σ.epoch + 1 < 2 ^ 64 →
+        BraidModel.receive codePrims σ (absMsg msg) = some (σ', k) →
+          ∃ out, codeRecv s msg = some out ∧ Refines out.state σ' ∧ out.key.map absKey = k)
+    (s : States) (n : ℕ) (σ σ' : BraidModel.State encoding.polynomial.PolyEncoder
+      encoding.polynomial.PolyDecoder) (msg : Message) (k : Option Key)
+    (hreach : ReachRecv s msg n) (hσ : Refines s σ) (hep : msg.epoch.val + 1 < 2 ^ 64)
+    (hm : BraidModel.receive codePrims σ (absMsg msg) = some (σ', k)) :
+    ∃ out, codeRecv s msg = some out ∧ Refines out.state σ' ∧ out.key.map absKey = k := by
+  rcases Nat.lt_or_ge msg.epoch.val s.epochOf.val with hlt | hge
+  · have hstale := codeRecv_stale s msg hlt
+    obtain ⟨σ'', h1, h2⟩ := recv_refines codePrims codePrims_agreesSeeded.toCodeAgrees s σ hσ
+      msg _ (codeRecv_some hstale)
+    rw [hm] at h1
+    simp only [Option.some.injEq, Prod.mk.injEq, Option.map_none] at h1
+    obtain ⟨rfl, rfl⟩ := h1
+    exact ⟨_, hstale, h2, rfl⟩
+  · exact hok s n σ σ' msg k hreach hσ (by rw [hσ.epoch]; omega) hm
 
 /-! ## Decoder -/
 

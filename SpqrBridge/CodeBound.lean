@@ -37,13 +37,17 @@ open SCKAScheme
 /-! ## The code-side game invariant -/
 
 /-- `s` is the state of one party in a reachable run of the code, with `n` successful sends. -/
+-- ANCHOR: ReachParty
 def ReachParty (s : States) (n : ℕ) : Prop :=
   ∃ sA sB mA mB, CodeReach sA sB mA mB n ∧ (s = sA ∨ s = sB)
+-- ANCHOR_END: ReachParty
 
 /-- `s` is the state of one party in a reachable run of the code, with `n` successful sends, and
 `msg` is a message that the other party sent in that run. -/
+-- ANCHOR: ReachRecv
 def ReachRecv (s : States) (msg : Message) (n : ℕ) : Prop :=
   ∃ sA sB mA mB, CodeReach sA sB mA mB n ∧ ((s = sA ∧ msg ∈ mB) ∨ (s = sB ∧ msg ∈ mA))
+-- ANCHOR_END: ReachRecv
 
 /-- The recorded messages of one party: entry `k + 1` of the transit array is message `k` of the
 run, for `k` below the send count, and every other entry is empty. -/
@@ -52,9 +56,11 @@ def RecordedAs (msg : ℕ → Option (Message × ℕ)) (count : ℕ) (ms : List 
 
 /-- The code game state is a reachable run: its party states, recorded messages and send
 counters are those of one `CodeReach` run. -/
+-- ANCHOR: CodeGameInv
 def CodeGameInv (s : GameState States States (B 32) Message) : Prop :=
   ∃ mA mB, CodeReach s.stA s.stB mA mB (s.nA + s.nB) ∧
     RecordedAs s.msgA s.nA mA ∧ RecordedAs s.msgB s.nB mB
+-- ANCHOR_END: CodeGameInv
 
 /-! ## The budgeted transfer -/
 
@@ -66,6 +72,7 @@ variable {IK₁ StA₁ StB₁ Rho₁ Rand₁ IK₂ StA₂ StB₂ Rho₂ Rand₂ 
 budget `Bud`. A
 send query needs the step obligation only below the budget. A receive query needs it up to the
 budget, which covers the deliveries after the last send. -/
+-- ANCHOR: BudgetedTransferObligations
 structure BudgetedTransferObligations
     (S₁ : SCKAScheme ProbComp IK₁ StA₁ StB₁ I Rho₁ Rand₁)
     (S₂ : SCKAScheme ProbComp IK₂ StA₂ StB₂ I Rho₂ Rand₂)
@@ -95,11 +102,13 @@ structure BudgetedTransferObligations
     s₁.correct = true → Inv₁ s₁ → s₁.nA + s₁.nB ≤ Bud → GameRel RA RB RM s₁ s₂ →
       Inv₂ ik₂ s₂ → s₁.msgA n = some (ρ₁, tsnd) → s₂.msgA n = some (ρ₂, tsnd) → RM ρ₁ ρ₂ →
         RecvRel RB (S₁.recvB s₁.stB ρ₁) (S₂.recvB s₂.stB ρ₂)
+-- ANCHOR_END: BudgetedTransferObligations
 
 /-- Let `S₂` meet the premises of `correctness_error_le_of_potential` with invariant `Inv₂`,
 potential `V₂` and error `ε`. Let `S₁` meet the budgeted obligations against `S₂` with budget
 `Bud`. Then every adversary against `S₁` with at most `q < Bud` sends breaks correctness with
 probability at most `q · ε`. -/
+-- ANCHOR: correctness_error_le_of_budgeted_transfer
 theorem correctness_error_le_of_budgeted_transfer
     (S₁ : SCKAScheme ProbComp IK₁ StA₁ StB₁ I Rho₁ Rand₁)
     (S₂ : SCKAScheme ProbComp IK₂ StA₂ StB₂ I Rho₂ Rand₂)
@@ -116,7 +125,9 @@ theorem correctness_error_le_of_budgeted_transfer
     (RA : StA₁ → StA₂ → Prop) (RB : StB₁ → StB₂ → Prop) (RM : Rho₁ → Rho₂ → Prop) (Bud : ℕ)
     (hobl : BudgetedTransferObligations S₁ S₂ Inv₂ Inv₁ RA RB RM Bud)
     (adv : SCKACorrectnessAdversary Rho₁) (q : ℕ) (hq : SendQueryBound adv q) (hqB : q < Bud) :
-    1 - Pr{let x ← correctnessExp S₁ adv}[x = true] ≤ q * ε :=
+    1 - Pr{let x ← correctnessExp S₁ adv}[x = true] ≤ q * ε
+-- ANCHOR_END: correctness_error_le_of_budgeted_transfer
+    :=
   correctness_error_le_of_budgeted_steps S₁ S₂ Inv₂ V₂ ε hV₂ hinit₂ hpres₂ hstep₂ Inv₁ RA RB RM
     Bud hobl.init hobl.pres hobl.sendA hobl.sendB hobl.recvA hobl.recvB adv q hq hqB
 
@@ -129,6 +140,7 @@ and `send_refines_bytes`, with the types below. These are the premises of
 `code_correctness_error_le` about the extracted code. Constructing it requires proofs of all three
 fields. This file does not prove them. Each field names the issue of
 SparsePostQuantumRatchet-verify that tracks its proof. -/
+-- ANCHOR: BridgeObligations
 structure BridgeObligations : Prop where
   /-- Let `ReachParty s n`, `s.epochOf.val + 1 < 2 ^ 64` and `buf.length = sendLen s`. Then
   `codeSend s buf = some out` for some `out`. Issue #785, statement 1. -/
@@ -154,5 +166,6 @@ structure BridgeObligations : Prop where
         Refines out.state (BraidModel.send codePrims σ buf.val).1 ∧
           absMsg out.msg = (BraidModel.send codePrims σ buf.val).2.1 ∧
           out.key.map absKey = (BraidModel.send codePrims σ buf.val).2.2
+-- ANCHOR_END: BridgeObligations
 
 end SpqrBridge

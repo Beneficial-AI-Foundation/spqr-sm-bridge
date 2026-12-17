@@ -1,0 +1,20 @@
+% directive: bridgeTrustFigure
+% aria-label: What the theorem trusts, in layers: the theorem checked by the Lean kernel; the premises BridgeObligations; the two logical axioms for HKDF and HMAC; the adequacy of the Lean models of libcrux and of the opaque functions; the ideal RNG; the extraction; and the tools Charon, Aeneas, VCVio and Lean.
+\documentclass[tikz,border=6pt]{standalone}
+\input{preamble}
+\begin{document}
+\begin{tikzpicture}[
+    layer/.style={box, minimum width=9.0cm, minimum height=0.6cm, inner sep=3pt, font=\small},
+    why/.style={label, text=trustc, anchor=west, align=left, font=\small}]
+  \node[proof, layer] (thm) at (0, 0) {the theorem, checked by the Lean kernel};
+  \node[gap, layer, below=0.15cm of thm] (l1) {premises: \code{BridgeObligations}, three fields};
+  \node[trust, layer, below=0.15cm of l1] (l2) {logical axioms: HKDF, HMAC};
+  \node[trust, layer, below=0.15cm of l2] (l3) {model adequacy: FIPS 203 for libcrux, opaque functions};
+  \node[trust, layer, below=0.15cm of l3] (l6) {ideal RNG: \code{IdealRng}, a new generator state per send};
+  \node[trust, layer, below=0.15cm of l6] (l4) {the extraction from the Rust code};
+  \node[tool, layer, below=0.15cm of l4] (l5) {tools: Charon, Aeneas and its library, VCVio, Lean};
+  \foreach \n/\t in {l1/{\#785, \#787}, l2/{\code{\#print axioms}}, l3/{review, testing}, l6/{deployment}, l4/{re-extraction}, l5/{tools}} {
+    \node[why] at ([xshift=0.25cm]\n.east) {\t};
+  }
+\end{tikzpicture}
+\end{document}

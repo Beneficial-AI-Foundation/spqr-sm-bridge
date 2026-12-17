@@ -55,6 +55,7 @@ def authOf : BState → Auth
 
 /-- `SameState σ st`: the same state of §2.5 with equal values. The `Braid` header in
 `keysSampled` and `ekReceivedCt1Sampled`, which `Refines` leaves free, is the header of `st`. -/
+-- ANCHOR: SameState
 def SameState : BState → SMState → Prop
   | .keysUnsampled e a, .keysUnsampled core => e = core.ep ∧ a = core.authSt
   | .keysSampled e a dk hdr ek enc, .keysSampled core es =>
@@ -84,21 +85,29 @@ def SameState : BState → SMState → Prop
   | .ct2Sampled e a enc, .ct2Sampled core es =>
     e = core.ep ∧ a = core.authSt ∧ EncRel 5 (by decide) (by decide) ct2Codec enc es
   | _, _ => False
+-- ANCHOR_END: SameState
 
 /-- `ChunkedRel σ st`: `σ` and `st` are the same state with equal values, and the MAC key of
 `σ` has 32 bytes. -/
+-- ANCHOR: ChunkedRel
 def ChunkedRel (σ : BState) (st : SMState) : Prop :=
   (authOf σ).macKey.length = 32 ∧ SameState σ st
+-- ANCHOR_END: ChunkedRel
 
 /-- The relation of party states: the code state refines a `Braid` state that is related to the
 secure-messaging state. -/
+-- ANCHOR: RA
 def RA (s : States) (st : SMState) : Prop := ∃ σ, Refines s σ ∧ ChunkedRel σ st
+-- ANCHOR_END: RA
 
 /-- A code chunk as a secure-messaging chunk. -/
+-- ANCHOR: chunkOfCode
 def chunkOfCode (c : encoding.Chunk) : ℕ × L2.Sym := (c.index.val, c.data)
+-- ANCHOR_END: chunkOfCode
 
 /-- The payloads correspond by constructor. `Ct1Ack false`, which the code never sends, carries
 nothing: like `absMsg`, it corresponds to the `none` payload. -/
+-- ANCHOR: PayloadRel
 def PayloadRel : MessagePayload → SPQR.Chunked.Payload L2.Sym → Prop
   | .None, .none => True
   | .Ct1Ack false, .none => True
@@ -109,9 +118,12 @@ def PayloadRel : MessagePayload → SPQR.Chunked.Payload L2.Sym → Prop
   | .Ct1 c, .ct1 x => x = chunkOfCode c
   | .Ct2 c, .ct2 x => x = chunkOfCode c
   | _, _ => False
+-- ANCHOR_END: PayloadRel
 
 /-- The relation of messages: equal epochs and corresponding payloads. -/
+-- ANCHOR: RM
 def RM (m : Message) (m' : SPQR.Chunked.Message L2.Sym) : Prop :=
   m.epoch.val = m'.epoch ∧ PayloadRel m.payload m'.payload
+-- ANCHOR_END: RM
 
 end SpqrBridge

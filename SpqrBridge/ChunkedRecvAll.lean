@@ -142,10 +142,13 @@ state related to a secure-messaging state, and related messages with epoch headr
 code message was sent by the other party in the same run, the code's
 receive and secure-messaging's receive are related by `RecvRel RA`. It uses the
 `BridgeObligations` field `recv_complete` and the theorem `codeRecv_key_length`. -/
+-- ANCHOR: receive_chunked
 theorem receive_chunked (hB : BridgeObligations) (s : States) (n : ℕ) (st : SMState)
     (msg : Message) (msg' : SPQR.Chunked.Message L2.Sym) (hreach : ReachRecv s msg n)
     (hep : msg.epoch.val + 1 < 2 ^ 64) (hRA : RA s st) (hRM : RM msg msg') :
-    RecvRel RA (recvStep s msg) (SPQR.recvSCKA codeParams codeAuth st msg') := by
+    RecvRel RA (recvStep s msg) (SPQR.recvSCKA codeParams codeAuth st msg')
+-- ANCHOR_END: receive_chunked
+    := by
   obtain ⟨σ, hσ, hrel⟩ := hRA
   exact recvRel_of_braid hB s n σ st msg msg' hreach hσ hep hRM fun r hr =>
     chunked_recv_braid s σ st msg msg' hσ hrel hRM r hr

@@ -86,6 +86,7 @@ theorem spqr_potential_init (P : SPQR.Parameters ProbComp) [DecidableEq P.K]
 that scheme through `TransferObligations` with the invariant of `SPQR.correctness_error_le`. With
 sound stream decoders, every adversary against `S₁` making at most `q` send queries causes a false
 correctness flag with probability at most `q` times the KEM correctness error. -/
+-- ANCHOR: spqr_correctness_error_le_of_transfer
 theorem spqr_correctness_error_le_of_transfer
     (P : SPQR.Parameters ProbComp) [DecidableEq P.K] [DecidableEq P.EpochKey]
     {InitKey AuthState : Type}
@@ -106,7 +107,9 @@ theorem spqr_correctness_error_le_of_transfer
         SPQR.Ct1AckInv s) RA RB RM)
     (adv : SCKACorrectnessAdversary Rho₁) (q : ℕ) (hq : SendQueryBound adv q) :
     1 - Pr{let x ← correctnessExp S₁ adv}[x = true] ≤
-      (q : ℝ≥0∞) * P.det.toKEM.correctnessError ProbCompRuntime.probComp := by
+      (q : ℝ≥0∞) * P.det.toKEM.correctnessError ProbCompRuntime.probComp
+-- ANCHOR_END: spqr_correctness_error_le_of_transfer
+    := by
   refine correctness_error_le_of_transfer S₁ (SPQR.scheme P auth sampleInitKey) _
     (fun s => Braid.failurePotential (SPQR.GameState.toBraid s)) _
     (spqr_potential_ge_one P) (spqr_potential_init P auth sampleInitKey)

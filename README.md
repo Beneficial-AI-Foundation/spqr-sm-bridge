@@ -204,8 +204,11 @@ libcrux. To get a number, relate them:
    SparsePostQuantumRatchet-verify proves this as `encaps2EffectiveState_stateOut`.
 
 Then `ε ≤ ε_SM + δ`, where `ε_SM` is the error of `mlkem768Scheme` and `δ` bounds the
-probability that a 280-triple run fails. A bound on `δ` needs a hypothesis on SHAKE128, because
-it is opaque in both models.
+probability that one of the nine `SampleNTT` runs for the matrix fails within 280 triples. Key
+generation samples the 3×3 matrix from the seed `ρ`. Encapsulation and the re-encryption in
+decapsulation rebuild the same matrix from the same `ρ`, so these are the only runs. If one run
+fails with probability at most `δ₁`, then `δ ≤ 9 δ₁`. A bound on `δ₁` needs a hypothesis on
+SHAKE128, because it is opaque in both models.
 
 The step from these models to libcrux stays trusted. libcrux has no cap, so it agrees with each
 model outside its exhaustion event. Its incremental API has no standard. The evidence for both is
@@ -275,6 +278,27 @@ Then, from the repository root:
 lake exe cache get
 lake build
 ```
+
+## Documentation
+
+`docs/` holds a [Verso Blueprint](https://github.com/leanprover/verso-blueprint) manual of the
+proof, in the style of the secure-messaging blueprint. Each definition and theorem is a blueprint
+node that links to its Lean declarations. A node quotes the Lean statements from the source,
+between `-- ANCHOR:` and `-- ANCHOR_END:` markers. If a quote differs from the source, the build
+fails. The three fields of `BridgeObligations` are nodes without a Lean proof, so the dependency graph and
+the summary show them as open.
+
+To build the manual and render it to `_out/site/html-multi`, run this command from the
+repository root:
+
+```bash
+scripts/render-docs.sh
+```
+
+The figures are SVG files in `docs/SpqrBridgeDocs/Visuals/figures`, made from the TikZ sources in
+`docs/SpqrBridgeDocs/Visuals/tikz`. If you change a source, regenerate the figures with
+`scripts/tikz-to-verso-svg.py`. The header of `docs/SpqrBridgeDocs/Visuals/Figures.lean` gives the
+command. The script needs `pdflatex` and `pdftocairo` or `pdf2svg`.
 
 ## Files
 
