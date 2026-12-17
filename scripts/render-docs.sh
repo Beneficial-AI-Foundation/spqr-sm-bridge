@@ -18,4 +18,6 @@ while [[ $# -gt 0 ]]; do
 done
 
 lake build SecureMessagingDocs.Render SpqrBridgeDocs.Contents
-lake env lean --run docs/SpqrBridgeDocs/Renderers/ContentsMain.lean --output "$output_root"
+# `lake lean` loads the native code of the dependencies, which the renderer calls (MD4Lean).
+renderer=docs/SpqrBridgeDocs/Renderers/ContentsMain.lean
+lake lean "$renderer" -- --run "$renderer" --output "$output_root"
