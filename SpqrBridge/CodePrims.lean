@@ -6,17 +6,20 @@ Authors: Beneficial AI Foundation
 import Spqr.Specs.Braid.StateMachine.Refinement
 import Spqr.Crypto.Fips203.Refinement.EncapsBytes
 import Spqr.Crypto.Fips203.Refinement.KeyPairBytes
-import SpqrBridge.SeededSpecs
+import Spqr.Specs.Braid.StateMachine.SeededPrims
 
 /-!
 # The fixed primitive instance of the bridge
 
-`codePrims` is one named `CodePrims`. Key generation is the FIPS 203 model of `from_seed` on
-the first 64 bytes of its randomness. `Encaps1` is the FIPS 203 model of `encapsulate1` on the
-first 32 bytes. Every other primitive is the code's own function where that function succeeds.
+`codePrims` is one named `CodePrims`. Key generation is `fipsKeyGen`, the FIPS 203 model of
+`from_seed` on the first 64 bytes of its randomness. `Encaps1` is `fipsEncaps1`, the FIPS 203
+model of `encapsulate1` on the first 32 bytes. Both are upstream definitions
+(`Spqr.Specs.Braid.StateMachine.SeededPrims`). Every other primitive is the code's own function
+where that function succeeds. The bridge defines these fields itself, and does not use the
+upstream `seededPrims`, because its proofs unfold them (for example `macSize`).
 
-`CodeAgreesSeeded P` is `CodeAgrees P` with key generation and `Encaps1` pinned to these models.
-`codePrims_agreesSeeded` proves that `codePrims` satisfies it.
+`codePrims_seededAgrees` proves the upstream `SeededAgrees codePrims`: `codePrims` agrees with the
+code, and its key generation and `Encaps1` take the bytes that `fill_bytes` returned.
 
 `fit n l` is the total way to read a byte list as `n` bytes: `l` itself when it has length
 `n`, and `n` zero bytes otherwise. The bridge uses it wherever a secure-messaging field must
@@ -37,40 +40,7 @@ def fit (n : ℕ) (l : List Std.U8) : {b : List Std.U8 // b.length = n} :=
 theorem fit_of_length {n : ℕ} {l : List Std.U8} (h : l.length = n) : (fit n l).1 = l := by
   simp only [fit, h, ↓reduceDIte]
 
-/-! ## Seeds and messages from randomness -/
-
-/-- The 64-byte FIPS 203 seed read from the first bytes of `r`, zero-padded. -/
-def seedOfBytes (r : Bytes) : Fin 64 → UInt8 := fun i => (r.getD i.val 0#u8).toUInt8
-
-/-- The 32-byte FIPS 203 message read from the first bytes of `r`, zero-padded. -/
-def msgOfBytes (r : Bytes) : Fin 32 → UInt8 := fun i => (r.getD i.val 0#u8).toUInt8
-
-/-- Key generation on randomness `r`: `(dk, ek_header, ek_vector)` of the FIPS 203 model of
-`from_seed`. -/
-noncomputable def seededKeyGen (r : Bytes) : Bytes × Bytes × Bytes :=
-  (Fips203.Refinement.keyPairList (seedOfBytes r),
-    Fips203.Refinement.toU8List (Fips203.Refinement.pk1Bytes (seedOfBytes r)),
-    Fips203.Refinement.toU8List (Fips203.Refinement.pk2Bytes (seedOfBytes r)))
-
-/-- `Encaps1` on a header and randomness `r`: `(encaps_secret, ct1, shared_secret)` of the
-FIPS 203 model of `encapsulate1`. A header shorter than 64 bytes gives empty outputs; the code
-rejects such headers. -/
-noncomputable def seededEncaps1 (hdr r : Bytes) : Bytes × Bytes × Bytes :=
-  if h : 64 ≤ hdr.length then
-    (Fips203.Refinement.toU8List (Fips203.Refinement.stateOut hdr h (msgOfBytes r)),
-      Fips203.Refinement.ct1List hdr h (msgOfBytes r),
-      Fips203.Refinement.toU8List (Fips203.Refinement.ssOut hdr h (msgOfBytes r)))
-  else ([], [], [])
-
 /-! ## The instance -/
-
-/-- `CodeAgrees P`, with key generation and `Encaps1` fixed to the FIPS 203 models of the code's
-seeded calls. -/
-structure CodeAgreesSeeded (P : CodePrims) : Prop extends CodeAgrees P where
-  /-- Key generation is `from_seed` on the first 64 bytes. -/
-  keyGenSeed : ∀ r, P.keyGen r = seededKeyGen r
-  /-- `Encaps1` is `encapsulate1` on the first 32 bytes. -/
-  encaps1Seed : ∀ hdr r, P.encaps1 hdr r = seededEncaps1 hdr r
 
 /-- `pick p` is a value that satisfies `p` when there is one. -/
 noncomputable def pick {β : Type} [Nonempty β] (p : β → Prop) : β :=
@@ -87,7 +57,7 @@ instance : Nonempty encoding.polynomial.PolyDecoder :=
 instance : Nonempty encoding.Chunk := ⟨⟨0#u16, Array.repeat 32#usize 0#u8⟩⟩
 
 /-- The fixed primitive instance. It is `codeAgrees_exists`'s construction, except that key
-generation and `Encaps1` are the seeded FIPS 203 models.
+generation and `Encaps1` are `fipsKeyGen` and `fipsEncaps1`.
 
 `pick`, the `Nonempty` instances above and this construction are adapted from
 `Spqr/Specs/Braid/StateMachine/Refinement.lean` of SparsePostQuantumRatchet-verify (Apache-2.0,
@@ -104,8 +74,8 @@ noncomputable def codePrims : CodePrims where
   message d := pick fun o => ∃ m,
     encoding.polynomial.PolyDecoder.Insts.SpqrEncodingDecoder.decoded_message d = ok m ∧
       o = m.map (·.val)
-  keyGen := seededKeyGen
-  encaps1 := seededEncaps1
+  keyGen := fipsKeyGen
+  encaps1 := fipsEncaps1
   encaps2 es _ ek := pick fun ct2 => ∃ ekv esv ct2v : alloc.vec.Vec Std.U8,
     ekv.val = ek ∧ esv.val = es ∧ incremental_mlkem768.encaps2 ekv esv = ok ct2v ∧
       ct2 = ct2v.val
@@ -131,11 +101,11 @@ noncomputable def codePrims : CodePrims where
     out = crypto.hkdf (List.replicate 32 0#u8) ss
       (Spqr.V1.Unchunked.SendCt.sckaKeyLabel ++ (core.num.U64.to_be_bytes ep).val) 32
 
-/-- `codePrims` agrees with the code on its seeded calls. The fields other than `keyGen` and
-`encaps1` follow `codeAgrees_exists`. `keyGen` and `encaps1` follow `generate_spec` and the
-`encaps1` spec of #661, with the seed and the message read back from the bytes that
-`fill_bytes` wrote. -/
-theorem codePrims_agreesSeeded : CodeAgreesSeeded codePrims := by
+/-- `codePrims` agrees with the code, and its key generation and `Encaps1` take the bytes that
+`fill_bytes` returned. The fields other than `keyGen` and `encaps1` follow `codeAgrees_exists`.
+`keyGen` and `encaps1` are those of `seededPrims`, so their arms follow the upstream
+`generate_ok_fill`, `encaps1_ok_fill` and `seededAgrees`. -/
+theorem codePrims_seededAgrees : SeededAgrees codePrims := by
   have pick_eq : ∀ {β : Type} [Nonempty β] {p : β → Prop} {b : β}, p b →
       (∀ b', p b' → b' = b) → pick p = b := by
     intro β _ p b hb hu
@@ -150,7 +120,7 @@ theorem codePrims_agreesSeeded : CodeAgreesSeeded codePrims := by
   have hV : ∀ a b : alloc.vec.Vec Std.U8, a.val = b.val → a = b :=
     fun a b h => (alloc.vec.Vec.eq_iff a b).mpr h
   have hS : ∀ a b : Slice Std.U8, a.val = b.val → a = b := fun a b h => (Slice.eq_iff a b).mpr h
-  refine { toCodeAgrees := ?_, keyGenSeed := fun _ => rfl, encaps1Seed := fun _ _ => rfl }
+  refine ⟨?_, seededAgrees.keyGen_seed, seededAgrees.encaps1_seed⟩
   constructor
   · intro msg e h
     refine pick_eq ⟨msg, rfl, h⟩ ?_
@@ -171,16 +141,11 @@ theorem codePrims_agreesSeeded : CodeAgreesSeeded codePrims := by
     rintro o ⟨m', h', rfl⟩
     rw [ok_unique h h']
   · intro R i₁ i₂ rng rng' k h
-    obtain ⟨seed, hdk, hhdr, hek⟩ := generate_ok_seed i₁ i₂ rng rng' k h
-    have hs : seedOfBytes (Fips203.Refinement.toU8List seed) = seed :=
-      funext (toU8List_getD seed)
-    exact ⟨Fips203.Refinement.toU8List seed, by
-      simp only [codePrims, seededKeyGen, hs, hdk, hhdr, hek]⟩
+    obtain ⟨b, -, hk⟩ := generate_ok_fill i₁ i₂ rng rng' k h
+    exact ⟨_, hk⟩
   · intro R i₁ i₂ rng rng' hdr ct1 es ss h
-    obtain ⟨h64, m, h1, h2, h3⟩ := encaps1_ok_msg i₁ i₂ hdr rng rng' ct1 es ss h
-    have hm : msgOfBytes (Fips203.Refinement.toU8List m) = m := funext (toU8List_getD m)
-    exact ⟨Fips203.Refinement.toU8List m, by
-      simp only [codePrims, seededEncaps1, h64, _root_.dite_true, hm, h1, h2, h3]⟩
+    obtain ⟨b, -, he⟩ := encaps1_ok_fill i₁ i₂ hdr rng rng' ct1 es ss h
+    exact ⟨_, he⟩
   · intro ek es ct2 hdr h
     refine pick_eq ⟨ek, es, ct2, rfl, rfl, h, rfl⟩ ?_
     rintro _ ⟨ekv, esv, ct2v, h1, h2, h', rfl⟩

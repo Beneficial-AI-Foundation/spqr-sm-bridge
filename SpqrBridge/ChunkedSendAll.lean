@@ -205,7 +205,7 @@ theorem ra_initA (k : InitKey) :
     RA (initAState k) (SPQR.Chunked.initA codeParams codeAuth k)
 -- ANCHOR_END: ra_initA
     :=
-  ⟨_, (init_refines codePrims codePrims_agreesSeeded.toCodeAgrees k.1).1 _ (init_a_eq k),
+  ⟨_, (init_refines codePrims codePrims_seededAgrees.toCodeAgrees k.1).1 _ (init_a_eq k),
     auth_update_macKey_length _ (by norm_num) _, rfl, rfl⟩
 
 /-- For every `k : InitKey`, `RA (initBState k) (SPQR.Chunked.initB codeParams codeAuth k)`. -/
@@ -214,7 +214,7 @@ theorem ra_initB (k : InitKey) :
     RA (initBState k) (SPQR.Chunked.initB codeParams codeAuth k)
 -- ANCHOR_END: ra_initB
     := by
-  refine ⟨_, (init_refines codePrims codePrims_agreesSeeded.toCodeAgrees k.1).2 _ (init_b_eq k),
+  refine ⟨_, (init_refines codePrims codePrims_seededAgrees.toCodeAgrees k.1).2 _ (init_b_eq k),
     auth_update_macKey_length _ (by norm_num) _, rfl, rfl, ?_, ?_⟩
   · rw [codePrims_headerSize, codePrims_macSize]
     exact codePrims_decoderNew 3 (by decide) hdrCodec

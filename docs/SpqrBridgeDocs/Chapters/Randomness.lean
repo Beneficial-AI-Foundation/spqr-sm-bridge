@@ -48,7 +48,7 @@ The randomness of a send, from the extracted code to a probabilistic computation
 :::defTitle "bridge_send_program" "The send as an oracle program"
 :::
 
-::::definition "bridge_send_program" (parent := "bridge_randomness") (lean := "SpqrBridge.fillSpec, SpqrBridge.sendLen, SpqrBridge.sendBuf, SpqrBridge.sendRest, SpqrBridge.sendProg, SpqrBridge.runProg") (uses := "bridge_code_machine")
+::::definition "bridge_send_program" (parent := "bridge_randomness") (lean := "SpqrBridge.fillSpec, spqr.v1.chunked.states.sendLen, SpqrBridge.sendBuf, spqr.v1.chunked.states.sendRest, SpqrBridge.sendProg, SpqrBridge.runProg") (uses := "bridge_code_machine")
 `fillSpec` is the oracle specification of `fill_bytes`: a query is a slice of bytes, and the
 answer is a slice of bytes. `sendLen s` is the number of bytes that a send from `s` reads:
 
@@ -57,20 +57,11 @@ answer is a slice of bytes. `sendLen s` is the number of bytes that a send from 
 * 0 in every other state.
 
 `sendBuf s` queries `fill_bytes` once with a buffer of `sendLen s` bytes, or not at all if
-`sendLen s = 0`. `sendRest s b` is the extracted `send`, run with an RNG whose `fill_bytes`
-returns `b`. `sendProg s` runs `sendBuf s`, and for its answer `b` it returns `b` and
+`sendLen s = 0`. `sendRest s b` is the extracted `send`, run with the constant generator
+`constRng b`, whose `fill_bytes` returns `b`. SparsePostQuantumRatchet-verify defines `sendLen`,
+`constRng` and `sendRest`. `sendProg s` runs `sendBuf s`, and for its answer `b` it returns `b` and
 `sendRest s b`. `runProg i p rng` runs an oracle program `p` with the `fill_bytes` of a real RNG
 `i`, from the state `rng`.
-
-:::leanPillCaption "bytes read by a send"
-:::
-
-```anchor sendLen (project := ".") (module := SpqrBridge.Adapter)
-def sendLen : States → ℕ
-  | .KeysUnsampled _ => 64
-  | .HeaderReceived _ => 32
-  | _ => 0
-```
 
 :::leanPillCaption "the calls of fill_bytes"
 :::

@@ -34,21 +34,21 @@ randomness. So `fit` is the identity on all three. -/
 theorem keyGen_lengths (r : Bytes) :
     (codePrims.keyGen r).1.length = 2400 ∧ (codePrims.keyGen r).2.1.length = 64 ∧
       (codePrims.keyGen r).2.2.length = 1152 := by
-  exact seededKeyGen_lengths r
+  exact fipsKeyGen_lengths r
 
 /-- On a 64-byte header, `Encaps1` returns a 2080-byte state, a 960-byte `ct1` and a 32-byte
 shared secret. -/
 theorem encaps1_lengths (hdr r : Bytes) (h : hdr.length = 64) :
     (codePrims.encaps1 hdr r).1.length = 2080 ∧ (codePrims.encaps1 hdr r).2.1.length = 960 ∧
       (codePrims.encaps1 hdr r).2.2.length = 32 := by
-  exact seededEncaps1_lengths hdr r (by omega)
+  exact fipsEncaps1_lengths hdr r (by omega)
 
 /-- Where the code's `encaps2` succeeds, `codePrims.encaps2` is its result, of 128 bytes. The
 header argument is ignored, as in the code. -/
 theorem encaps2_agree (ek es ct2 : alloc.vec.Vec Std.U8) (hdr : Bytes)
     (h : incremental_mlkem768.encaps2 ek es = ok ct2) :
     codePrims.encaps2 es.val hdr ek.val = ct2.val ∧ ct2.length = 128 := by
-  exact ⟨codePrims_agreesSeeded.encaps2 ek es ct2 hdr h, encaps2_ok_length ek es ct2 h⟩
+  exact ⟨codePrims_seededAgrees.encaps2 ek es ct2 hdr h, encaps2_ok_length ek es ct2 h⟩
 
 /-- Let `ek.length = 1152` and `es.length = 2080`. Then `incremental_mlkem768.encaps2 ek es = ok ct2`
 for some `ct2`. The statement gives no property of `ct2`. This is the success part of #788. -/
@@ -60,13 +60,13 @@ theorem encaps2_ok (ek es : alloc.vec.Vec Std.U8) (hek : ek.length = 1152)
 theorem decaps_agree (dk ct1 ct2 ss : alloc.vec.Vec Std.U8)
     (h : incremental_mlkem768.decaps dk ct1 ct2 = ok ss) :
     codePrims.decaps dk.val ct1.val ct2.val = ss.val ∧ ss.length = 32 := by
-  exact ⟨codePrims_agreesSeeded.decaps dk ct1 ct2 ss h, decaps_ok_length dk ct1 ct2 ss h⟩
+  exact ⟨codePrims_seededAgrees.decaps dk ct1 ct2 ss h, decaps_ok_length dk ct1 ct2 ss h⟩
 
 /-- On `u64` epochs, the total `KDF_OK` is the code's HKDF call. -/
 theorem kdfOK_agree (k : B 32) (ep : Std.U64) :
     (kdfOKTotal k ep.val).1 = crypto.hkdf (List.replicate 32 0#u8) k.1
       (Spqr.V1.Unchunked.SendCt.sckaKeyLabel ++ (core.num.U64.to_be_bytes ep).val) 32 := by
-  rw [kdfOKTotal, codePrims_agreesSeeded.kdfOk k.1 ep]
+  rw [kdfOKTotal, codePrims_seededAgrees.kdfOk k.1 ep]
   exact fit_of_length (crypto.hkdf_length _ _ _ _)
 
 /-- Let `k.length ≤ u32::MAX` and `d.length ≤ u32::MAX`. Then `codePrims.mac k d` has 32 bytes.
@@ -119,7 +119,7 @@ theorem reachParty_refines (s : States) (n : ℕ) (h : ReachParty s n) :
     rintro s buf out hout ⟨σ, hσ⟩
     obtain ⟨rng', hs'⟩ := codeSend_some hout
     obtain ⟨r, hr', -⟩ :=
-      send_refines P hP (fixedRng buf) (fixedCrypto buf) s σ hσ () rng' out hs'
+      send_refines P hP (constRng buf) (constCrypto buf) s σ hσ () rng' out hs'
     exact ⟨_, hr'⟩
   have hrecv : ∀ (s : States) (msg : Message) (out : v1.chunked.states.Recv),
       codeRecv s msg = some out → (∃ σ, Refines s σ) → ∃ σ, Refines out.state σ := by
@@ -161,7 +161,7 @@ theorem recv_complete_of_state_epoch
     ∃ out, codeRecv s msg = some out ∧ Refines out.state σ' ∧ out.key.map absKey = k := by
   rcases Nat.lt_or_ge msg.epoch.val s.epochOf.val with hlt | hge
   · have hstale := codeRecv_stale s msg hlt
-    obtain ⟨σ'', h1, h2⟩ := recv_refines codePrims codePrims_agreesSeeded.toCodeAgrees s σ hσ
+    obtain ⟨σ'', h1, h2⟩ := recv_refines codePrims codePrims_seededAgrees.toCodeAgrees s σ hσ
       msg _ (codeRecv_some hstale)
     rw [hm] at h1
     simp only [Option.some.injEq, Prod.mk.injEq, Option.map_none] at h1

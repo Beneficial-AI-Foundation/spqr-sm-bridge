@@ -12,29 +12,29 @@ import Spqr.Specs.IncrementalMlkem768.Encaps2
 /-!
 # Facts about `codePrims`
 
-Lengths of the seeded key generation and `Encaps1`, and the code's `ek` check on generated keys.
+Lengths of `fipsKeyGen` and `fipsEncaps1`, and the code's `ek` check on generated keys.
 -/
 
 namespace SpqrBridge
 
-open Aeneas Aeneas.Std Result spqr BraidModel
+open Aeneas Aeneas.Std Result spqr spqr.v1.chunked.states BraidModel
 
 /-- `fit` on a list of the right length, as a subtype equation. -/
 theorem fit_eq {n : ℕ} {l : List Std.U8} (h : l.length = n) : fit n l = ⟨l, h⟩ :=
   Subtype.ext (fit_of_length h)
 
-/-- The seeded key generation has the code's lengths: 2400, 64 and 1152 bytes. -/
-theorem seededKeyGen_lengths (r : Bytes) :
-    (seededKeyGen r).1.length = 2400 ∧ (seededKeyGen r).2.1.length = 64 ∧
-      (seededKeyGen r).2.2.length = 1152 := by
-  simp only [seededKeyGen, Fips203.Refinement.keyPairList_length,
+/-- `fipsKeyGen` has the code's lengths: 2400, 64 and 1152 bytes. -/
+theorem fipsKeyGen_lengths (r : Bytes) :
+    (fipsKeyGen r).1.length = 2400 ∧ (fipsKeyGen r).2.1.length = 64 ∧
+      (fipsKeyGen r).2.2.length = 1152 := by
+  simp only [fipsKeyGen, Fips203.Refinement.keyPairList_length,
     Fips203.Refinement.toU8List_length, and_self]
 
-/-- On a header of at least 64 bytes, the seeded `Encaps1` has the code's lengths. -/
-theorem seededEncaps1_lengths (hdr r : Bytes) (h : 64 ≤ hdr.length) :
-    (seededEncaps1 hdr r).1.length = 2080 ∧ (seededEncaps1 hdr r).2.1.length = 960 ∧
-      (seededEncaps1 hdr r).2.2.length = 32 := by
-  simp only [seededEncaps1, h, _root_.dite_true, Fips203.Refinement.toU8List_length,
+/-- On a header of at least 64 bytes, `fipsEncaps1` has the code's lengths. -/
+theorem fipsEncaps1_lengths (hdr r : Bytes) (h : 64 ≤ hdr.length) :
+    (fipsEncaps1 hdr r).1.length = 2080 ∧ (fipsEncaps1 hdr r).2.1.length = 960 ∧
+      (fipsEncaps1 hdr r).2.2.length = 32 := by
+  simp only [fipsEncaps1, h, _root_.dite_true, Fips203.Refinement.toU8List_length,
     Fips203.Refinement.ct1List_length]
   exact ⟨rfl, trivial, trivial⟩
 
@@ -52,7 +52,7 @@ theorem codePrims_ekMatches_generated (seed : Fin 64 → UInt8) :
     (alloc.vec.Vec.from_val _ _) (alloc.vec.Vec.from_val _ _)
   obtain ⟨b, hb⟩ := exists_ok_of_spec hs
   have hb' := WP.post_of_ok hs hb
-  have := codePrims_agreesSeeded.ekMatches ek hdr b hb
+  have := codePrims_seededAgrees.ekMatches ek hdr b hb
   rw [hb', alloc.vec.Vec.from_val, alloc.vec.Vec.from_val] at this
   exact this
 
@@ -99,7 +99,7 @@ theorem mac_length_u32 (k d : Bytes) (hk : k.length ≤ Std.U32.max) (hd : d.len
     (by simp only [ks, Slice.length, Slice.from_val]; exact hk)
     (by simp only [ds, Slice.length, Slice.from_val]; exact hd)
   obtain ⟨t, ht⟩ := exists_ok_of_spec hs
-  have := codePrims_agreesSeeded.mac ks ds t ht
+  have := codePrims_seededAgrees.mac ks ds t ht
   simp only [ks, ds, Slice.from_val] at this
   have hl := WP.post_of_ok hs ht
   rw [this]
