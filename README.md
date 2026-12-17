@@ -8,9 +8,10 @@ as an SCKA scheme by an adapter. The machine is the Aeneas extraction verified i
 [SparsePostQuantumRatchet-verify](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify).
 The result does not cover the rest of the library, such as serialization or the public API.
 
-This is a proof of concept. The theorem is conditional on three facts about the code that are not
-proved yet. It also depends on a trusted base: two axioms, and Lean models of the external
-functions that the code calls. Both lists are in [Assumptions](#assumptions).
+The theorem has no premise about the code. It is about the Lean model of the code, and it depends on
+a trusted base: two axioms, and Lean models of the external functions that the code calls. Both
+lists are in [Assumptions](#assumptions). The result gives no number yet, because the correctness
+error `ε` of the ML-KEM model is not bounded (see [Limits](#limits)).
 
 ## Result
 
@@ -27,7 +28,7 @@ at all. Then
 where `ε` is the correctness error of `codeKem`, the KEM that the code's ML-KEM-768 models define.
 
 ```lean
-theorem code_correctness_error_le (hB : BridgeObligations) (sampleInitKey : ProbComp InitKey)
+theorem code_correctness_error_le (sampleInitKey : ProbComp InitKey)
     (adv : SCKACorrectnessAdversary Message) (q : ℕ)
     (hq : SendQueryBound adv q) (hq64 : q + 2 < 2 ^ 64) :
     1 - Pr{let x ← correctnessExp (codeScheme sampleInitKey) adv}[x = true] ≤
@@ -44,7 +45,10 @@ hypothesis (`idealRng_tape`).
 
 The correctness experiment is Def. 3.1 of [ADJKS25]: monotonic, matching and unique epochs,
 consistent keys, and a known prefix. The adversary delivers unmodified recorded messages, in any
-order and with replay. It does not inject messages.
+order and with replay. It does not inject messages. The game samples one initial key and gives it
+to both parties. `sampleInitKey` can be any sampler, for example a constant, so the theorem needs
+no entropy in the initial key. `SendQueryBound adv q` counts the send queries on every path of
+the adversary. Receives and replays are not counted.
 
 ## Method
 
@@ -52,12 +56,15 @@ The proof composes three relations:
 
 1. **Code to `BraidModel`.** SparsePostQuantumRatchet-verify relates the extracted `States` machine to an
    abstract machine `BraidModel` that follows ML-KEM Braid [MLKEMBraid], with the code's deviations.
-   Its proved theorems, `send_refines` and `recv_refines`, cover one direction: a step of the code
-   that succeeds refines a `BraidModel` step, for some randomness. The bound needs more: `send` does not
-   fail, its randomness is the bytes that `fill_bytes` returned, and the code accepts every message
-   of the same run that `BraidModel` accepts. These are the fields `send_total`, `send_refines_bytes` and `recv_complete` of
-   `BridgeObligations`. So the part of step 1 that the theorem uses is assumed, not proved, and
-   `code_correctness_error_le` does not use `send_refines` or `recv_refines`.
+   The bound needs three facts from this step: `send` does not fail, its randomness is the bytes
+   that `fill_bytes` returned, and the code accepts every message of the same run that
+   `BraidModel` accepts. These are the fields `send_total`, `send_refines_bytes` and
+   `recv_complete` of `BridgeObligations` (`SpqrBridge/CodeBound.lean`).
+   `bridgeObligations` (`SpqrBridge/Obligations.lean`) proves them from theorems of
+   SparsePostQuantumRatchet-verify: `send_ok` and `recv_ok` give the steps on a state with the
+   shape invariant `ShapeInv`, and `init_a_ok`, `init_b_ok`, `shapeInv_send` and
+   `shapeInv_recv` give `ShapeInv` on every reachable state. For a stale message, `recv_complete`
+   also uses `recv_refines`.
 2. **`BraidModel` to `SPQR.Chunked`.** This repository relates `BraidModel` to secure-messaging's model
    `SPQR.Chunked`, arm by arm (`send_chunked`, `receive_chunked`). The transfer in step 3 compares
    the code's game with secure-messaging's, so it uses the composition `RA`. If some `BraidModel` state
@@ -76,6 +83,7 @@ The proof composes three relations:
    refusal already loses the correctness game. The code's epochs
    are `u64`, but an epoch never exceeds the number of sends plus one. So the obligations are
    needed only in runs with fewer than `2^64 - 2` sends, and the code never overflows there.
+   `q + 2 < 2^64` is a sufficient condition. The proof does not show that it is necessary.
 
 Two facts make the second relation possible:
 
@@ -92,37 +100,29 @@ Two facts make the second relation possible:
 
 ## Assumptions
 
-The theorem rests on three groups of assumptions. The first two are visible in Lean: the premise
-`BridgeObligations` and the output of `#print axioms`. The third group is in definitions, so Lean
-does not list it.
-
-### Premises
-
-`BridgeObligations` has three fields. Each is a statement about the code, owned by an issue of
-SparsePostQuantumRatchet-verify:
-
-| Field | Statement | Issue |
-|---|---|---|
-| `send_total` | on a reachable state whose epoch plus one fits in a `u64`, `send` succeeds when `fill_bytes` returns a buffer of the length that the send asks for | [#785](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/issues/785) |
-| `recv_complete` | on a reachable state that refines a `BraidModel` state, for a message that the other party sent in the same run, whose epoch plus one fits in a `u64` and that `BraidModel` accepts, `recv` succeeds with a state that refines `BraidModel`'s next state and with the same key | [#785](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/issues/785) |
-| `send_refines_bytes` | on a reachable state whose epoch plus one fits in a `u64`, a successful `send` takes the `BraidModel` step whose randomness is the bytes that `fill_bytes` returned, for a buffer of the length that the send asks for: the next states are related, and the message and key are the same | [#787](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/issues/787) |
-
-The exact statements are the fields of `BridgeObligations` in `SpqrBridge/CodeBound.lean`.
-
-Nobody has shown yet that the three fields hold together. If one is false, the theorem says
-nothing. To lower that risk, the fields about `send` and `recv` take the premises that the proof
-can supply from the code-side game invariant `CodeGameInv`. The state is reachable
-(`ReachParty`): a run of the code's own sends, and receives of sent messages (`CodeReach`), ends
-in it. The epochs leave room for one more, as the table states. `send_total` and
-`send_refines_bytes` cover only buffers of the length that the send asks for (`sendLen`): 64, 32
-or 0 bytes. `recv_complete` covers only messages that the other party sent in the same run
-(`ReachRecv`).
+The theorem rests on two groups of assumptions. The axioms are visible in Lean, as the output of
+`#print axioms`. The models and other trusted parts are in definitions, so Lean does not list
+them.
 
 ### Axioms
 
 Beyond Lean's three axioms, `#print axioms code_correctness_error_le` lists two axioms of the
-trusted base of SparsePostQuantumRatchet-verify: `spqr.kdf.hkdf_to_slice_spec` and
-`libcrux_hmac.hmac_sha256_tag32_spec`.
+trusted base of SparsePostQuantumRatchet-verify. Each one states a contract of an external Rust
+function:
+
+- `libcrux_hmac.hmac_sha256_tag32_spec`: if the key and the data fit in a `u32` length,
+  `libcrux_hmac.hmac` with SHA-256 and a 32-byte tag returns 32 bytes. It states the length of the
+  tag only, not its value. A function that returns 32 zero bytes meets it. The value is
+  trusted, and it is not related to the opaque `crypto.HMAC_SHA256` that the HKDF model uses.
+- `spqr.kdf.hkdf_to_slice_spec`: if the output length is at most `255 · 32`, the wrapper
+  `spqr::kdf::hkdf_to_slice` returns the bytes of the Lean model `hkdf` (RFC 5869 with
+  `crypto.HMAC_SHA256`). The Rust wrapper calls the RustCrypto `hkdf` and `sha2` crates, not
+  libcrux. The axiom has no bound on the length of the input key material. SHA-256 limits its
+  input to less than `2^64` bits, so the axiom claims more than the Rust code gives for inputs
+  near that size. The code calls the wrapper only on short inputs.
+
+`scripts/CheckAxioms.lean` collects the axioms of `bridgeObligations` and of the two main
+theorems in Lean, and CI fails on any other axiom.
 
 ### Models and other trusted parts
 
@@ -151,21 +151,28 @@ trusted, and Lean does not list them:
   meets `IdealRng`. libsignal passes `rand::rngs::OsRng`, which calls `getrandom`. `IdealRng` is
   an exact equality of distributions, and no theorem connects it to the kernel source. Second,
   that each send starts from a new generator state, independent of the earlier sends.
-  `realScheme` makes this choice. A new `OsRng` handle does not reset the kernel source. The calls to `fill_bytes` in a send (`sendBuf`) are written by
-  hand. `send_eq_prog` (`SpqrBridge/RngMonad.lean`) proves that they agree with the extracted
+  `realScheme` makes this choice. A new `OsRng` handle does not reset the kernel source.
+  `IdealRng` is a property of one send. A generator that gives every send the same uniform tape
+  meets it, but reuses bytes across sends, and the theorem does not cover such a generator.
+  The calls to `fill_bytes` in a send (`sendBuf`) are written by hand. `send_eq_prog` (`SpqrBridge/RngMonad.lean`) proves that they agree with the extracted
   code, for an RNG of any type.
-- **Refused calls.** The adapter maps an Aeneas panic, a divergence and a Rust `Err` to a refused call. A refused send leaves the
-  game unchanged. So `send_total` is necessary: without it, a code that refuses every send also
-  meets the bound.
+- **Refused calls.** The adapter maps an Aeneas panic, a divergence and a Rust `Err` to a
+  refused call. The game treats the two directions differently. A refused send leaves the game
+  unchanged. A refused delivery of a recorded message sets the correctness flag to false. So the
+  bound alone does not exclude a code that refuses every send. `send_total`, which
+  `bridgeObligations` proves, excludes it.
 - **The extraction and the tools.** Charon, Aeneas and its library, VCVio and Lean.
 
 ## Limits
 
-- The theorem is conditional on the three fields above.
+- The theorem is about the Lean model of the code, with the trusted parts above. It says
+  nothing about libcrux, `OsRng` or the compiled code beyond them.
 - `ε` is the correctness error of `codeKem`, a KEM built from the Lean models of libcrux. It is
   not yet bounded, so the result gives no number. If `q · ε ≥ 1`, the bound says nothing. See
   [Toward a numerical bound](#toward-a-numerical-bound).
 - It covers the correctness game only: no injected messages, no liveness, no state rollback.
+  The game runs one step of one party at a time. A crash between sending a message and saving the
+  new state, or two sends that start from the same saved state, are outside it.
 - It covers runs in which the current code produces every state. States that libcrux versions
   before the fix of [cryspen/libcrux#1275](https://github.com/cryspen/libcrux/issues/1275)
   persisted are outside its scope. On AVX2, those versions wrote the encapsulation state with
@@ -173,8 +180,8 @@ trusted, and Lean does not list them:
   -1. For an honestly sampled `e₂`, that case has probability `(10/16)^256 ≈ 2^-173.6`.
 - The source references in `SrcTranslated/FunsExternal.lean` name libcrux-ml-kem 0.0.7 and
   libcrux-hmac 0.0.6, but `Cargo.lock` pins 0.0.10 and 0.0.8. For ML-KEM, the incremental API,
-  the state layout, sampling and serialization are the same in 0.0.7 and 0.0.10, so only the
-  references are stale.
+  the state layout, sampling and serialization are the same in 0.0.7 and 0.0.10, as far as we
+  checked by reading the source. No proof relates the model to either version.
 - The model of the 2080-byte encapsulation state writes each coefficient as its value in
   `[0, q)`. libcrux writes signed 16-bit values, which are often negative
   (`Spqr/Crypto/Fips203/Refinement/EncapsBytes.lean`). The model reads back what it writes, so
@@ -225,7 +232,8 @@ These parts can be reused:
 - The relations `ChunkedRel`, `RA` and `RM`, with the proofs for every arm.
 - The facts about the Rust erasure code: `polyStreamDecoder_sound`, `PolyEncoderChunk` and
   `next_chunk_wrap`.
-- The adapter `codeScheme`, the epoch bound and the three obligations, once they are proved.
+- The adapter `codeScheme`, the epoch bound and the proof of the three obligations
+  (`bridgeObligations`).
 
 These parts hold only for correctness:
 
@@ -259,17 +267,21 @@ to the adversary. Liveness needs progress laws for the decoder and delivery assu
 
 | Package | Repository | Branch | Commit |
 |---|---|---|---|
-| `Spqr` | SparsePostQuantumRatchet-verify | `main` | `8ce21df` |
-| `SecureMessaging` | secure-messaging | `main` | `19964e7` |
+| `Spqr` | SparsePostQuantumRatchet-verify | PR #855 | `f9dea52` |
+| `SecureMessaging` | secure-messaging | `main` | `5e688c6` |
 
-The `Spqr` commit includes the rename of its namespace `Braid` to `BraidModel`
-([#826](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/pull/826)),
-because secure-messaging defines `Braid` too. It also includes the move to Aeneas
-`nightly-2026.11.03-ab34bd2` and Lean `v4.35.0`
-([#828](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/pull/828)).
-`lakefile.toml` pins both commits. Both packages use Lean `v4.35.0` and Mathlib
-`56a00585`. The first build compiles both dependencies and takes a while. `lake exe cache get`
-fetches Mathlib only.
+The `Spqr` commit includes the theorems that prove `BridgeObligations`: the refinement with the
+bytes that `fill_bytes` returned
+([#830](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/pull/830)),
+the shape invariant on reachable states
+([#831](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/pull/831)),
+and `send_ok` and `recv_ok`
+([#847](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/pull/847)).
+It is the head of
+[#855](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/pull/855),
+which moves to Lean `v4.36.0` and Aeneas `nightly-2026.12.17-ab0f217`. `lakefile.toml` pins both
+commits. Both packages use Lean `v4.36.0` and Mathlib `fc4f59e5`. The first build compiles both
+dependencies and takes a while. `lake exe cache get` fetches Mathlib only.
 
 Install Lean through [elan](https://github.com/leanprover/elan), which reads `lean-toolchain`.
 Then, from the repository root:
@@ -285,8 +297,8 @@ lake build
 proof, in the style of the secure-messaging blueprint. Each definition and theorem is a blueprint
 node that links to its Lean declarations. A node quotes the Lean statements from the source,
 between `-- ANCHOR:` and `-- ANCHOR_END:` markers. If a quote differs from the source, the build
-fails. The three fields of `BridgeObligations` are nodes without a Lean proof, so the dependency graph and
-the summary show them as open.
+fails. The three fields of `BridgeObligations` link to their proofs in
+`SpqrBridge/Obligations.lean`.
 
 To build the manual and render it to `_out/site/html-multi`, run this command from the
 repository root:
@@ -305,6 +317,7 @@ command. The script needs `pdflatex` and `pdftocairo` or `pdf2svg`.
 | File | Content |
 |---|---|
 | `CodeCorrectness.lean` | the theorem |
+| `Obligations.lean` | `bridgeObligations`: the proof of the three fields of `BridgeObligations` |
 | `CodeBound.lean` | `BridgeObligations`, the code-side game invariant, the budgeted transfer statement |
 | `Adapter.lean`, `EpochBound.lean` | the code as an SCKA scheme, and its epoch bound |
 | `RngMonad.lean` | the send program is equal to the extracted `send`, for every RNG |
