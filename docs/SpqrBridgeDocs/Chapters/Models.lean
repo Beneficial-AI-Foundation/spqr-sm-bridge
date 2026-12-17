@@ -149,7 +149,7 @@ These theorems go in one direction: from a code step that succeeds to a model st
 say that the code succeeds, and `send_refines` does not name the bytes `r`. A code that ignores its
 RNG also meets `send_refines`: take its fixed bytes as `r`. So the theorems give no distribution
 for `r`. The bound of this repository needs more, and it states the missing facts as the premise
-{uses "bridge_obligations"}[].
+{bpref "bridge_obligations"}[].
 ::::
 
 :::proof "bridge_refinement_theorems"

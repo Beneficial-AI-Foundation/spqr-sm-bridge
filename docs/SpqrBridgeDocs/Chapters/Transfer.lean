@@ -120,8 +120,8 @@ def RecvRel {St₁ St₂ : Type} (R : St₁ → St₂ → Prop) :
 * *init*: every pair of initial states that $`S_1` can start in is related to a pair that
   $`S_2` can start in. This is a statement about supports only.
 * *send*: on related game states, with the flag of $`s_1` true and $`\mathit{Inv}_2\ s_2`, the
-  sends of the two schemes are coupled on `SendRel`. The two sends sample the same number of
-  bytes, and they are coupled on equal samples.
+  sends of the two schemes are coupled on `SendRel`. The obligation asks for the coupling only.
+  For the code, {bpref "bridge_send_chunked"}[] builds it from equal byte samples.
 * *recv*: on related game states and related recorded messages, the receives satisfy
   `RecvRel`. If $`S_2` accepts, $`S_1` accepts too, with related results.
 

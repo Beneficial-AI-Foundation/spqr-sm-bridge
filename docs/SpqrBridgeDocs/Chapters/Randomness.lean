@@ -168,7 +168,8 @@ are their results.
 `codeScheme sampleInitKey` is the SCKA scheme with initial keys from `sampleInitKey`, initial
 states `initAState k` and `initBState k`, the send `codeSendA` for both parties, and the receive
 `recvStep`. A panic, a divergence or a Rust `Err` of the code is a refused call (`none`). A
-refused call leaves the game state unchanged.
+refused send leaves the game state unchanged. A refused receive of a recorded message sets the
+flag `correct` to false, so it counts as a correctness failure.
 
 :::leanPillCaption "the code as an SCKA scheme"
 :::
