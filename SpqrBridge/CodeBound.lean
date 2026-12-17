@@ -135,11 +135,19 @@ end Budgeted
 
 /-! ## The facts about the code -/
 
-/-- `BridgeObligations` is the proposition with the three fields `send_total`, `recv_complete`
-and `send_refines_bytes`, with the types below. These are the facts about the
-extracted code that `send_chunked` and `receive_chunked` use. `bridgeObligations`
-(`SpqrBridge.Obligations`) proves them. Each field names the issue of
-SparsePostQuantumRatchet-verify that stated it. -/
+/-- The facts about the extracted code that the transfer to `BraidModel` needs. Each field is
+stated for a state `s` of one party in a reachable run:
+
+* `send_total`: if `s.epochOf + 1 < 2⁶⁴` and `buf` has the length `sendLen s`, then
+  `codeSend s buf` is defined.
+* `recv_complete`: let `msg` be a message of the other party in the run, with
+  `msg.epoch + 1 < 2⁶⁴`, and let `s` refine `σ`. If `BraidModel` accepts `msg` on `σ`, the code
+  accepts it, with a state that refines the new model state and the same key.
+* `send_refines_bytes`: under the premises of `send_total`, if `s` refines `σ`, a successful
+  `codeSend s buf` takes the `BraidModel` send step on `σ` with randomness `buf`.
+
+Each field names the issue of SparsePostQuantumRatchet-verify that stated it.
+`bridgeObligations` in `SpqrBridge.Obligations` proves all three. -/
 -- ANCHOR: BridgeObligations
 structure BridgeObligations : Prop where
   /-- Let `ReachParty s n`, `s.epochOf.val + 1 < 2 ^ 64` and `buf.length = sendLen s`. Then

@@ -12,7 +12,12 @@ import Spqr.Specs.IncrementalMlkem768.Encaps2
 /-!
 # Facts about `codePrims`
 
-Lengths of `fipsKeyGen` and `fipsEncaps1`, and the code's `ek` check on generated keys.
+* Output lengths: `fipsKeyGen` and `fipsEncaps1` give the lengths of the code, a successful
+  `encaps2` gives 128 bytes and a successful `decaps` 32 bytes, and the MAC has 32 bytes on
+  inputs of at most `u32::MAX` bytes.
+* `codePrims.ekMatches` accepts a generated key.
+* List facts: `fit` on a list of the right length, and cutting a list of `32 K` elements into
+  `K` blocks of 32 and joining them back.
 -/
 
 namespace SpqrBridge
@@ -30,7 +35,8 @@ theorem fipsKeyGen_lengths (r : Bytes) :
   simp only [fipsKeyGen, Fips203.Refinement.keyPairList_length,
     Fips203.Refinement.toU8List_length, and_self]
 
-/-- On a header of at least 64 bytes, `fipsEncaps1` has the code's lengths. -/
+/-- Let `hdr` have at least 64 bytes. Then the encapsulation state, `ct1` and shared secret of
+`fipsEncaps1 hdr r` have 2080, 960 and 32 bytes, the lengths of the code. -/
 theorem fipsEncaps1_lengths (hdr r : Bytes) (h : 64 ≤ hdr.length) :
     (fipsEncaps1 hdr r).1.length = 2080 ∧ (fipsEncaps1 hdr r).2.1.length = 960 ∧
       (fipsEncaps1 hdr r).2.2.length = 32 := by

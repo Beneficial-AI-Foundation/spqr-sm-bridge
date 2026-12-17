@@ -120,11 +120,15 @@ theorem realScheme_correctnessExp (sampleInitKey : ProbComp InitKey) {R : Type}
   correctnessExp_evalDistEq (codeScheme sampleInitKey) _ _
     (send_bridge i₁ i₂ seed h) (send_bridge i₁ i₂ seed h) adv
 
-/-- Assume `IdealRng i₁ seed 64`. Let `sampleInitKey` be a sampler of
-`InitKey`, let `adv` be an SCKA correctness adversary with `SendQueryBound adv q`, and let
-`q + 2 < 2 ^ 64`. Then the probability that
-`correctnessExp (realScheme sampleInitKey i₁ i₂ seed) adv` does not return `true` is at most
-`(q : ℝ≥0∞) * codeKem.correctnessError ProbCompRuntime.probComp`. -/
+/-- Let `i₁` and `i₂` be the RNG instances of a generator type `R`, and let `seed` sample its
+initial state, with `IdealRng i₁ seed 64`. Let `sampleInitKey` be a sampler of initial keys and
+`adv` a correctness adversary with at most `q` send queries, that is `SendQueryBound adv q`,
+with `q + 2 < 2⁶⁴`. Let `ε` be the correctness error of `codeKem`. Then
+
+```text
+1 − Pr[correctnessExp (realScheme sampleInitKey i₁ i₂ seed) adv = true] ≤ q · ε
+```
+-/
 -- ANCHOR: real_correctness_error_le
 theorem real_correctness_error_le (sampleInitKey : ProbComp InitKey)
     {R : Type} (i₁ : rand_1.rng.Rng R) (i₂ : rand_core_1.CryptoRng R) (seed : ProbComp R)

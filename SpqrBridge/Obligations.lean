@@ -70,9 +70,10 @@ theorem reachRecv_shapeInv {s : States} {msg : Message} {n : ℕ} (h : ReachRecv
 
 /-! ## The three fields -/
 
-/-- Let `ShapeInv s`, `Refines s σ` and `buf.length = sendLen s`. Then `codeSend s buf` is the
-`out` of the upstream `send_ok`: it is defined, and it takes the `BraidModel` step with
-randomness `buf`. -/
+/-- Let `s` satisfy `ShapeInv` and refine `σ`, and let `buf` have the length `sendLen s`. Then
+`codeSend s buf = some out` for some `out` that matches the `BraidModel` send on `σ` with
+randomness `buf`: its state refines the new model state, its message abstracts to the model's
+message, and its key maps to the model's key. -/
 theorem codeSend_ok (s : States) (σ : BraidModel.State encoding.polynomial.PolyEncoder
       encoding.polynomial.PolyDecoder) (buf : Slice Std.U8) (hs : ShapeInv s)
     (hσ : Refines s σ) (hbuf : buf.length = sendLen s) :
@@ -83,7 +84,10 @@ theorem codeSend_ok (s : States) (σ : BraidModel.State encoding.polynomial.Poly
   obtain ⟨out, hsend, hrest⟩ := send_ok codePrims codePrims_seededAgrees s σ hs hσ buf hbuf
   exact ⟨out, (codeSend_eq_some_iff s buf out).mpr ⟨(), hsend⟩, hrest⟩
 
-/-- The field `send_total` of `BridgeObligations`. The epoch premise is not used. -/
+/-- Let `s` be the state of one party in a reachable run with `n` successful sends, with
+`s.epochOf + 1 < 2⁶⁴`, and let `buf` have the length `sendLen s`. Then `codeSend s buf` is
+defined. This is the field `send_total` of `BridgeObligations`. The proof does not use the
+epoch hypothesis. The field carries it. -/
 -- ANCHOR: send_total
 theorem send_total (s : States) (n : ℕ) (buf : Slice Std.U8) (hreach : ReachParty s n)
     (_hep : s.epochOf.val + 1 < 2 ^ 64) (hbuf : buf.length = sendLen s) :
@@ -94,7 +98,12 @@ theorem send_total (s : States) (n : ℕ) (buf : Slice Std.U8) (hreach : ReachPa
   obtain ⟨out, hout, -⟩ := codeSend_ok s σ buf (reachParty_shapeInv hreach) hσ hbuf
   exact ⟨out, hout⟩
 
-/-- The field `send_refines_bytes` of `BridgeObligations`. The epoch premise is not used. -/
+/-- Let `s` be the state of one party in a reachable run with `n` successful sends, with
+`s.epochOf + 1 < 2⁶⁴`. Let `s` refine `σ`, and let `codeSend s buf = some out` for a buffer
+`buf` of length `sendLen s`. Then `out` matches the `BraidModel` send on `σ` with randomness
+`buf`: its state refines the new model state, its message abstracts to the model's message,
+and its key maps to the model's key. This is the field `send_refines_bytes` of
+`BridgeObligations`. The proof does not use the epoch hypothesis. The field carries it. -/
 -- ANCHOR: send_refines_bytes
 theorem send_refines_bytes (s : States) (n : ℕ)
     (σ : BraidModel.State encoding.polynomial.PolyEncoder encoding.polynomial.PolyDecoder)
@@ -110,9 +119,12 @@ theorem send_refines_bytes (s : States) (n : ℕ)
   rw [hout, Option.some.injEq] at hout'
   exact hout' ▸ hrest
 
-/-- The field `recv_complete` of `BridgeObligations`. The upstream `recv_ok` has the bound on
-the epoch of the state, and `recv_complete_of_state_epoch` turns it into the bound on the epoch
-of the message. -/
+/-- Let `s` be the state of one party in a reachable run with `n` successful sends, and `msg` a
+message that the other party sent in that run, with `msg.epoch + 1 < 2⁶⁴`. Let `s` refine `σ`,
+and let `BraidModel.receive codePrims σ (absMsg msg) = some (σ', k)`. Then
+`codeRecv s msg = some out` for some `out` whose state refines `σ'` and whose key maps to `k`.
+This is the field `recv_complete` of `BridgeObligations`. The upstream `recv_ok` bounds the
+epoch of the state, not the epoch of the message. -/
 -- ANCHOR: recv_complete
 theorem recv_complete (s : States) (n : ℕ)
     (σ σ' : BraidModel.State encoding.polynomial.PolyEncoder encoding.polynomial.PolyDecoder)
@@ -130,7 +142,8 @@ theorem recv_complete (s : States) (n : ℕ)
   simp only [codeRecv, hrecv]
   rfl
 
-/-- `BridgeObligations` holds. -/
+/-- `BridgeObligations` holds: the extracted code meets `send_total`, `recv_complete` and
+`send_refines_bytes`, with no hypothesis beyond those that each field carries. -/
 -- ANCHOR: bridgeObligations
 theorem bridgeObligations : BridgeObligations
 -- ANCHOR_END: bridgeObligations

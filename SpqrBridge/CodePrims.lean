@@ -11,15 +11,19 @@ import Spqr.Specs.Braid.StateMachine.SeededPrims
 /-!
 # The fixed primitive instance of the bridge
 
-`codePrims` is one named `CodePrims`. Key generation is `fipsKeyGen`, the FIPS 203 model of
-`from_seed` on the first 64 bytes of its randomness. `Encaps1` is `fipsEncaps1`, the FIPS 203
-model of `encapsulate1` on the first 32 bytes. Both are upstream definitions
-(`Spqr.Specs.Braid.StateMachine.SeededPrims`). Every other primitive is the code's own function
-where that function succeeds. The bridge defines these fields itself, and does not use the
-upstream `seededPrims`, because its proofs unfold them (for example `macSize`).
+`codePrims` is the one `CodePrims` instance that the bridge uses. Key generation is
+`fipsKeyGen`, the FIPS 203 model of `from_seed` on the first 64 bytes of its randomness.
+`Encaps1` is `fipsEncaps1`, the FIPS 203 model of `encapsulate1` on the first 32 bytes. Both
+are upstream definitions in `Spqr.Specs.Braid.StateMachine.SeededPrims`. Every other primitive
+is the code's own function where that function succeeds.
 
-`codePrims_seededAgrees` proves the upstream `SeededAgrees codePrims`: `codePrims` agrees with the
-code, and its key generation and `Encaps1` take the bytes that `fill_bytes` returned.
+The bridge defines these fields itself and does not use the upstream `seededPrims`. The other
+fields of `seededPrims` come from `Classical.choose`, so they do not unfold, and the bridge
+proofs unfold them.
+
+`codePrims_seededAgrees` proves the upstream `SeededAgrees codePrims`: `codePrims` agrees with
+the code, and when the `fill_bytes` call of `generate` or `encaps1` returns 64 or 32 bytes, key
+generation and `Encaps1` take those bytes.
 
 `fit n l` is the total way to read a byte list as `n` bytes: `l` itself when it has length
 `n`, and `n` zero bytes otherwise. The bridge uses it wherever a secure-messaging field must
@@ -56,12 +60,12 @@ instance : Nonempty encoding.polynomial.PolyDecoder :=
 
 instance : Nonempty encoding.Chunk := ⟨⟨0#u16, Array.repeat 32#usize 0#u8⟩⟩
 
-/-- The fixed primitive instance. It is `codeAgrees_exists`'s construction, except that key
-generation and `Encaps1` are `fipsKeyGen` and `fipsEncaps1`.
+/-- The fixed primitive instance. It is the construction of the upstream `codeAgrees_exists`,
+except that key generation and `Encaps1` are `fipsKeyGen` and `fipsEncaps1`.
 
 `pick`, the `Nonempty` instances above and this construction are adapted from
-`Spqr/Specs/Braid/StateMachine/Refinement.lean` of SparsePostQuantumRatchet-verify (Apache-2.0,
-by Lacramioara Astefanoaei). -/
+`Spqr/Specs/Braid/StateMachine/Refinement.lean` of SparsePostQuantumRatchet-verify, by
+Lacramioara Astefanoaei, under the Apache-2.0 license. -/
 noncomputable def codePrims : CodePrims where
   encode msg := pick fun e => ∃ s : Slice Std.U8, s.val = msg ∧
     encoding.polynomial.PolyEncoder.Insts.SpqrEncodingEncoder.encode_bytes s = ok (.Ok e)
@@ -101,10 +105,11 @@ noncomputable def codePrims : CodePrims where
     out = crypto.hkdf (List.replicate 32 0#u8) ss
       (Spqr.V1.Unchunked.SendCt.sckaKeyLabel ++ (core.num.U64.to_be_bytes ep).val) 32
 
-/-- `codePrims` agrees with the code, and its key generation and `Encaps1` take the bytes that
-`fill_bytes` returned. The fields other than `keyGen` and `encaps1` follow `codeAgrees_exists`.
-`keyGen` and `encaps1` are those of `seededPrims`, so their arms follow the upstream
-`generate_ok_fill`, `encaps1_ok_fill` and `seededAgrees`. -/
+/-- `codePrims` satisfies the upstream `SeededAgrees`. Every primitive agrees with the code where
+the code succeeds. If the `fill_bytes` call of a successful `generate` returns a 64-byte buffer,
+`codePrims.keyGen` on that buffer gives the keys of `generate`. If the `fill_bytes` call of a
+successful `encaps1` on `hdr` returns a 32-byte buffer, `codePrims.encaps1` on `hdr` and that
+buffer gives the output of `encaps1`. -/
 theorem codePrims_seededAgrees : SeededAgrees codePrims := by
   have pick_eq : ∀ {β : Type} [Nonempty β] {p : β → Prop} {b : β}, p b →
       (∀ b', p b' → b' = b) → pick p = b := by

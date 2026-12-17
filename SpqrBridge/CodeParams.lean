@@ -98,8 +98,9 @@ def ct2Codec : L2.Codec (B 128 × B 32) 5 := codecOf (pairForm 128 32 5 rfl)
 /-- A public key: a header and a vector that `ek_matches_header` accepts. -/
 abbrev PK : Type := {p : B 64 × B 1152 // codePrims.ekMatches p.1.1 p.2.1 = true}
 
-/-- Generated keys are valid. Key generation is `fipsKeyGen`, so this is
-`pk1HashValid_pk1Bytes` and `pk2Valid_pk2Bytes` of #661. -/
+/-- For all randomness `r`, the key that `codePrims.keyGen r` generates passes the code's
+`ek_matches_header` check: its header and vector, read as 64 and 1152 bytes, satisfy
+`codePrims.ekMatches`. -/
 theorem keyGen_valid (r : Bytes) :
     codePrims.ekMatches (fit 64 (codePrims.keyGen r).2.1).1
       (fit 1152 (codePrims.keyGen r).2.2).1 = true := by

@@ -16,16 +16,16 @@ secure-messaging `SCKAScheme`:
 * the initial key is `InitKey`, a byte slice on which `init_a` and `init_b` succeed
   (upstream `init_a_ok`, `init_b_ok`), so `initA` and `initB` are total without a default state;
 * a send is one program over a `fill_bytes` oracle (`sendProg`). The game interprets the oracle
-  with uniform bytes (`unifImpl`). `send_eq_prog` (`SpqrBridge.RngMonad`) shows that the extracted
-  `States::send` is equal to the second component of the same program, interpreted with the
-  `fill_bytes` of any RNG (`fillImpl`) and run with `runProg`;
+  with uniform bytes (`unifImpl`). `send_eq_prog` (`SpqrBridge.RngMonad`) shows that the
+  extracted `States::send` is equal to the second component of the same program, interpreted
+  with the `fill_bytes` of any RNG (`fillImpl`) and run with `runProg`;
 * an Aeneas failure, a Rust `Err` and a key that is not 32 bytes long all give `none`;
 * `send` reports the outgoing message's epoch minus 1, and `recv` reports the incoming
   message's epoch minus 1, as `chain.send_key(msg.epoch - 1)` and
   `chain.recv_key(msg.epoch - 1, _)` in `lib.rs` select chain keys.
 
-`CodeReach` is the set of code configurations that a correctness game reaches;
-`SpqrBridge.EpochBound` bounds their epochs.
+`CodeReach` is a predicate on code configurations. It holds on every configuration that a
+correctness game reaches. `SpqrBridge.EpochBound` bounds the epochs of these configurations.
 
 `sendProg` queries the oracle before all other steps. The extracted `send` reads the epoch
 before it calls `fill_bytes`. The epoch accessors return `ok` and do not use the RNG, so the two
@@ -46,9 +46,10 @@ theorem exists_ok_of_spec {α : Type} {x : Result α} {P : α → Prop} (h : x �
 
 /-! ## Initial key -/
 
-/-- `InitKey` is `{k : Slice Std.U8 // k.length + 32 ≤ Std.Usize.max}`. `init_a` and `init_b`
-succeed on `k` if and only if `k` satisfies this bound (upstream `init_a_ok` and `init_b_ok`, and
-`init_a_ok_imp`, `init_b_ok_imp`). -/
+/-- An initial key: a byte slice `k` with `k.length + 32 ≤ usize::MAX`. This bound is exactly
+the domain of the code's initialization. `States.init_a k` and `States.init_b k` succeed if and
+only if `k` meets it. The upstream `init_a_ok` and `init_b_ok` give one direction, and
+`init_a_ok_imp` and `init_b_ok_imp` below give the other. -/
 -- ANCHOR: InitKey
 def InitKey : Type := {k : Slice Std.U8 // k.length + 32 ≤ Std.Usize.max}
 -- ANCHOR_END: InitKey
@@ -215,9 +216,10 @@ noncomputable def outOf (r : Result (core.result.Result v1.chunked.states.Send s
   | .ok (.Ok out) => some out
   | _ => none
 
-/-- `codeSend s buf = outOf (sendRest s buf)`. It is `some out` if and only if
-`States.send (constRng buf) (constCrypto buf) s ()` returns `ok (.Ok out, r)` for some `r`
-(`codeSend_eq_some_iff`, `SpqrBridge.SendFacts`). -/
+/-- The output of the extracted `send` on `s` when `fill_bytes` returns `buf`, and `none` on an
+Aeneas failure or a Rust `Err`. `codeSend s buf = some out` if and only if
+`States.send (constRng buf) (constCrypto buf) s ()` returns `ok (.Ok out, r)` for some `r`.
+`codeSend_eq_some_iff` in `SpqrBridge.SendFacts` proves this. -/
 noncomputable def codeSend (s : States) (buf : Slice Std.U8) : Option v1.chunked.states.Send :=
   outOf (sendRest s buf)
 
