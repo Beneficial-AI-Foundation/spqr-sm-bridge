@@ -124,6 +124,37 @@ def RecvRel {St₁ St₂ : Type} (R : St₁ → St₂ → Prop) :
   bytes, and they are coupled on equal samples.
 * *recv*: on related game states and related recorded messages, the receives satisfy
   `RecvRel`. If $`S_2` accepts, $`S_1` accepts too, with related results.
+
+:::leanPillCaption "the transfer obligations"
+:::
+
+```anchor TransferObligations (project := ".") (module := SpqrBridge.PotentialTransfer)
+structure TransferObligations [DecidableEq I]
+    (S₁ : SCKAScheme ProbComp IK₁ StA₁ StB₁ I Rho₁ Rand₁)
+    (S₂ : SCKAScheme ProbComp IK₂ StA₂ StB₂ I Rho₂ Rand₂)
+    (Inv₂ : IK₂ → GameState StA₂ StB₂ I Rho₂ → Prop)
+    (RA : StA₁ → StA₂ → Prop) (RB : StB₁ → StB₂ → Prop) (RM : Rho₁ → Rho₂ → Prop) : Prop where
+  init : ∀ ik₁ ∈ support S₁.initKeyGen, ∀ stA₁ ∈ support (S₁.initA ik₁),
+    ∀ stB₁ ∈ support (S₁.initB ik₁),
+      ∃ ik₂ ∈ support S₂.initKeyGen, ∃ stA₂ ∈ support (S₂.initA ik₂),
+        ∃ stB₂ ∈ support (S₂.initB ik₂), RA stA₁ stA₂ ∧ RB stB₁ stB₂
+  sendA : ∀ ik₂ (s₁ : GameState StA₁ StB₁ I Rho₁) (s₂ : GameState StA₂ StB₂ I Rho₂),
+    s₁.correct = true → GameRel RA RB RM s₁ s₂ → Inv₂ ik₂ s₂ →
+      RelTriple (S₁.sendA s₁.stA) (S₂.sendA s₂.stA) (SendRel RA RM)
+  sendB : ∀ ik₂ (s₁ : GameState StA₁ StB₁ I Rho₁) (s₂ : GameState StA₂ StB₂ I Rho₂),
+    s₁.correct = true → GameRel RA RB RM s₁ s₂ → Inv₂ ik₂ s₂ →
+      RelTriple (S₁.sendB s₁.stB) (S₂.sendB s₂.stB) (SendRel RB RM)
+  recvA : ∀ ik₂ (s₁ : GameState StA₁ StB₁ I Rho₁) (s₂ : GameState StA₂ StB₂ I Rho₂)
+    (n tsnd : ℕ) (ρ₁ : Rho₁) (ρ₂ : Rho₂),
+    s₁.correct = true → GameRel RA RB RM s₁ s₂ → Inv₂ ik₂ s₂ →
+      s₁.msgB n = some (ρ₁, tsnd) → s₂.msgB n = some (ρ₂, tsnd) → RM ρ₁ ρ₂ →
+        RecvRel RA (S₁.recvA s₁.stA ρ₁) (S₂.recvA s₂.stA ρ₂)
+  recvB : ∀ ik₂ (s₁ : GameState StA₁ StB₁ I Rho₁) (s₂ : GameState StA₂ StB₂ I Rho₂)
+    (n tsnd : ℕ) (ρ₁ : Rho₁) (ρ₂ : Rho₂),
+    s₁.correct = true → GameRel RA RB RM s₁ s₂ → Inv₂ ik₂ s₂ →
+      s₁.msgA n = some (ρ₁, tsnd) → s₂.msgA n = some (ρ₂, tsnd) → RM ρ₁ ρ₂ →
+        RecvRel RB (S₁.recvB s₁.stB ρ₁) (S₂.recvB s₂.stB ρ₂)
+```
 ::::
 
 :::defTitle "bridge_transfer_potential" "The transferred potential"
@@ -165,6 +196,30 @@ $`S_1` meet `TransferObligations` against that scheme, with the invariant of
 `SPQR.correctness_error_le`. Let the four stream decoders of `P` be sound. Then every adversary
 against $`S_1` with at most $`q` send queries has correctness error at most $`q\varepsilon`,
 where $`\varepsilon` is the correctness error of the KEM of `P`.
+
+```anchor spqr_correctness_error_le_of_transfer (project := ".") (module := SpqrBridge.PotentialTransferSPQR)
+theorem spqr_correctness_error_le_of_transfer
+    (P : SPQR.Parameters ProbComp) [DecidableEq P.K] [DecidableEq P.EpochKey]
+    {InitKey AuthState : Type}
+    (auth : RatchetedAuthenticator InitKey P.EpochKey AuthState
+      P.det.PKheader (P.det.C₁ × P.det.C₂) P.Mac)
+    (sampleInitKey : ProbComp InitKey)
+    (hHdrSound : P.decHdr.Sound P.ecpHdr)
+    (hEkSound : P.decEk.Sound P.ecpEk)
+    (hCt1Sound : P.decCt1.Sound P.ecpCt1)
+    (hCt2Sound : P.decCt2.Sound P.ecpCt2)
+    {IK₁ StA₁ StB₁ Rho₁ Rand₁ : Type}
+    (S₁ : SCKAScheme ProbComp IK₁ StA₁ StB₁ P.EpochKey Rho₁ Rand₁)
+    (RA : StA₁ → SPQR.Chunked.PartyState P AuthState → Prop)
+    (RB : StB₁ → SPQR.Chunked.PartyState P AuthState → Prop)
+    (RM : Rho₁ → SPQR.Chunked.Message P.Sym → Prop)
+    (hob : TransferObligations S₁ (SPQR.scheme P auth sampleInitKey)
+      (fun ik s => Braid.CorrectnessInv auth ik (SPQR.GameState.toBraid s) ∧
+        SPQR.Ct1AckInv s) RA RB RM)
+    (adv : SCKACorrectnessAdversary Rho₁) (q : ℕ) (hq : SendQueryBound adv q) :
+    1 - Pr{let x ← correctnessExp S₁ adv}[x = true] ≤
+      (q : ℝ≥0∞) * P.det.toKEM.correctnessError ProbCompRuntime.probComp
+```
 ::::
 
 :::proof "bridge_spqr_transfer"
@@ -224,6 +279,16 @@ def CodeGameInv (s : GameState States States (B 32) Message) : Prop :=
   ∃ mA mB, CodeReach s.stA s.stB mA mB (s.nA + s.nB) ∧
     RecordedAs s.msgA s.nA mA ∧ RecordedAs s.msgB s.nB mB
 ```
+
+```anchor ReachParty (project := ".") (module := SpqrBridge.CodeBound)
+def ReachParty (s : States) (n : ℕ) : Prop :=
+  ∃ sA sB mA mB, CodeReach sA sB mA mB n ∧ (s = sA ∨ s = sB)
+```
+
+```anchor ReachRecv (project := ".") (module := SpqrBridge.CodeBound)
+def ReachRecv (s : States) (msg : Message) (n : ℕ) : Prop :=
+  ∃ sA sB mA mB, CodeReach sA sB mA mB n ∧ ((s = sA ∧ msg ∈ mB) ∨ (s = sB ∧ msg ∈ mA))
+```
 ::::
 
 :::defTitle "bridge_epoch_bound" "Epochs never overflow"
@@ -246,6 +311,20 @@ theorem epoch_bound {sA sB : States} {mA mB : List Message} {n : ℕ}
     (h : CodeReach sA sB mA mB n) :
     sA.epochOf.val ≤ n + 1 ∧ sB.epochOf.val ≤ n + 1 ∧
       ∀ m ∈ mA ++ mB, m.epoch.val ≤ n + 1
+```
+
+```anchor codeGameInv_epochs (project := ".") (module := SpqrBridge.CodeContracts)
+theorem codeGameInv_epochs (s : GameState States States (B 32) Message) (h : CodeGameInv s) :
+    s.stA.epochOf.val ≤ s.nA + s.nB + 1 ∧ s.stB.epochOf.val ≤ s.nA + s.nB + 1 ∧
+      ∀ n m t, (s.msgA n = some (m, t) ∨ s.msgB n = some (m, t)) →
+        m.epoch.val ≤ s.nA + s.nB
+```
+
+```anchor epoch_budget (project := ".") (module := SpqrBridge.EpochBound)
+theorem epoch_budget {sA sB : States} {mA mB : List Message} {n q : ℕ}
+    (h : CodeReach sA sB mA mB n) (hn : n ≤ q) (hq64 : q + 2 < 2 ^ 64) :
+    sA.epochOf.val + 1 < 2 ^ 64 ∧ sB.epochOf.val + 1 < 2 ^ 64 ∧
+      ∀ m ∈ mA ++ mB, m.epoch.val + 1 < 2 ^ 64
 ```
 ::::
 
@@ -274,6 +353,41 @@ changes. The initial game states of $`S_1` satisfy an invariant $`\mathit{Inv}_1
 query of $`S_1` keeps it. The send obligation needs to hold only if $`\mathit{Inv}_1\ s_1` and
 $`n_A + n_B < \mathit{Bud}`, and the receive obligation only if $`\mathit{Inv}_1\ s_1` and
 $`n_A + n_B \le \mathit{Bud}`.
+
+:::leanPillCaption "the budgeted obligations"
+:::
+
+```anchor BudgetedTransferObligations (project := ".") (module := SpqrBridge.CodeBound)
+structure BudgetedTransferObligations
+    (S₁ : SCKAScheme ProbComp IK₁ StA₁ StB₁ I Rho₁ Rand₁)
+    (S₂ : SCKAScheme ProbComp IK₂ StA₂ StB₂ I Rho₂ Rand₂)
+    (Inv₂ : IK₂ → GameState StA₂ StB₂ I Rho₂ → Prop)
+    (Inv₁ : GameState StA₁ StB₁ I Rho₁ → Prop)
+    (RA : StA₁ → StA₂ → Prop) (RB : StB₁ → StB₂ → Prop) (RM : Rho₁ → Rho₂ → Prop)
+    (Bud : ℕ) : Prop where
+  init : ∀ ik₁ ∈ support S₁.initKeyGen, ∀ stA₁ ∈ support (S₁.initA ik₁),
+    ∀ stB₁ ∈ support (S₁.initB ik₁),
+      Inv₁ (initGameState stA₁ stB₁) ∧
+      ∃ ik₂ ∈ support S₂.initKeyGen, ∃ stA₂ ∈ support (S₂.initA ik₂),
+        ∃ stB₂ ∈ support (S₂.initB ik₂), RA stA₁ stA₂ ∧ RB stB₁ stB₂
+  pres : QueryImpl.PreservesInv (sckaCorrectnessImpl S₁) Inv₁
+  sendA : ∀ ik₂ (s₁ : GameState StA₁ StB₁ I Rho₁) (s₂ : GameState StA₂ StB₂ I Rho₂),
+    s₁.correct = true → Inv₁ s₁ → s₁.nA + s₁.nB < Bud → GameRel RA RB RM s₁ s₂ → Inv₂ ik₂ s₂ →
+      RelTriple (S₁.sendA s₁.stA) (S₂.sendA s₂.stA) (SendRel RA RM)
+  sendB : ∀ ik₂ (s₁ : GameState StA₁ StB₁ I Rho₁) (s₂ : GameState StA₂ StB₂ I Rho₂),
+    s₁.correct = true → Inv₁ s₁ → s₁.nA + s₁.nB < Bud → GameRel RA RB RM s₁ s₂ → Inv₂ ik₂ s₂ →
+      RelTriple (S₁.sendB s₁.stB) (S₂.sendB s₂.stB) (SendRel RB RM)
+  recvA : ∀ ik₂ (s₁ : GameState StA₁ StB₁ I Rho₁) (s₂ : GameState StA₂ StB₂ I Rho₂)
+    (n tsnd : ℕ) (ρ₁ : Rho₁) (ρ₂ : Rho₂),
+    s₁.correct = true → Inv₁ s₁ → s₁.nA + s₁.nB ≤ Bud → GameRel RA RB RM s₁ s₂ →
+      Inv₂ ik₂ s₂ → s₁.msgB n = some (ρ₁, tsnd) → s₂.msgB n = some (ρ₂, tsnd) → RM ρ₁ ρ₂ →
+        RecvRel RA (S₁.recvA s₁.stA ρ₁) (S₂.recvA s₂.stA ρ₂)
+  recvB : ∀ ik₂ (s₁ : GameState StA₁ StB₁ I Rho₁) (s₂ : GameState StA₂ StB₂ I Rho₂)
+    (n tsnd : ℕ) (ρ₁ : Rho₁) (ρ₂ : Rho₂),
+    s₁.correct = true → Inv₁ s₁ → s₁.nA + s₁.nB ≤ Bud → GameRel RA RB RM s₁ s₂ →
+      Inv₂ ik₂ s₂ → s₁.msgA n = some (ρ₁, tsnd) → s₂.msgA n = some (ρ₂, tsnd) → RM ρ₁ ρ₂ →
+        RecvRel RB (S₁.recvB s₁.stB ρ₁) (S₂.recvB s₂.stB ρ₂)
+```
 ::::
 
 :::defTitle "bridge_budgeted_transfer" "Budgeted transfer of a potential bound"

@@ -85,7 +85,8 @@ jobs:
         run: |
           set -o pipefail
           # SubVerso's highlighter panics with "index out of bounds" on `NextChunkWrap.lean` and
-          # then continues. The proof build keeps `LEAN_ABORT_ON_PANIC`; this step does not.
+          # then continues. The proof build keeps `LEAN_ABORT_ON_PANIC`. This step does not, and
+          # fails below on any other panic.
           unset LEAN_ABORT_ON_PANIC
           scripts/render-docs.sh 2>&1 | tee docs-build.log
           test -f _out/site/html-multi/index.html
@@ -93,6 +94,13 @@ jobs:
           test -f _out/site/html-multi/Blueprint-Summary/index.html
           if grep -E 'KaTeX rejected' docs-build.log; then
             echo "::error::KaTeX rejected some math in the documentation."
+            exit 1
+          fi
+          panics=$(grep -cE '^(PANIC|backtrace:)' docs-build.log || true)
+          known=$(grep -cxF 'Error: index out of bounds' docs-build.log || true)
+          if [ "$panics" -ne "$known" ]; then
+            grep -nE -B1 '^(PANIC|backtrace:)' docs-build.log
+            echo "::error::The documentation build panicked outside the known SubVerso case."
             exit 1
           fi
 

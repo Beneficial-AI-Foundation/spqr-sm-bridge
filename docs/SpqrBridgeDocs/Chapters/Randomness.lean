@@ -186,6 +186,10 @@ noncomputable def codeScheme (sampleInitKey : ProbComp InitKey) :
   sendBrleak := codeSendRleak
   recvB := recvStep
 ```
+
+```anchor InitKey (project := ".") (module := SpqrBridge.Adapter)
+def InitKey : Type := {k : Slice Std.U8 // k.length + 32 ≤ Std.Usize.max}
+```
 ::::
 
 # A real generator

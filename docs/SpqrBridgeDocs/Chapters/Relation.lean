@@ -222,6 +222,38 @@ it from `st`.
 def ChunkedRel (σ : BState) (st : SMState) : Prop :=
   (authOf σ).macKey.length = 32 ∧ SameState σ st
 ```
+
+```anchor SameState (project := ".") (module := SpqrBridge.ChunkedRel)
+def SameState : BState → SMState → Prop
+  | .keysUnsampled e a, .keysUnsampled core => e = core.ep ∧ a = core.authSt
+  | .keysSampled e a dk hdr ek enc, .keysSampled core es =>
+    e = core.ep ∧ a = core.authSt ∧ dk = core.sk.1 ∧ hdr = core.pk.1.1.1 ∧
+      ek = core.pk.1.2.1 ∧ EncRel 3 (by decide) (by decide) hdrCodec enc es
+  | .headerSent e a dk d enc, .headerSent core es dec =>
+    e = core.ep ∧ a = core.authSt ∧ dk = core.sk.1 ∧ d = dec ∧ DecWF 30 d ∧
+      EncRel 36 (by decide) (by decide) ekCodec enc es
+  | .ct1Received e a dk ct1 enc, .ct1Received core es =>
+    e = core.ep ∧ a = core.authSt ∧ dk = core.sk.1 ∧ ct1 = core.c1.1 ∧
+      EncRel 36 (by decide) (by decide) ekCodec enc es
+  | .ekSentCt1Received e a dk ct1 d, .ekSentCt1Received core dec =>
+    e = core.ep ∧ a = core.authSt ∧ dk = core.sk.1 ∧ ct1 = core.c1.1 ∧ d = dec ∧ DecWF 5 d
+  | .noHeaderReceived e a d, .noHeaderReceived core dec =>
+    e = core.ep ∧ a = core.authSt ∧ d = dec ∧ DecWF 3 d
+  | .headerReceived e a hdr d, .headerReceived core dec =>
+    e = core.ep ∧ a = core.authSt ∧ hdr = core.hdr.1 ∧ d = dec ∧ DecWF 36 d
+  | .ct1Sampled e a hdr es ct1 enc d, .ct1Sampled core ecs dec =>
+    e = core.ep ∧ a = core.authSt ∧ hdr = core.hdr.1 ∧ es = core.encapsSt.1 ∧
+      ct1 = core.c1.1 ∧ EncRel 30 (by decide) (by decide) ct1Codec enc ecs ∧ d = dec ∧ DecWF 36 d
+  | .ekReceivedCt1Sampled e a es ct1 hdr ek enc, .ekReceivedCt1Sampled core ecs =>
+    e = core.ep ∧ a = core.authSt ∧ es = core.encapsSt.1 ∧ ct1 = core.c1.1 ∧
+      hdr = core.hdr.1 ∧ ek = core.ek.1 ∧ EncRel 30 (by decide) (by decide) ct1Codec enc ecs
+  | .ct1Acknowledged e a hdr es ct1 d, .ct1Acknowledged core dec =>
+    e = core.ep ∧ a = core.authSt ∧ hdr = core.hdr.1 ∧ es = core.encapsSt.1 ∧
+      ct1 = core.c1.1 ∧ d = dec ∧ DecWF 36 d
+  | .ct2Sampled e a enc, .ct2Sampled core es =>
+    e = core.ep ∧ a = core.authSt ∧ EncRel 5 (by decide) (by decide) ct2Codec enc es
+  | _, _ => False
+```
 ::::
 
 :::defTitle "bridge_ra" "Relation `RA` of party states"
@@ -258,6 +290,23 @@ payload.
 def RM (m : Message) (m' : SPQR.Chunked.Message L2.Sym) : Prop :=
   m.epoch.val = m'.epoch ∧ PayloadRel m.payload m'.payload
 ```
+
+```anchor chunkOfCode (project := ".") (module := SpqrBridge.ChunkedRel)
+def chunkOfCode (c : encoding.Chunk) : ℕ × L2.Sym := (c.index.val, c.data)
+```
+
+```anchor PayloadRel (project := ".") (module := SpqrBridge.ChunkedRel)
+def PayloadRel : MessagePayload → SPQR.Chunked.Payload L2.Sym → Prop
+  | .None, .none => True
+  | .Ct1Ack false, .none => True
+  | .Hdr c, .hdr x => x = chunkOfCode c
+  | .Ek c, .ek x => x = chunkOfCode c
+  | .EkCt1Ack c, .ekCt1Ack x => x = chunkOfCode c
+  | .Ct1Ack true, .ct1Ack => True
+  | .Ct1 c, .ct1 x => x = chunkOfCode c
+  | .Ct2 c, .ct2 x => x = chunkOfCode c
+  | _, _ => False
+```
 ::::
 
 # The step theorems
@@ -272,6 +321,19 @@ defines reachability ({bpref "bridge_reach"}[]) and explains why the theorems ne
 ::::theorem "bridge_init_rel" (parent := "bridge_relation") (lean := "SpqrBridge.ra_initA, SpqrBridge.ra_initB") (uses := "bridge_ra, bridge_code_scheme, bridge_refinement_theorems")
 For every `k : InitKey`, `RA (initAState k) (SPQR.Chunked.initA codeParams codeAuth k)` and
 `RA (initBState k) (SPQR.Chunked.initB codeParams codeAuth k)`.
+
+:::leanPillCaption "the initial states"
+:::
+
+```anchor ra_initA (project := ".") (module := SpqrBridge.ChunkedSendAll)
+theorem ra_initA (k : InitKey) :
+    RA (initAState k) (SPQR.Chunked.initA codeParams codeAuth k)
+```
+
+```anchor ra_initB (project := ".") (module := SpqrBridge.ChunkedSendAll)
+theorem ra_initB (k : InitKey) :
+    RA (initBState k) (SPQR.Chunked.initB codeParams codeAuth k)
+```
 ::::
 
 :::proof "bridge_init_rel"
