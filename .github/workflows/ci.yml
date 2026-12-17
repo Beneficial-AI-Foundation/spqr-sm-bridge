@@ -96,10 +96,18 @@ jobs:
             echo "::error::KaTeX rejected some math in the documentation."
             exit 1
           fi
-          panics=$(grep -cE '^(PANIC|backtrace:)' docs-build.log || true)
-          known=$(grep -cxF 'Error: index out of bounds' docs-build.log || true)
-          if [ "$panics" -ne "$known" ]; then
-            grep -nE -B1 '^(PANIC|backtrace:)' docs-build.log
+          # A panic is allowed only if it is "index out of bounds" and the last Lake job line
+          # before it is the highlighting of `SpqrBridge.NextChunkWrap`.
+          if ! awk '
+            /\[[0-9]+\/[0-9]+\]/ { job = $0 }
+            /^(PANIC|backtrace:)/ {
+              if (!(job ~ /SpqrBridge\.NextChunkWrap:highlighted/ &&
+                    prev == "Error: index out of bounds")) {
+                print NR ": " prev " (in: " job ")"; bad = 1
+              }
+            }
+            { prev = $0 }
+            END { exit bad }' docs-build.log; then
             echo "::error::The documentation build panicked outside the known SubVerso case."
             exit 1
           fi
