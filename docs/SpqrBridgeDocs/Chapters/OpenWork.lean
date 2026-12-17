@@ -89,8 +89,12 @@ number, relate them:
    SparsePostQuantumRatchet-verify proves this as `encaps2EffectiveState_stateOut`.
 
 Then $`\varepsilon \le \varepsilon_{\mathrm{SM}} + \delta`, where $`\varepsilon_{\mathrm{SM}}` is
-the error of `mlkem768Scheme` and $`\delta` bounds the probability that a run of 280 triples
-fails. A bound on $`\delta` needs a hypothesis on SHAKE128, because it is opaque in both models.
+the error of `mlkem768Scheme` and $`\delta` bounds the probability that one of the nine
+`SampleNTT` runs for the matrix fails within 280 triples. Key generation samples the 3×3 matrix
+from the seed $`\rho`. Encapsulation and the re-encryption in decapsulation rebuild the same
+matrix from the same $`\rho`, so these are the only runs. If one run fails with probability at
+most $`\delta_1`, then $`\delta \le 9\,\delta_1`. A bound on $`\delta_1` needs a hypothesis on
+SHAKE128, because it is opaque in both models.
 
 The step from these models to libcrux stays trusted. libcrux has no cap, so it agrees with each
 model outside the event that the model reaches its cap. Its incremental API has no standard. The
