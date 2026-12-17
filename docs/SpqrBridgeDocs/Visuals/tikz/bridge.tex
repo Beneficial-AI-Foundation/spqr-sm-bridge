@@ -1,5 +1,5 @@
 % directive: bridgeBridgeFigure
-% aria-label: The conditional bridge. SparsePostQuantumRatchet-verify proves that a successful step of the extracted code is a BraidModel step for some randomness. The bridge assumes the stronger facts of BridgeObligations on reachable runs. This repository relates BraidModel to SPQR.Chunked on every arm. The RNG adapter codeScheme presents the code as an SCKA scheme, and the transfer moves the secure-messaging bound to it.
+% aria-label: The bridge. SparsePostQuantumRatchet-verify proves that a successful step of the extracted code is a BraidModel step for some randomness, and the stronger facts of BridgeObligations on reachable runs. This repository relates BraidModel to SPQR.Chunked on every arm. The RNG adapter codeScheme presents the code as an SCKA scheme, and the transfer moves the secure-messaging bound to it.
 \documentclass[tikz,border=6pt]{standalone}
 \input{preamble}
 \begin{document}
@@ -10,8 +10,8 @@
   \draw[flow] (rust) -- node[right, label] {Aeneas} (lean);
   \draw[rel] ([xshift=-1.2cm]lean.south) -- node[left, label, text=proofc, align=right]
     {proved: a successful step\\is a \code{BraidModel} step\\for \emph{some} randomness} ([xshift=-1.2cm]braid.north);
-  \draw[gapc, very thick, dashed] ([xshift=1.2cm]lean.south) -- node[right, label, text=gapc, align=left]
-    {assumed (\code{BridgeObligations}),\\on reachable runs: send succeeds,\\its randomness is the RNG's\\answer, recv is complete} ([xshift=1.2cm]braid.north);
+  \draw[rel] ([xshift=1.2cm]lean.south) -- node[right, label, text=proofc, align=left]
+    {proved (\code{BridgeObligations}),\\on reachable runs: send succeeds,\\its randomness is the RNG's\\answer, recv is complete} ([xshift=1.2cm]braid.north);
   \node[spec, text width=4.4cm] (chunked) at (10.5, -1.6) {\code{SPQR.Chunked}: SM model\\of the code};
   \node[proof, text width=3.6cm] (bound) at (10.5, -3.4) {SM bound $1 - \Pr[\text{ok}] \le q\varepsilon$};
   \draw[flow, proofc] (chunked) -- node[right, label, text=proofc] {SM proof} (bound);

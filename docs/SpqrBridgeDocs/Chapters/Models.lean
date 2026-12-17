@@ -148,8 +148,8 @@ Let `P` be a record of primitives with `CodeAgrees P`. Such a `P` exists (`codeA
 These theorems go in one direction: from a code step that succeeds to a model step. They do not
 say that the code succeeds, and `send_refines` does not name the bytes `r`. A code that ignores its
 RNG also meets `send_refines`: take its fixed bytes as `r`. So the theorems give no distribution
-for `r`. The bound of this repository needs more, and it states the missing facts as the premise
-{bpref "bridge_obligations"}[].
+for `r`. The bound of this repository needs more: the facts {bpref "bridge_obligations"}[],
+which other theorems of SparsePostQuantumRatchet-verify prove ({bpref "bridge_obligations_proof"}[]).
 ::::
 
 :::proof "bridge_refinement_theorems"

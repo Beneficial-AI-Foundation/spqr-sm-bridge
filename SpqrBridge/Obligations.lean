@@ -84,14 +84,18 @@ theorem codeSend_ok (s : States) (σ : BraidModel.State encoding.polynomial.Poly
   exact ⟨out, (codeSend_eq_some_iff s buf out).mpr ⟨(), hsend⟩, hrest⟩
 
 /-- The field `send_total` of `BridgeObligations`. The epoch premise is not used. -/
+-- ANCHOR: send_total
 theorem send_total (s : States) (n : ℕ) (buf : Slice Std.U8) (hreach : ReachParty s n)
     (_hep : s.epochOf.val + 1 < 2 ^ 64) (hbuf : buf.length = sendLen s) :
-    ∃ out, codeSend s buf = some out := by
+    ∃ out, codeSend s buf = some out
+-- ANCHOR_END: send_total
+    := by
   obtain ⟨σ, hσ⟩ := reachParty_refines s n hreach
   obtain ⟨out, hout, -⟩ := codeSend_ok s σ buf (reachParty_shapeInv hreach) hσ hbuf
   exact ⟨out, hout⟩
 
 /-- The field `send_refines_bytes` of `BridgeObligations`. The epoch premise is not used. -/
+-- ANCHOR: send_refines_bytes
 theorem send_refines_bytes (s : States) (n : ℕ)
     (σ : BraidModel.State encoding.polynomial.PolyEncoder encoding.polynomial.PolyDecoder)
     (buf : Slice Std.U8) (out : v1.chunked.states.Send) (hreach : ReachParty s n)
@@ -99,7 +103,9 @@ theorem send_refines_bytes (s : States) (n : ℕ)
     (hout : codeSend s buf = some out) :
     Refines out.state (BraidModel.send codePrims σ buf.val).1 ∧
       absMsg out.msg = (BraidModel.send codePrims σ buf.val).2.1 ∧
-      out.key.map absKey = (BraidModel.send codePrims σ buf.val).2.2 := by
+      out.key.map absKey = (BraidModel.send codePrims σ buf.val).2.2
+-- ANCHOR_END: send_refines_bytes
+    := by
   obtain ⟨out', hout', hrest⟩ := codeSend_ok s σ buf (reachParty_shapeInv hreach) hσ hbuf
   rw [hout, Option.some.injEq] at hout'
   exact hout' ▸ hrest
@@ -107,12 +113,15 @@ theorem send_refines_bytes (s : States) (n : ℕ)
 /-- The field `recv_complete` of `BridgeObligations`. The upstream `recv_ok` has the bound on
 the epoch of the state, and `recv_complete_of_state_epoch` turns it into the bound on the epoch
 of the message. -/
+-- ANCHOR: recv_complete
 theorem recv_complete (s : States) (n : ℕ)
     (σ σ' : BraidModel.State encoding.polynomial.PolyEncoder encoding.polynomial.PolyDecoder)
     (msg : Message) (k : Option Key) (hreach : ReachRecv s msg n) (hσ : Refines s σ)
     (hep : msg.epoch.val + 1 < 2 ^ 64)
     (hm : BraidModel.receive codePrims σ (absMsg msg) = some (σ', k)) :
-    ∃ out, codeRecv s msg = some out ∧ Refines out.state σ' ∧ out.key.map absKey = k := by
+    ∃ out, codeRecv s msg = some out ∧ Refines out.state σ' ∧ out.key.map absKey = k
+-- ANCHOR_END: recv_complete
+    := by
   refine recv_complete_of_state_epoch ?_ s n σ σ' msg k hreach hσ hep hm
   intro s n σ σ' msg k hreach hσ hep hm
   obtain ⟨out, hrecv, hrest⟩ := recv_ok codePrims codePrims_seededAgrees.toCodeAgrees s σ msg σ'

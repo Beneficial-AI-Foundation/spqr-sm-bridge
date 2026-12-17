@@ -20,11 +20,11 @@ This file states the pieces from which `code_correctness_error_le` is proved:
 * `BudgetedTransferObligations` and `correctness_error_le_of_budgeted_transfer`: the transfer of
   `correctness_error_le_of_transfer` (`PotentialTransfer.lean`), with a code-side invariant and a
   send budget.
-* `BridgeObligations`: the facts about the code that the theorem assumes. Each field names the
-  issue of SparsePostQuantumRatchet-verify that proves it.
+* `BridgeObligations`: the facts about the code that the transfer uses. `bridgeObligations`
+  (`SpqrBridge.Obligations`) proves them.
 
-The conditional code-level bound `code_correctness_error_le` is in `SpqrBridge.CodeCorrectness`,
-because its proof uses the files that import this one.
+The code-level bound `code_correctness_error_le` is in `SpqrBridge.CodeCorrectness`, because its
+proof uses the files that import this one.
 -/
 
 namespace SpqrBridge
@@ -133,13 +133,13 @@ theorem correctness_error_le_of_budgeted_transfer
 
 end Budgeted
 
-/-! ## The allowed assumptions -/
+/-! ## The facts about the code -/
 
 /-- `BridgeObligations` is the proposition with the three fields `send_total`, `recv_complete`
-and `send_refines_bytes`, with the types below. These are the premises of
-`code_correctness_error_le` about the extracted code. Constructing it requires proofs of all three
-fields. This file does not prove them. Each field names the issue of
-SparsePostQuantumRatchet-verify that tracks its proof. -/
+and `send_refines_bytes`, with the types below. These are the facts about the
+extracted code that `send_chunked` and `receive_chunked` use. `bridgeObligations`
+(`SpqrBridge.Obligations`) proves them. Each field names the issue of
+SparsePostQuantumRatchet-verify that stated it. -/
 -- ANCHOR: BridgeObligations
 structure BridgeObligations : Prop where
   /-- Let `ReachParty s n`, `s.epochOf.val + 1 < 2 ^ 64` and `buf.length = sendLen s`. Then

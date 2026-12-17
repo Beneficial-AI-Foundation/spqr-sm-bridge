@@ -27,9 +27,9 @@ set_option pp.rawOnError true
 tag := "result"
 %%%
 
-This chapter states the two theorems of the repository. Both are conditional on the premise
-`BridgeObligations`: three facts about the code that are not proved yet. The chapter
-{ref "assumptions"}[Assumptions and limits] lists them, with the rest of the trusted base.
+This chapter states the two theorems of the repository. They have no premise about the code.
+The chapter {ref "code-facts"}[The facts BridgeObligations] proves the facts about the code that
+they use. The chapter {ref "assumptions"}[Assumptions and limits] lists the trusted base.
 
 ::: bridgeBridgeFigure
 :::
@@ -41,7 +41,7 @@ The correctness bound on the extracted code.
 :::defTitle "bridge_code_correctness" "Correctness of the extracted code"
 :::
 
-::::theorem "bridge_code_correctness" (parent := "bridge_result") (lean := "SpqrBridge.code_correctness_error_le") (uses := "bridge_obligations, bridge_code_scheme, bridge_code_params, sm_correctness_game")
+::::theorem "bridge_code_correctness" (parent := "bridge_result") (lean := "SpqrBridge.code_correctness_error_le") (uses := "bridge_obligations_proof, bridge_code_scheme, bridge_code_params, sm_correctness_game")
 Let `sampleInitKey` sample initial keys of type `InitKey`. Let
 $`\adv` be an SCKA correctness adversary that makes at most $`q` send queries across both
 parties, with $`q + 2 < 2^{64}`. Then
@@ -112,6 +112,9 @@ of `codeScheme`. Then apply {uses "bridge_code_correctness"}[].
   unique epochs, consistent keys, and a known prefix.
 * The adversary delivers unmodified recorded messages, in any order and with replay. It does not
   inject messages. The result says nothing about liveness or state rollback.
+* The game samples one initial key and gives it to both parties. `sampleInitKey` can be any
+  sampler, for example a constant. `SendQueryBound adv q` counts the send queries on every path
+  of the adversary, not the receives or replays.
 * The result covers the chunked `States` machine of SparsePostQuantumRatchet v1.6.0, not the
   rest of the library, such as serialization or the public API.
 * $`\varepsilon` has no numerical bound yet. If $`q\varepsilon \ge 1`, the bound says nothing.

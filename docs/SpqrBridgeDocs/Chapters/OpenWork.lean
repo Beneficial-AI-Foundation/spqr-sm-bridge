@@ -28,7 +28,7 @@ tag := "open-work"
 *
   * The code refines `BraidModel`
   * SparsePostQuantumRatchet-verify
-  * Proved, one direction
+  * Proved
 *
   * Generic stream decoders
   * secure-messaging
@@ -50,22 +50,16 @@ tag := "open-work"
   * This repository
   * Proved, under `IdealRng`
 *
-  * `send_total`, `recv_complete`
-  * SparsePostQuantumRatchet-verify, #785
-  * Open
-*
-  * `send_refines_bytes`
-  * SparsePostQuantumRatchet-verify, #787
-  * Open
+  * `BridgeObligations`
+  * SparsePostQuantumRatchet-verify #830, #831, #847, and this repository
+  * Proved
 *
   * A number for $`\varepsilon`
   * #799, and a link between two models of ML-KEM
   * Open
 :::
 
-The next step is to build the exact `BridgeObligations` record from theorems of
-SparsePostQuantumRatchet-verify (#785, #787). A closed issue is not enough if its statement
-differs from the field.
+The next step is a number for $`\varepsilon`.
 
 # Toward a numerical bound
 
@@ -111,7 +105,8 @@ These parts can be reused:
 * the relations `ChunkedRel`, `RA` and `RM`, with the proofs for every arm,
 * the facts about the Rust erasure code: `polyStreamDecoder_sound`, `PolyEncoderChunk` and
   `next_chunk_wrap`,
-* the adapter `codeScheme`, the epoch bound and the three obligations, once they are proved.
+* the adapter `codeScheme`, the epoch bound and the proof of the three obligations
+  (`bridgeObligations`).
 
 These parts hold only for correctness:
 

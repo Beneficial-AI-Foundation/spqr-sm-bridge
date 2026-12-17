@@ -11,6 +11,7 @@ import SpqrBridgeDocs.Chapters.SMProof
 import SpqrBridgeDocs.Chapters.Randomness
 import SpqrBridgeDocs.Chapters.Relation
 import SpqrBridgeDocs.Chapters.Transfer
+import SpqrBridgeDocs.Chapters.CodeFacts
 import SpqrBridgeDocs.Chapters.Assumptions
 import SpqrBridgeDocs.Chapters.Design
 import SpqrBridgeDocs.Chapters.OpenWork
@@ -50,9 +51,9 @@ translation and its verification are in
 {ref "names"}[Names] lists every state machine that the proof uses. The source code of SpqrBridge
 is on [GitHub](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge).
 
-This is a proof of concept. The theorem is conditional on three facts about the code that are
-not proved yet. It also depends on a trusted base: two axioms, and Lean models of the external
-functions that the code calls.
+The theorem has no premise about the code. It is about the Lean model of the code, and it depends on
+a trusted base: two axioms, and Lean models of the external functions that the code calls. The
+result gives no number yet, because the correctness error of the ML-KEM model is not bounded.
 
 ::: bridgeOverviewFigure
 :::
@@ -119,9 +120,9 @@ correctness of Charon and Aeneas. In the later chapters, *the code* means the ex
 The proof composes three relations.
 
 1. *The extracted code and `BraidModel`.* SparsePostQuantumRatchet-verify relates the extracted
-   code to `BraidModel`. Its theorems go from a code step
-   that succeeds to a model step, for some randomness. The bound needs more, and the premise
-   `BridgeObligations` states it.
+   code to `BraidModel`. The bound needs three facts from this relation, `BridgeObligations`:
+   a send succeeds, it uses the bytes of the RNG, and the code accepts every message of the run
+   that the model accepts. Theorems of SparsePostQuantumRatchet-verify prove them.
 2. *`BraidModel` and `SPQR.Chunked`.* This repository relates `BraidModel` to secure-messaging's
    model, arm by arm, and composes the two relations into one relation `RA` between code states
    and secure-messaging states.
@@ -141,13 +142,15 @@ The chapters follow the proof:
 * {ref "relation"}[From BraidModel to SPQR.Chunked] defines the relations and proves the step
   theorems.
 * {ref "transfer"}[Transfer of the bound] proves that the bound moves along the relations.
-* {ref "assumptions"}[Assumptions and limits] lists the premises and the trusted base.
+* {ref "code-facts"}[The facts BridgeObligations] proves the three facts about the code that
+  the transfer uses.
+* {ref "assumptions"}[Assumptions and limits] lists the trusted base.
 * {ref "design-notes"}[Design notes] compares the design with its alternatives.
 * {ref "open-work"}[Open work] gives the status and the next steps.
 
 Each definition and theorem is a blueprint node. A node links to its Lean declarations and
 quotes their statements from the source. The dependency graph shows how the nodes depend on each
-other. Nodes without a Lean proof are the open premises.
+other. Every node of the proof has a Lean proof.
 
 {blueprint_graph}
 
@@ -164,6 +167,8 @@ other. Nodes without a Lean proof are the open premises.
 {include 0 SpqrBridgeDocs.Chapters.Relation}
 
 {include 0 SpqrBridgeDocs.Chapters.Transfer}
+
+{include 0 SpqrBridgeDocs.Chapters.CodeFacts}
 
 {include 0 SpqrBridgeDocs.Chapters.Assumptions}
 
