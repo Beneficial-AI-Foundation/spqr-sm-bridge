@@ -14,7 +14,7 @@ import VCVio.OracleComp.SimSemantics.StateT.Measure
 as the send of both parties. Each send samples a generator state from `seed` and runs the
 extracted `States.send` with the instances `i₁` and `i₂`.
 
-`real_correctness_error_le`: assume `BridgeObligations` and `IdealRng i₁ seed 64`. Then the bound
+`real_correctness_error_le`: assume `IdealRng i₁ seed 64`. Then the bound
 of `code_correctness_error_le` holds for `realScheme`. The proof shows that the correctness
 experiments of `realScheme` and `codeScheme` have the same distribution
 (`realScheme_correctnessExp`), from `send_bridge` for each send.
@@ -120,13 +120,13 @@ theorem realScheme_correctnessExp (sampleInitKey : ProbComp InitKey) {R : Type}
   correctnessExp_evalDistEq (codeScheme sampleInitKey) _ _
     (send_bridge i₁ i₂ seed h) (send_bridge i₁ i₂ seed h) adv
 
-/-- Assume `BridgeObligations` and `IdealRng i₁ seed 64`. Let `sampleInitKey` be a sampler of
+/-- Assume `IdealRng i₁ seed 64`. Let `sampleInitKey` be a sampler of
 `InitKey`, let `adv` be an SCKA correctness adversary with `SendQueryBound adv q`, and let
 `q + 2 < 2 ^ 64`. Then the probability that
 `correctnessExp (realScheme sampleInitKey i₁ i₂ seed) adv` does not return `true` is at most
 `(q : ℝ≥0∞) * codeKem.correctnessError ProbCompRuntime.probComp`. -/
 -- ANCHOR: real_correctness_error_le
-theorem real_correctness_error_le (hB : BridgeObligations) (sampleInitKey : ProbComp InitKey)
+theorem real_correctness_error_le (sampleInitKey : ProbComp InitKey)
     {R : Type} (i₁ : rand_1.rng.Rng R) (i₂ : rand_core_1.CryptoRng R) (seed : ProbComp R)
     (hI : IdealRng i₁ seed 64) (adv : SCKACorrectnessAdversary Message) (q : ℕ)
     (hq : SendQueryBound adv q) (hq64 : q + 2 < 2 ^ 64) :
@@ -135,6 +135,8 @@ theorem real_correctness_error_le (hB : BridgeObligations) (sampleInitKey : Prob
 -- ANCHOR_END: real_correctness_error_le
     := by
   rw [(realScheme_correctnessExp sampleInitKey i₁ i₂ seed hI adv).prEvent_eq]
-  exact code_correctness_error_le hB sampleInitKey adv q hq hq64
+  exact code_correctness_error_le sampleInitKey adv q hq hq64
+
+#print axioms real_correctness_error_le
 
 end SpqrBridge

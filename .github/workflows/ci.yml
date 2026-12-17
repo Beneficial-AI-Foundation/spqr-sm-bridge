@@ -57,9 +57,9 @@ jobs:
           set -o pipefail
           lake build --no-ansi 2>&1 | tee build.log
 
-      # Every theorem in this repo is proved. Fail on any `sorry`, and on any
-      # axiom other than the three standard Lean axioms in `#print axioms`
-      # output.
+      # Every theorem in this repo is proved. Fail on any `sorry`. `scripts/check-axioms.sh` fails
+      # on an axiom outside its allowlist in `#print axioms` output, and on a main theorem with no
+      # such output.
       - name: Check for sorry and extra axioms
         run: |
           status=0
@@ -67,15 +67,7 @@ jobs:
             echo "::error::The build contains sorry."
             status=1
           fi
-          extra=$(grep -E 'depends on axioms: \[' build.log \
-            | sed -E 's/.*depends on axioms: \[(.*)\]/\1/' \
-            | tr ',' '\n' | sed 's/^ *//' \
-            | grep -vxE 'propext|Classical\.choice|Quot\.sound' || true)
-          if [ -n "$extra" ]; then
-            echo "::error::Non-standard axioms used:"
-            grep -E 'depends on axioms' build.log | grep -vE '\[(propext|Classical\.choice|Quot\.sound)(, (propext|Classical\.choice|Quot\.sound))*\]'
-            status=1
-          fi
+          scripts/check-axioms.sh build.log || status=1
           exit $status
 
       # Build the Verso Blueprint manual and render it. The `anchor` blocks of the manual compare

@@ -4,9 +4,10 @@ Released under MIT license as described in the file LICENSE.
 Authors: Beneficial AI Foundation
 -/
 import SpqrBridge.ChunkedSendAll
+import SpqrBridge.Obligations
 
 /-!
-# The conditional code-level bound
+# The code-level bound
 
 `code_correctness_error_le` applies the budgeted transfer (`correctness_error_le_of_budgeted_transfer`)
 with `S₁` the code's scheme and `S₂` secure-messaging's SPQR scheme over `codeParams`:
@@ -17,6 +18,8 @@ with `S₁` the code's scheme and `S₂` secure-messaging's SPQR scheme over `co
 * The code-side invariant is `CodeGameInv`, with budget `2^64 - 2`. Below it, the invariant gives
   the reachability and epoch headroom that `send_chunked` and `receive_chunked` need, and that
   each delivered message was sent in the same run.
+* The `BridgeObligations` that `send_chunked` and `receive_chunked` take are
+  `bridgeObligations`.
 * Both parties use the relation `RA`, and messages use `RM`.
 -/
 
@@ -49,10 +52,10 @@ theorem reachRecv_of_codeGameInv {s : GameState States States (B 32) Message}
   exact ⟨fun hm => ⟨_, _, mA, mB, hr, .inl ⟨rfl, mem_of_recorded hB hm⟩⟩,
     fun hm => ⟨_, _, mA, mB, hr, .inr ⟨rfl, mem_of_recorded hA hm⟩⟩⟩
 
-/-- Assume `BridgeObligations`. Then `codeScheme sampleInitKey` and `smScheme sampleInitKey` meet
-`BudgetedTransferObligations` with the invariants `smInv` and `CodeGameInv`, the relations `RA`
-and `RM`, and the budget `2 ^ 64 - 2`. -/
-theorem codeBudgetedObligations (hB : BridgeObligations) (sampleInitKey : ProbComp InitKey) :
+/-- `codeScheme sampleInitKey` and `smScheme sampleInitKey` meet `BudgetedTransferObligations`
+with the invariants `smInv` and `CodeGameInv`, the relations `RA` and `RM`, and the budget
+`2 ^ 64 - 2`. -/
+theorem codeBudgetedObligations (sampleInitKey : ProbComp InitKey) :
     BudgetedTransferObligations (codeScheme sampleInitKey) (smScheme sampleInitKey) smInv
       CodeGameInv RA RA RM (2 ^ 64 - 2) where
   init ik hik stA hA stB hB' := by
@@ -63,30 +66,30 @@ theorem codeBudgetedObligations (hB : BridgeObligations) (sampleInitKey : ProbCo
   pres := codeGameInv_pres sampleInitKey
   sendA _ s₁ s₂ _ hinv hbud hrel _ := by
     have he := (codeGameInv_epochs s₁ hinv).1
-    exact send_chunked hB sampleInitKey s₁.stA _ s₂.stA (reachParty_of_codeGameInv hinv).1
+    exact send_chunked bridgeObligations sampleInitKey s₁.stA _ s₂.stA (reachParty_of_codeGameInv hinv).1
       (by omega) hrel.stA
   sendB _ s₁ s₂ _ hinv hbud hrel _ := by
     have he := (codeGameInv_epochs s₁ hinv).2.1
-    exact send_chunked hB sampleInitKey s₁.stB _ s₂.stB (reachParty_of_codeGameInv hinv).2
+    exact send_chunked bridgeObligations sampleInitKey s₁.stB _ s₂.stB (reachParty_of_codeGameInv hinv).2
       (by omega) hrel.stB
   recvA _ s₁ s₂ n tsnd ρ₁ ρ₂ _ hinv hbud hrel _ h₁ _ hρ := by
     have he := (codeGameInv_epochs s₁ hinv).2.2 n ρ₁ tsnd (Or.inr h₁)
-    exact receive_chunked hB s₁.stA _ s₂.stA ρ₁ ρ₂ ((reachRecv_of_codeGameInv hinv).1 h₁)
+    exact receive_chunked bridgeObligations s₁.stA _ s₂.stA ρ₁ ρ₂ ((reachRecv_of_codeGameInv hinv).1 h₁)
       (by omega) hrel.stA hρ
   recvB _ s₁ s₂ n tsnd ρ₁ ρ₂ _ hinv hbud hrel _ h₁ _ hρ := by
     have he := (codeGameInv_epochs s₁ hinv).2.2 n ρ₁ tsnd (Or.inl h₁)
-    exact receive_chunked hB s₁.stB _ s₂.stB ρ₁ ρ₂ ((reachRecv_of_codeGameInv hinv).2 h₁)
+    exact receive_chunked bridgeObligations s₁.stB _ s₂.stB ρ₁ ρ₂ ((reachRecv_of_codeGameInv hinv).2 h₁)
       (by omega) hrel.stB hρ
 
-/-- Assume `BridgeObligations`. Let `sampleInitKey` be a sampler of `InitKey`, let `adv` be an
-SCKA correctness adversary with `SendQueryBound adv q`, and let `q + 2 < 2 ^ 64`. Then the
-probability that `correctnessExp (codeScheme sampleInitKey) adv` does not return `true` is at most
+/-- Let `sampleInitKey` be a sampler of `InitKey`, let `adv` be an SCKA correctness adversary
+with `SendQueryBound adv q`, and let `q + 2 < 2 ^ 64`. Then the probability that
+`correctnessExp (codeScheme sampleInitKey) adv` does not return `true` is at most
 `(q : ℝ≥0∞) * codeKem.correctnessError ProbCompRuntime.probComp`.
 
 The scheme `codeScheme` answers each `fill_bytes` call with `unifImpl`. The statement gives no
 bound for another RNG. -/
 -- ANCHOR: code_correctness_error_le
-theorem code_correctness_error_le (hB : BridgeObligations) (sampleInitKey : ProbComp InitKey)
+theorem code_correctness_error_le (sampleInitKey : ProbComp InitKey)
     (adv : SCKACorrectnessAdversary Message) (q : ℕ)
     (hq : SendQueryBound adv q) (hq64 : q + 2 < 2 ^ 64) :
     1 - Pr{let x ← correctnessExp (codeScheme sampleInitKey) adv}[x = true] ≤
@@ -105,7 +108,9 @@ theorem code_correctness_error_le (hB : BridgeObligations) (sampleInitKey : Prob
       sampleInitKey hHdr hEk hCt1 hCt2)
     (fun ik t s hs => SPQR.wp_failurePotential_query_le (P := codeParams) codeAuth
       sampleInitKey hHdr hEk hCt1 hCt2 ik t s hs.1 hs.2)
-    CodeGameInv RA RA RM (2 ^ 64 - 2) (codeBudgetedObligations hB sampleInitKey) adv q hq
+    CodeGameInv RA RA RM (2 ^ 64 - 2) (codeBudgetedObligations sampleInitKey) adv q hq
     (by omega)
+
+#print axioms code_correctness_error_le
 
 end SpqrBridge

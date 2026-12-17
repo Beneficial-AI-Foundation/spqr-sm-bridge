@@ -438,8 +438,7 @@ query sees $`n_A + n_B \le q`, where the budgeted obligations apply.
 :::
 
 ::::theorem "bridge_code_obligations" (parent := "bridge_transfer") (lean := "SpqrBridge.codeBudgetedObligations") (uses := "bridge_budgeted_obligations, bridge_reach, bridge_epoch_bound, bridge_init_rel, bridge_send_chunked, bridge_receive_chunked, bridge_obligations")
-Assume `BridgeObligations`. Then `codeScheme sampleInitKey` meets
-`BudgetedTransferObligations` against `smScheme sampleInitKey`, with the invariant of
+`codeScheme sampleInitKey` meets `BudgetedTransferObligations` against `smScheme sampleInitKey`, with the invariant of
 `SPQR.correctness_error_le` on the side of secure-messaging, `CodeGameInv` on the side of the
 code, the relations `RA`, `RA` and `RM`, and the budget $`2^{64} - 2`.
 ::::

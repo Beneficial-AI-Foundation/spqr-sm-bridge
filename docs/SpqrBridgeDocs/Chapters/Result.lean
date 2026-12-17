@@ -42,7 +42,7 @@ The correctness bound on the extracted code.
 :::
 
 ::::theorem "bridge_code_correctness" (parent := "bridge_result") (lean := "SpqrBridge.code_correctness_error_le") (uses := "bridge_obligations, bridge_code_scheme, bridge_code_params, sm_correctness_game")
-Assume `BridgeObligations`. Let `sampleInitKey` sample initial keys of type `InitKey`. Let
+Let `sampleInitKey` sample initial keys of type `InitKey`. Let
 $`\adv` be an SCKA correctness adversary that makes at most $`q` send queries across both
 parties, with $`q + 2 < 2^{64}`. Then
 $$`1 - \Pr\bigl[\Exp{\textsf{cor}}{\mathsf{codeScheme}}(\adv) = 1\bigr] \le q \cdot \varepsilon,`
@@ -58,7 +58,7 @@ for another RNG. {bpref "bridge_real_correctness"}[] covers a generator that mee
 :::
 
 ```anchor code_correctness_error_le (project := ".") (module := SpqrBridge.CodeCorrectness)
-theorem code_correctness_error_le (hB : BridgeObligations) (sampleInitKey : ProbComp InitKey)
+theorem code_correctness_error_le (sampleInitKey : ProbComp InitKey)
     (adv : SCKACorrectnessAdversary Message) (q : ℕ)
     (hq : SendQueryBound adv q) (hq64 : q + 2 < 2 ^ 64) :
     1 - Pr{let x ← correctnessExp (codeScheme sampleInitKey) adv}[x = true] ≤
@@ -82,7 +82,7 @@ $`q + 2 < 2^{64}` gives $`q < 2^{64} - 2`.
 :::
 
 ::::theorem "bridge_real_correctness" (parent := "bridge_result") (lean := "SpqrBridge.real_correctness_error_le") (uses := "bridge_code_correctness, bridge_real_scheme, bridge_ideal_rng")
-Assume `BridgeObligations` and `IdealRng i₁ seed 64`. Let `sampleInitKey`, $`\adv` and $`q`
+Assume `IdealRng i₁ seed 64`. Let `sampleInitKey`, $`\adv` and $`q`
 be as in {bpref "bridge_code_correctness"}[]. Then
 $$`1 - \Pr\bigl[\Exp{\textsf{cor}}{\mathsf{realScheme}}(\adv) = 1\bigr] \le q \cdot \varepsilon,`
 where `realScheme sampleInitKey i₁ i₂ seed` runs the extracted `States.send` from a new
@@ -92,7 +92,7 @@ generator state for each send.
 :::
 
 ```anchor real_correctness_error_le (project := ".") (module := SpqrBridge.RealScheme)
-theorem real_correctness_error_le (hB : BridgeObligations) (sampleInitKey : ProbComp InitKey)
+theorem real_correctness_error_le (sampleInitKey : ProbComp InitKey)
     {R : Type} (i₁ : rand_1.rng.Rng R) (i₂ : rand_core_1.CryptoRng R) (seed : ProbComp R)
     (hI : IdealRng i₁ seed 64) (adv : SCKACorrectnessAdversary Message) (q : ℕ)
     (hq : SendQueryBound adv q) (hq64 : q + 2 < 2 ^ 64) :
