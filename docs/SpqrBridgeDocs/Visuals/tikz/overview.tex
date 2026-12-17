@@ -1,0 +1,15 @@
+% directive: bridgeOverviewFigure
+% aria-label: The chain of the proof. The extracted code refines the abstract machine BraidModel, BraidModel is related to the secure-messaging model SPQR.Chunked, and the secure-messaging proof bounds the failure probability by q times epsilon, if three open facts about the code hold.
+\documentclass[tikz,border=6pt]{standalone}
+\input{preamble}
+\begin{document}
+\begin{tikzpicture}[every node/.append style={font=\small}]
+  \node[impl] (c) {\textbf{code}\\extracted \code{States}};
+  \node[spec, right=1.4cm of c] (b) {\textbf{\code{BraidModel}}\\abstract machine};
+  \node[spec, right=1.4cm of b] (k) {\textbf{\code{SPQR.Chunked}}\\secure-messaging model};
+  \node[proof, right=1.4cm of k] (q) {$\Pr[\text{fail}] \le q\varepsilon$\\if three open facts hold};
+  \draw[rel] (c) -- node[above, label, text=proofc] {refines} (b);
+  \draw[rel] (b) -- node[above, label, text=proofc] {related} (k);
+  \draw[flow, proofc] (k) -- node[above, label, text=proofc] {SM proof} (q);
+\end{tikzpicture}
+\end{document}

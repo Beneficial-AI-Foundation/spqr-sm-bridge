@@ -1,0 +1,37 @@
+% directive: bridgeSendLayersFigure
+% aria-label: Three layers of one send. Layer 1 is the extracted States.send, with the RNG as an argument of any type. Layer 2 is sendProg, an oracle program whose only oracle is fill_bytes; it is equal to layer 1 for every RNG. Layer 3 is codeSendA, which answers the oracle with uniform bytes and is a probabilistic computation.
+\documentclass[tikz,border=6pt]{standalone}
+\input{preamble}
+\begin{document}
+\begin{tikzpicture}[every node/.append style={font=\small},
+    layer/.style={text width=4.3cm, minimum height=3.6cm, align=left, font=\small}]
+  \node[impl, layer] (a) at (0, 0) {%
+    \textbf{Layer 1: \code{States.send}}\\
+    \textcolor{realc}{spqr-verify, extracted}\\[3pt]
+    \code{States.send i$_1$ i$_2$ s rng}\\
+    \code{\ \ = ok (.Ok out, rng')}\\[3pt]
+    The RNG is an argument \code{rng} of any type \code{R}, with its \code{fill\_bytes}.};
+  \node[proof, layer] (b) at (6.0, 0) {%
+    \textbf{Layer 2: \code{sendProg}}\\
+    \textcolor{proofc}{this repository}\\[3pt]
+    \code{sendProg s : OracleComp}\\
+    \code{\ \ fillSpec (buf $\times$ Result ..)}\\[3pt]
+    One program. Its only oracle is \code{fill\_bytes}.};
+  \node[proof, layer] (c) at (12.0, 0) {%
+    \textbf{Layer 3: \code{codeSendA}}\\
+    \textcolor{proofc}{this repository}\\[3pt]
+    \code{codeSendA s := do}\\
+    \code{\ \ let p $\leftarrow$ simulateQ}\\
+    \code{\ \ \ \ unifImpl (sendProg s)}\\
+    \code{\ \ pure (stepOf p.2)}\\[3pt]
+    The oracle answers with uniform bytes.};
+  \draw[proved] (a) -- node[above, label, text=proofc] {equal} (b);
+  \draw[flow] (b) -- node[above, label] {uniform\\oracle} (c);
+  \draw[decorate, decoration={brace, amplitude=5pt, mirror}, realc, thick]
+    ($(a.south west)+(0,-0.15)$) -- ($(b.south east)+(0,-0.15)$)
+    node[midway, below=5pt, label, text=realc] {no probabilities: the RNG is abstract};
+  \draw[decorate, decoration={brace, amplitude=5pt, mirror}, proofc, thick]
+    ($(c.south west)+(0,-0.15)$) -- ($(c.south east)+(0,-0.15)$)
+    node[midway, below=5pt, label, text=proofc] {random: a \code{ProbComp}};
+\end{tikzpicture}
+\end{document}

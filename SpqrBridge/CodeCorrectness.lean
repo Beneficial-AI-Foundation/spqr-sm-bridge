@@ -85,11 +85,14 @@ probability that `correctnessExp (codeScheme sampleInitKey) adv` does not return
 
 The scheme `codeScheme` answers each `fill_bytes` call with `unifImpl`. The statement gives no
 bound for another RNG. -/
+-- ANCHOR: code_correctness_error_le
 theorem code_correctness_error_le (hB : BridgeObligations) (sampleInitKey : ProbComp InitKey)
     (adv : SCKACorrectnessAdversary Message) (q : ℕ)
     (hq : SendQueryBound adv q) (hq64 : q + 2 < 2 ^ 64) :
     1 - Pr{let x ← correctnessExp (codeScheme sampleInitKey) adv}[x = true] ≤
-      (q : ℝ≥0∞) * codeKem.correctnessError ProbCompRuntime.probComp := by
+      (q : ℝ≥0∞) * codeKem.correctnessError ProbCompRuntime.probComp
+-- ANCHOR_END: code_correctness_error_le
+    := by
   have hHdr := L2.polyStreamDecoder_sound 3 (by decide) (by decide) hdrCodec
   have hEk := L2.polyStreamDecoder_sound 36 (by decide) (by decide) ekCodec
   have hCt1 := L2.polyStreamDecoder_sound 30 (by decide) (by decide) ct1Codec

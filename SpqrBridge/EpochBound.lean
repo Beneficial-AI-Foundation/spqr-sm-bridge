@@ -167,20 +167,26 @@ theorem epoch_bound_strong {sA sB : States} {mA mB : List Message} {n : ℕ}
 
 /-- Let `CodeReach sA sB mA mB n`. Then `sA.epochOf.val ≤ n + 1`, `sB.epochOf.val ≤ n + 1`, and
 `m.epoch.val ≤ n + 1` for every `m` in `mA ++ mB`. -/
+-- ANCHOR: epoch_bound
 theorem epoch_bound {sA sB : States} {mA mB : List Message} {n : ℕ}
     (h : CodeReach sA sB mA mB n) :
     sA.epochOf.val ≤ n + 1 ∧ sB.epochOf.val ≤ n + 1 ∧
-      ∀ m ∈ mA ++ mB, m.epoch.val ≤ n + 1 := by
+      ∀ m ∈ mA ++ mB, m.epoch.val ≤ n + 1
+-- ANCHOR_END: epoch_bound
+    := by
   obtain ⟨hA, hB, hm⟩ := epoch_bound_strong h
   exact ⟨hA, hB, fun m hmem => Nat.le_succ_of_le (hm m hmem)⟩
 
 /-- Let `CodeReach sA sB mA mB n`, `n ≤ q` and `q + 2 < 2 ^ 64`. Then
 `sA.epochOf.val + 1 < 2 ^ 64`, `sB.epochOf.val + 1 < 2 ^ 64`, and `m.epoch.val + 1 < 2 ^ 64`
 for every `m` in `mA ++ mB`. -/
+-- ANCHOR: epoch_budget
 theorem epoch_budget {sA sB : States} {mA mB : List Message} {n q : ℕ}
     (h : CodeReach sA sB mA mB n) (hn : n ≤ q) (hq64 : q + 2 < 2 ^ 64) :
     sA.epochOf.val + 1 < 2 ^ 64 ∧ sB.epochOf.val + 1 < 2 ^ 64 ∧
-      ∀ m ∈ mA ++ mB, m.epoch.val + 1 < 2 ^ 64 := by
+      ∀ m ∈ mA ++ mB, m.epoch.val + 1 < 2 ^ 64
+-- ANCHOR_END: epoch_budget
+    := by
   obtain ⟨hA, hB, hm⟩ := epoch_bound h
   exact ⟨by omega, by omega, fun m hmem => by have := hm m hmem; omega⟩
 

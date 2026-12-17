@@ -1,0 +1,16 @@
+% directive: bridgeRelationsFigure
+% aria-label: The relation of party states. A code state s refines a BraidModel state sigma (proved in SparsePostQuantumRatchet-verify), and sigma is related to an SPQR.Chunked state t by ChunkedRel (this repository). RA s t holds if such a sigma exists.
+\documentclass[tikz,border=6pt]{standalone}
+\input{preamble}
+\begin{document}
+\begin{tikzpicture}[every node/.append style={font=\small}]
+  \node[impl, minimum width=2.8cm] (s) at (0, 0) {code state $s$};
+  \node[spec, minimum width=2.8cm] (sg) at (5.5, 0) {\code{BraidModel} state $\sigma$};
+  \node[spec, minimum width=2.8cm] (st) at (11, 0) {\code{SPQR.Chunked} state $t$};
+  \draw[rel] (s) -- node[above, label, text=proofc] {\code{Refines}\\spqr-verify} (sg);
+  \draw[rel] (sg) -- node[above, label, text=proofc] {\code{ChunkedRel}\\this repository} (st);
+  \draw[decorate, decoration={brace, mirror, amplitude=6pt}, proofc, thick]
+    ($(s.south west)+(0,-0.2)$) -- ($(st.south east)+(0,-0.2)$)
+    node[midway, below=8pt, label, text=proofc] {$RA\;s\;t \iff \exists \sigma,\ \code{Refines}\ s\ \sigma \wedge \code{ChunkedRel}\ \sigma\ t$};
+\end{tikzpicture}
+\end{document}

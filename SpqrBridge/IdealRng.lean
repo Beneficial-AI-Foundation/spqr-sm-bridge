@@ -37,8 +37,10 @@ open OracleSpec OracleComp
 
 /-- `ByteBound p n` is `p.IsQueryBound n (fun s b => s.length ≤ b) (fun s b => b - s.length)`.
 So, on every path of `p`, the sum of `s.length` over the queries `s` is at most `n`. -/
+-- ANCHOR: ByteBound
 def ByteBound {α : Type} (p : OracleComp fillSpec α) (n : ℕ) : Prop :=
   p.IsQueryBound n (fun s b => s.length ≤ b) (fun s b => b - s.length)
+-- ANCHOR_END: ByteBound
 
 /-- Let `i` be an RNG of type `R`, `seed` a distribution on `R`, and `n` a natural number.
 `IdealRng i seed n` holds if, for every type `α` and every `p : OracleComp fillSpec (Result α)`
@@ -54,11 +56,13 @@ Remark, not proved in Lean. Let `n ≥ 1`, and let the support of `seed` have fe
 elements. Then no `i` meets `IdealRng i seed n`. For `n ≤ Usize.max`, take the program that asks
 for one buffer of `n` bytes and returns it. For a larger `n`, take `n` queries of one byte each.
 Under `unifImpl`, each program has `256 ^ n` results. From `seed`, it has fewer. -/
+-- ANCHOR: IdealRng
 def IdealRng {R : Type} (i : rand_1.rng.Rng R) (seed : ProbComp R) (n : ℕ) : Prop :=
   ∀ {α : Type} (p : OracleComp fillSpec (Result α)), ByteBound p n →
     (do let rng ← seed
         pure (Prod.fst <$> runProg i p rng)) =ᵈ
     simulateQ unifImpl p
+-- ANCHOR_END: IdealRng
 
 /-- For every state `s`, `ByteBound (sendResult s) 64`. -/
 theorem sendResult_byteBound (s : States) : ByteBound (sendResult s) 64 := by
@@ -80,9 +84,12 @@ theorem simulateQ_sendResult (s : States) :
 
 /-- Let `IdealRng i₁ seed 64`. Then, for every state `s`,
 `realSendA i₁ i₂ seed s =ᵈ codeSendA s`. -/
+-- ANCHOR: send_bridge
 theorem send_bridge {R : Type} (i₁ : rand_1.rng.Rng R) (i₂ : rand_core_1.CryptoRng R)
     (seed : ProbComp R) (h : IdealRng i₁ seed 64) (s : States) :
-    realSendA i₁ i₂ seed s =ᵈ codeSendA s := by
+    realSendA i₁ i₂ seed s =ᵈ codeSendA s
+-- ANCHOR_END: send_bridge
+    := by
   have hp := (h (sendResult s) (sendResult_byteBound s)).map stepOf
   rw [simulateQ_sendResult] at hp
   simpa [realSendA, codeSendA, send_eq_prog, map_eq_bind_pure_comp] using hp
@@ -243,7 +250,10 @@ theorem fst_runProg {R α : Type} (i : rand_1.rng.Rng R) (p : OracleComp fillSpe
   simp only [runProg, hok, hbind, map_bind, bind_map_left, map_pure, bind_pure, uncurry, id]
 
 /-- For every `n`, `IdealRng tapeRng (tapeSeed n) n`. So `IdealRng` is not empty. -/
-theorem idealRng_tape (n : ℕ) : IdealRng tapeRng (tapeSeed n) n := by
+-- ANCHOR: idealRng_tape
+theorem idealRng_tape (n : ℕ) : IdealRng tapeRng (tapeSeed n) n
+-- ANCHOR_END: idealRng_tape
+    := by
   intro α p hp
   have h := (tape_sim p n hp).map (fun r => r >>= id)
   simp only [tapeSeed, fst_runProg, bind_map_left]

@@ -276,6 +276,27 @@ lake exe cache get
 lake build
 ```
 
+## Documentation
+
+`docs/` holds a [Verso Blueprint](https://github.com/leanprover/verso-blueprint) manual of the
+proof, in the style of the secure-messaging blueprint. Each definition and theorem is a blueprint
+node that links to its Lean declarations. A node quotes the Lean statements from the source,
+between `-- ANCHOR:` and `-- ANCHOR_END:` markers. If a quote differs from the source, the build
+fails. The three fields of `BridgeObligations` are nodes without a Lean proof, so the dependency graph and
+the summary show them as open.
+
+To build the manual and render it to `_out/site/html-multi`, run this command from the
+repository root:
+
+```bash
+scripts/render-docs.sh
+```
+
+The figures are SVG files in `docs/SpqrBridgeDocs/Visuals/figures`, made from the TikZ sources in
+`docs/SpqrBridgeDocs/Visuals/tikz`. If you change a source, regenerate the figures with
+`scripts/tikz-to-verso-svg.py`. The header of `docs/SpqrBridgeDocs/Visuals/Figures.lean` gives the
+command. The script needs `pdflatex` and `pdftocairo` or `pdf2svg`.
+
 ## Files
 
 | File | Content |

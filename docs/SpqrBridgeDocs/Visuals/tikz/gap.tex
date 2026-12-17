@@ -1,0 +1,21 @@
+% directive: bridgeGapFigure
+% aria-label: Two proofs about SPQR with no link between them. On the left, SparsePostQuantumRatchet-verify relates the Rust code, through its Aeneas extraction, to BraidModel: a successful step of the code is a BraidModel step for some randomness. On the right, secure-messaging proves a correctness bound for its model SPQR.Chunked.
+\documentclass[tikz,border=6pt]{standalone}
+\input{preamble}
+\begin{document}
+\begin{tikzpicture}[every node/.append style={font=\small}]
+  \node[impl, text width=5.4cm] (rust) at (0, 2) {Rust code (SparsePostQuantumRatchet)};
+  \node[impl, text width=5.4cm] (lean) at (0, 0.6) {Lean code (Aeneas extraction)};
+  \node[spec, text width=5.4cm] (braid) at (0, -1.0) {\code{BraidModel}: ML-KEM Braid,\\with the code's deviations};
+  \draw[flow] (rust) -- node[right, label] {Aeneas} (lean);
+  \draw[rel] (lean) -- node[right, label, text=proofc, align=left] {successful step $\Rightarrow$ \code{BraidModel} step\\for \emph{some} randomness} (braid);
+  \node[spec, text width=5.4cm] (chunked) at (10.5, 0.6) {\code{SPQR.Chunked}: SM model of the code};
+  \node[proof, text width=5.4cm] (bound) at (10.5, -1.0) {correctness bound $1 - \Pr[\text{ok}] \le q\varepsilon$};
+  \draw[flow, proofc] (chunked) -- node[right, label, text=proofc] {SM proof} (bound);
+  \node[gap, text width=2.4cm] (g) at (5.25, -2.2) {no link between the two};
+  \draw[gapc, dashed, thick] (braid.south) |- (g.west);
+  \draw[gapc, dashed, thick] (g.east) -| (bound.south);
+  \node[label, text=trustc] at (0, 2.9) {SparsePostQuantumRatchet-verify};
+  \node[label, text=trustc] at (10.5, 1.5) {secure-messaging (SM)};
+\end{tikzpicture}
+\end{document}

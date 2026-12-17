@@ -161,8 +161,10 @@ noncomputable def codeDet : KEMScheme.IncrementalKEMDet ProbComp (B 32) PK (B 24
   sampleEncaps1 := sampleB 32
 
 /-- `codeKem` is the KEM of `codeDet`: it samples the coins and runs the algorithms on them. -/
+-- ANCHOR: codeKem
 noncomputable abbrev codeKem : KEMScheme ProbComp (B 32) PK (B 2400) (B 960 × B 128) :=
   codeDet.toKEM
+-- ANCHOR_END: codeKem
 
 /-- The incremental structure of `codeKem`. -/
 noncomputable abbrev codeInc : codeKem.IncrementalStructure := codeDet.toIncremental
@@ -174,6 +176,7 @@ epoch `ep : u64`, `kdfOK_agree` (`SpqrBridge.CodeContracts`) relates it to the c
 noncomputable def kdfOKTotal (k : B 32) (n : ℕ) : B 32 := fit 32 (codePrims.kdfOk k.1 n)
 
 /-- The secure-messaging parameters of the code. -/
+-- ANCHOR: codeParams
 noncomputable def codeParams : SPQR.Parameters ProbComp where
   K := B 32
   PK := PK
@@ -192,6 +195,7 @@ noncomputable def codeParams : SPQR.Parameters ProbComp where
   decEk := L2.polyStreamDecoder 36 (by decide) ekCodec
   decCt1 := L2.polyStreamDecoder 30 (by decide) ct1Codec
   decCt2 := L2.polyStreamDecoder 5 (by decide) ct2Codec
+-- ANCHOR_END: codeParams
 
 instance : DecidableEq codeParams.K := inferInstanceAs (DecidableEq (B 32))
 instance : DecidableEq codeParams.EpochKey := inferInstanceAs (DecidableEq (B 32))

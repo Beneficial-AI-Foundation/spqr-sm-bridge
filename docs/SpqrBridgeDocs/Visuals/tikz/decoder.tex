@@ -1,0 +1,16 @@
+% directive: bridgeDecoderFigure
+% aria-label: The decoder invariant. The payload gives a codeword polynomial for each slot, and every point that the decoder stores lies on that polynomial.
+\documentclass[tikz,border=6pt]{standalone}
+\input{preamble}
+\begin{document}
+\begin{tikzpicture}[scale=0.8, every node/.append style={font=\small}]
+  \draw[->, ink!50] (0,0) -- (6,0) node[right] {$x$};
+  \draw[->, ink!50] (0,0) -- (0,2.4) node[above] {$y$};
+  \draw[thick, refc, domain=0.2:5.8, samples=60] plot (\x, {1.1 + 0.6*sin(\x*65)});
+  \foreach \x in {0.8, 1.9, 3.1, 4.6} {
+    \fill[realc] (\x, {1.1 + 0.6*sin(\x*65)}) circle (2.6pt);
+  }
+  \node[label, text=refc, anchor=west, font=\small] at (6.4, 1.6) {codeword polynomial of $p$};
+  \node[label, text=realc, anchor=west, font=\small] at (6.4, 0.8) {stored points};
+\end{tikzpicture}
+\end{document}

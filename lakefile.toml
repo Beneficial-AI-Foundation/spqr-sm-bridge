@@ -19,3 +19,8 @@ rev = "19964e720e3b015e5f01f2c7fd067984cd0f8bd3"
 
 [[lean_lib]]
 name = "SpqrBridge"
+
+# The Verso Blueprint documentation. `scripts/render-docs.sh` builds and renders it.
+[[lean_lib]]
+name = "SpqrBridgeDocs"
+srcDir = "docs"
