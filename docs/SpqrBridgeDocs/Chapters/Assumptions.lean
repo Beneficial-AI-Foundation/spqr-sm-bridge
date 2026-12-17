@@ -48,11 +48,13 @@ external Rust function.
   `spqr::kdf::hkdf_to_slice` returns the bytes of the Lean model `hkdf` (RFC 5869 with
   `crypto.HMAC_SHA256`). The Rust wrapper calls the RustCrypto `hkdf` and `sha2` crates, not
   libcrux. The axiom has no bound on the length of the input key material. SHA-256 limits its
-  input to less than $`2^{64}` bits, so the axiom claims more than the Rust code gives for inputs
-  near that size. The code calls the wrapper only on short inputs.
+  input to less than $`2^{64}` bits, that is about $`2^{61}` bytes. The initial key is part of
+  the input key material of the first call (`Authenticator::new`), and `InitKey` allows lengths
+  up to `usize::MAX - 32`. So for initial keys of about $`2^{61}` bytes or more, the axiom claims
+  more than the Rust code gives.
 
-`scripts/CheckAxioms.lean` collects the axioms of `bridgeObligations` and of the two theorems in
-Lean, and CI fails on any other axiom.
+`scripts/CheckAxioms.lean` collects the axioms of `bridgeObligations`, of the two theorems and of
+the facts about the Rust erasure code in Lean, and CI fails on any other axiom.
 
 # Models and other trusted parts
 

@@ -8,7 +8,7 @@ import SpqrBridge
 /-!
 # Axiom audit of the main theorems
 
-Run with `lake env lean scripts/CheckAxioms.lean` after `lake build`. For each main theorem, the
+Run with `lake env lean scripts/CheckAxioms.lean` after `lake build`. For each theorem in `required`, the
 script collects the axioms that its proof uses and fails if one is not in `allowed`. It compares
 full names, so an axiom with the same last component in another namespace fails.
 -/
@@ -22,10 +22,12 @@ def allowed : List Name :=
   [``propext, ``Classical.choice, ``Quot.sound,
    `libcrux_hmac.hmac_sha256_tag32_spec, `spqr.kdf.hkdf_to_slice_spec]
 
-/-- The theorems that the audit checks. -/
+/-- The theorems that the audit checks: `bridgeObligations`, the two main theorems, and the
+facts about the Rust erasure code. -/
 def required : List Name :=
   [`SpqrBridge.bridgeObligations, `SpqrBridge.code_correctness_error_le,
-   `SpqrBridge.real_correctness_error_le]
+   `SpqrBridge.real_correctness_error_le, `SpqrBridge.L2.polyStreamDecoder_sound,
+   `SpqrBridge.L2.encode_bytes_inv, `SpqrBridge.L2.next_chunk_eq_encode]
 
 run_cmd do
   for n in required do
