@@ -4,6 +4,7 @@ Released under MIT license as described in the file LICENSE.
 Authors: Beneficial AI Foundation
 -/
 import SpqrBridge.CodeBound
+import SpqrBridge.PolyDecoderSound
 
 /-!
 # Contracts between the total definitions and the code

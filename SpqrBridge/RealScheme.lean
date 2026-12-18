@@ -93,19 +93,6 @@ theorem correctnessExp_evalDistEq (S : SCKAScheme ProbComp IK StA StB I Rho Rand
 
 end Generic
 
-/-- `realScheme sampleInitKey i₁ i₂ seed` is `codeScheme sampleInitKey` with
-`sendA := realSendA i₁ i₂ seed` and `sendB := realSendA i₁ i₂ seed`. All other fields, including
-the leaking sends, are those of `codeScheme sampleInitKey`. Each send samples a new state from
-`seed` and drops the final state. -/
--- ANCHOR: realScheme
-noncomputable def realScheme (sampleInitKey : ProbComp InitKey) {R : Type}
-    (i₁ : rand_1.rng.Rng R) (i₂ : rand_core_1.CryptoRng R) (seed : ProbComp R) :
-    SCKAScheme ProbComp InitKey States States (B 32) Message (Slice Std.U8) :=
-  { codeScheme sampleInitKey with
-    sendA := realSendA i₁ i₂ seed
-    sendB := realSendA i₁ i₂ seed }
--- ANCHOR_END: realScheme
-
 /-- Let `IdealRng i₁ seed 64`. Then, for every correctness adversary `adv`,
 `correctnessExp (realScheme sampleInitKey i₁ i₂ seed) adv =ᵈ
 correctnessExp (codeScheme sampleInitKey) adv`. -/

@@ -6,7 +6,7 @@ Authors: Beneficial AI Foundation
 import SpqrBridge.BudgetedPotential
 import SpqrBridge.CodeParams
 import SpqrBridge.EpochBound
-import SpqrBridge.PolyEncoderChunk
+import SpqrBridge.PolyCodec
 import SpqrBridge.PotentialTransferSPQR
 import SpqrBridge.GameInvSteps
 

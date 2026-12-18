@@ -7,7 +7,7 @@ import SpqrBridge.CodePrims
 import SpqrBridge.CodePrimsFacts
 import SpqrBridge.SendFacts
 import SpqrBridge.Adapter
-import SpqrBridge.PolyDecoderSound
+import SpqrBridge.PolyCodec
 import SecureMessaging.SCKA.SPQR.Construction
 
 /-!

@@ -1,3 +1,4 @@
+import SpqrBridge.PolyCodec
 import SpqrBridge.PolyDecoderSound
 import SpqrBridge.PolyEncoderChunk
 import SpqrBridge.Adapter

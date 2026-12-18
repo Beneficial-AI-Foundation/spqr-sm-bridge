@@ -127,7 +127,7 @@ slot $`j`.
 :::leanPillCaption "decoder invariant"
 :::
 
-```anchor Inv (project := ".") (module := SpqrBridge.PolyDecoderSound)
+```anchor Inv (project := ".") (module := SpqrBridge.PolyCodec)
 def Inv {K : ℕ} (msg : Fin K → Sym) (d : PolyDecoder) : Prop :=
   d.pts_needed.val = 16 * K ∧ PolyDecoder.PointsValid d.pts ∧
     ∀ s < 16, ∀ pt ∈ (d.pts.val[s]!).val, pt.y.toGF216 = (codePoly msg s).eval pt.x.toGF216

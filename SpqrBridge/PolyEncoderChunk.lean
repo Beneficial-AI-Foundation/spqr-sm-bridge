@@ -153,23 +153,6 @@ theorem data_eq_chunkOfWords (data : Sym) (w : ℕ → ℕ) (hw : ∀ j < 16, w 
     rw [e] at heq hb'
     rw [ite_eq_right hbe, byteOf_val]; omega
 
-/-! ## The encoder invariant -/
-
-/-- The `32 K` bytes of a payload of `K` chunks. -/
-def flatten {K : ℕ} (msg : Fin K → Sym) : List U8 :=
-  List.ofFn (fun t : Fin (32 * K) => (msg ⟨t.val / 32, by omega⟩).val[t.val % 32]!)
-
-theorem flatten_length {K : ℕ} (msg : Fin K → Sym) : (flatten msg).length = 32 * K := by
-  simp [flatten]
-
-/-- The encoder holds the payload `msg`: either the `K` points of each slot are the payload
-words (before the first interpolation), or each slot's polynomial is the slot polynomial. -/
-def EncInv {K : ℕ} (msg : Fin K → Sym) (enc : PolyEncoder) : Prop :=
-  (∃ pts, enc.s = .Points pts ∧ ∀ j, j < 16 → (pts[j]!).value.length = K ∧
-      ∀ k, k < K → ((pts[j]!).value[k]!).toGF216 = (wordAt msg k j).toGF216) ∨
-  (∃ polys, enc.s = .Polys polys ∧ ∀ j, j < 16 → (polys[j]!).toGF216Poly = codePoly msg j ∧
-      (polys[j]!).coefficients.length + 1 ≤ Usize.max)
-
 open spqr.encoding.polynomial.PolyEncoder.Insts.SpqrEncodingEncoder in
 /-- `encode_bytes` over the payload bytes gives an encoder at counter `0` holding the payload. -/
 theorem encode_bytes_inv {K : ℕ} (hK : K ≤ 2 ^ 15) (msg : Fin K → Sym)

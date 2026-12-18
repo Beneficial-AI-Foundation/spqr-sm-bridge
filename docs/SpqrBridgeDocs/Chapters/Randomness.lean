@@ -293,7 +293,7 @@ those of `codeScheme`.
 :::leanPillCaption "the scheme with a real generator"
 :::
 
-```anchor realScheme (project := ".") (module := SpqrBridge.RealScheme)
+```anchor realScheme (project := ".") (module := SpqrBridge.IdealRng)
 noncomputable def realScheme (sampleInitKey : ProbComp InitKey) {R : Type}
     (i₁ : rand_1.rng.Rng R) (i₂ : rand_core_1.CryptoRng R) (seed : ProbComp R) :
     SCKAScheme ProbComp InitKey States States (B 32) Message (Slice Std.U8) :=
