@@ -53,8 +53,9 @@ external Rust function.
   up to `usize::MAX - 32`. So for initial keys of about $`2^{61}` bytes or more, the axiom claims
   more than the Rust code gives.
 
-`scripts/CheckAxioms.lean` collects the axioms of `bridgeObligations`, of the two theorems and of
-the facts about the Rust erasure code in Lean, and CI fails on any other axiom.
+CI runs `lake comparator` on `bridgeObligations`, the two theorems and the three facts about the
+Rust erasure code. If one of them uses another axiom, or if its statement differs from the
+trusted copy in `comparator/ComparatorChallenge.lean`, CI fails.
 
 # Models and other trusted parts
 

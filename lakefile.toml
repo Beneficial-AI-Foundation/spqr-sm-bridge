@@ -26,3 +26,13 @@ name = "SpqrBridge"
 [[lean_lib]]
 name = "SpqrBridgeDocs"
 srcDir = "docs"
+
+# `lake comparator` (configuration in `comparator.json`) checks that the solution proves the
+# statements of the challenge with the permitted axioms only.
+[[lean_lib]]
+name = "ComparatorChallenge"
+srcDir = "comparator"
+
+[[lean_lib]]
+name = "ComparatorSolution"
+srcDir = "comparator"

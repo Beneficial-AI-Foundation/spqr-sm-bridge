@@ -57,17 +57,24 @@ jobs:
           set -o pipefail
           lake build --no-ansi 2>&1 | tee build.log
 
-      # Every theorem in this repo is proved. Fail on any `sorry`. `scripts/CheckAxioms.lean`
-      # collects the axioms of the main theorems in Lean and fails on one outside its allowlist.
-      - name: Check for sorry and extra axioms
+      # Every theorem in this repo is proved. Fail on any `sorry`.
+      - name: Check for sorry
         run: |
-          status=0
-          if grep -E "declaration uses '?sorry" build.log; then
+          if grep -E "declaration uses .?sorry" build.log; then
             echo "::error::The build contains sorry."
-            status=1
+            exit 1
           fi
-          lake env lean scripts/CheckAxioms.lean || status=1
-          exit $status
+
+      # `lake comparator` checks that the six theorems of `comparator.json` prove the statements
+      # of `comparator/ComparatorChallenge.lean`, use only the permitted axioms, and replay in a
+      # fresh kernel. It runs the build and the export in a `bwrap` sandbox. Ubuntu blocks the
+      # unprivileged user namespaces that `bwrap` needs, so the step allows them first.
+      - name: Check statements and axioms with lake comparator
+        run: |
+          sudo apt-get install -y --no-install-recommends bubblewrap
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          lake build --no-ansi ComparatorChallenge ComparatorSolution
+          lake comparator --config comparator.json
 
       # Build the Verso Blueprint manual and render it. The `anchor` blocks of the manual compare
       # each quoted Lean statement with the source, so this step also fails on a stale quote.

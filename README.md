@@ -123,8 +123,10 @@ function:
   `usize::MAX - 32`. So for initial keys of about `2^61` bytes or more, the axiom claims more than
   the Rust code gives.
 
-`scripts/CheckAxioms.lean` collects the axioms of `bridgeObligations`, of the two main theorems
-and of the facts about the Rust erasure code in Lean, and CI fails on any other axiom.
+CI runs `lake comparator` on `bridgeObligations`, the two main theorems and the three facts about
+the Rust erasure code. If one of them uses another axiom, or if its statement differs from the
+trusted copy in `comparator/ComparatorChallenge.lean`, CI fails. See
+[The comparator check](#the-comparator-check).
 
 ### Models and other trusted parts
 
@@ -293,6 +295,27 @@ lake exe cache get
 lake build
 ```
 
+## The comparator check
+
+`lake comparator` checks six theorems: `bridgeObligations`, `code_correctness_error_le`,
+`real_correctness_error_le`, `polyStreamDecoder_sound`, `encode_bytes_inv` and
+`next_chunk_eq_encode`. `comparator.json` lists them and the permitted axioms: Lean's three,
+`libcrux_hmac.hmac_sha256_tag32_spec` and `spqr.kdf.hkdf_to_slice_spec`.
+`comparator/ComparatorChallenge.lean` states the six theorems with `sorry`. It imports no module
+that proves one of them, so it is the trusted copy of the statements.
+`comparator/ComparatorSolution.lean` imports the modules that prove them. `lake comparator` makes
+sure that each proved theorem has the same statement as in the challenge, about the same
+definitions. It also makes sure that each proof uses only the permitted axioms and replays in a
+fresh kernel. If you change one of these statements, change the challenge too.
+
+`lake comparator` runs the build and the export in a `bwrap` sandbox, so it needs `bubblewrap`
+and unprivileged user namespaces (Linux only). After `lake build`, run:
+
+```bash
+lake build ComparatorChallenge ComparatorSolution
+lake comparator --config comparator.json
+```
+
 ## Documentation
 
 `docs/` holds a [Verso Blueprint](https://github.com/leanprover/verso-blueprint) manual of the
@@ -323,10 +346,11 @@ command. The script needs `pdflatex` and `pdftocairo` or `pdf2svg`.
 | `CodeBound.lean` | `BridgeObligations`, the code-side game invariant, the budgeted transfer statement |
 | `Adapter.lean`, `EpochBound.lean` | the code as an SCKA scheme, and its epoch bound |
 | `RngMonad.lean` | the send program is equal to the extracted `send`, for every RNG |
-| `IdealRng.lean` | the assumption `IdealRng` on the generator. `send_bridge`: under it, one extracted `send` from a sampled state has the distribution of `codeSendA`. `idealRng_tape`: a uniform tape meets it |
-| `RealScheme.lean` | `realScheme`: each send runs the extracted `send` from a new generator state. `real_correctness_error_le`: the bound for it under `IdealRng` |
+| `IdealRng.lean` | the assumption `IdealRng` on the generator. `send_bridge`: under it, one extracted `send` from a sampled state has the distribution of `codeSendA`. `idealRng_tape`: a uniform tape meets it. `realScheme`: each send runs the extracted `send` from a new generator state |
+| `RealScheme.lean` | `real_correctness_error_le`: the bound for `realScheme` under `IdealRng` |
 | `CodePrims.lean`, `CodeParams.lean` | the code's primitives, and secure-messaging parameters built from them |
 | `ChunkedRel.lean`, `ChunkedSend*.lean`, `ChunkedRecv*.lean` | the relation between `BraidModel` and `SPQR.Chunked`, with every arm |
+| `PolyCodec.lean` | the Rust erasure code as secure-messaging objects: `Sym`, `Codec`, `ecp`, `polyStreamDecoder`, `EncInv` |
 | `PolyDecoderSound.lean`, `PolyEncoderChunk.lean`, `NextChunkWrap.lean` | the Rust erasure code against secure-messaging's interface |
 | `PotentialTransfer.lean`, `BudgetedPotential.lean` | the transfer of the bound |
 
