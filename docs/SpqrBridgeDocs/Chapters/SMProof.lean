@@ -42,30 +42,11 @@ The definitions and theorems of secure-messaging that the bridge uses.
 
 # Correctness
 
-Two parties, $`\A` and $`\B`, call `send` and `recv` to exchange messages. Some calls output a
-key $`(e, k)` for an epoch $`e`. The network can drop, delay, reorder or replay messages. Both
-parties are honest. An SCKA scheme is correct if:
-
-* every message that the other party sent is accepted,
-* $`\A` and $`\B` output the same key for each epoch,
-* each party outputs one key for each epoch, for the epochs $`1, 2, 3, \ldots` in order.
-
-:::defTitle "sm_correctness_game" "SCKA correctness game"
-:::
-
-::::definition "sm_correctness_game" (parent := "sm_results") (lean := "SCKAScheme.correctnessExp, SCKAScheme.SendQueryBound")
-The game `correctnessExp S adv` is Def. 3.1 of {Informal.citet SCKA25}[]. The adversary
-$`\adv` plays the network. It asks either party to send, and it delivers recorded messages to
-either party, unmodified, in any order and with replay. It does not inject messages.
-
-The game keeps a flag `correct`. An assertion that fails sets the flag to `false`. The
-assertions are: monotonic, matching and unique epochs, consistent keys, and a known prefix.
-The game returns the flag.
-
-`SendQueryBound adv q` holds if $`\adv` makes at most $`q` send queries, counted over both
-parties. The *correctness error* of $`S` against $`\adv` is
-$$`1 - \Pr\bigl[\Exp{\textsf{cor}}{S}(\adv) = 1\bigr].`
-::::
+The correctness game `SCKAScheme.correctnessExp` is the node
+[`scka_correctness`](https://beneficial-ai-foundation.github.io/secure-messaging/Sparse-Continuous-Key-Agreement/SCKA-Definitions/#--informal-preview-scka_correctness--statement)
+of secure-messaging, Def. 3.1 of {Informal.citet SCKA25}[]. `SendQueryBound adv q` holds if the
+adversary makes at most $`q` send queries, counted over both parties. The *correctness error* of a
+scheme $`S` against $`\adv` is $`1 - \Pr\bigl[\Exp{\textsf{cor}}{S}(\adv) = 1\bigr]`.
 
 # The potential method
 
@@ -77,7 +58,7 @@ about both states that every query keeps: an invariant.
 :::defTitle "sm_potential_method" "Correctness from an invariant and a potential"
 :::
 
-::::theorem "sm_potential_method" (parent := "sm_results") (lean := "SCKAScheme.correctness_error_le_of_potential") (uses := "sm_correctness_game")
+::::theorem "sm_potential_method" (parent := "sm_results") (lean := "SCKAScheme.correctness_error_le_of_potential")
 Let $`S` be an SCKA scheme. Let $`\mathit{Inv}` be a predicate on game states, indexed by the
 initial key, and let $`V` be a function from game states to $`[0, \infty]`, the *potential*.
 Assume that:
@@ -127,53 +108,28 @@ because no single call holds the secret key and the ciphertext together. A send 
 expected potential by at most $`\varepsilon`, the correctness error of the KEM.
 ::::
 
-:::defTitle "sm_stream_decoder_sound" "Sound stream decoder"
-:::
+The stream decoders of the model satisfy the law `StreamDecoder.Sound` of the node
+[`erasure_code_streaming`](https://beneficial-ai-foundation.github.io/secure-messaging/Erasure-Codes/Erasure-Code-Payloads-and-Streaming/#--informal-preview-erasure_code_streaming--statement)
+of secure-messaging: a decoder that receives chunks of a payload $`p` decodes nothing or $`p`. The
+law is a safety property only. A decoder that never decodes satisfies it.
 
-::::definition "sm_stream_decoder_sound" (parent := "sm_results") (lean := "ErasureCodePayload.Streaming.StreamDecoder, ErasureCodePayload.Streaming.StreamDecoder.Sound")
-A stream decoder for an erasure-coded payload scheme `ecp` receives chunks one at a time. It is
-*sound* if, for every payload $`p` and every nonempty list of chunk counters, the decoder that
-receives the chunks of $`p` at those counters decodes nothing or $`p`.
-
-The law is a safety property only. A decoder that never decodes is sound too. So the law says
-nothing about progress.
-::::
-
-:::defTitle "sm_braid_correctness" "Correctness of ML-KEM Braid"
-:::
-
-::::theorem "sm_braid_correctness" (parent := "sm_results") (lean := "Braid.correctness_error_le") (uses := "sm_potential_method, sm_braid_invariant, sm_failure_potential, sm_stream_decoder_sound")
-Let the KEM of ML-KEM Braid have correctness error at most $`\varepsilon`, and let its four
-stream decoders be sound. Then every adversary with at most $`q` send queries has correctness
-error at most $`q\varepsilon`.
-::::
-
-:::proof "sm_braid_correctness"
-Apply {uses "sm_potential_method"}[] with the invariant `CorrectnessInv` and the potential
-`failurePotential`. A start state has an empty transcript and potential 0. Each query keeps
-the invariant. A send adds at most $`\varepsilon` to the expected potential, and a failed game
-has potential at least 1.
-:::
+The node
+[`mlkem_braid_correctness`](https://beneficial-ai-foundation.github.io/secure-messaging/Sparse-Continuous-Key-Agreement/ML-KEM-Braid/#--informal-preview-mlkem_braid_correctness--statement)
+of secure-messaging (`Braid.correctness_error_le`) proves the bound $`q\varepsilon` for ML-KEM
+Braid, if the KEM has correctness error at most $`\varepsilon` and the four stream decoders are
+sound. The proof applies {bpref "sm_potential_method"}[] with the invariant `CorrectnessInv` and the
+potential `failurePotential`.
 
 # SPQR
 
-:::defTitle "sm_spqr_correctness" "Correctness of SPQR"
-:::
-
-::::theorem "sm_spqr_correctness" (parent := "sm_results") (lean := "SPQR.correctness_error_le") (uses := "sm_braid_correctness, sm_spqr_chunked")
-Let `P : SPQR.Parameters ProbComp`, and let the four stream decoders of `P` be sound. Then every
-adversary against `SPQR.scheme P auth sampleInitKey` with at most $`q` send queries has
-correctness error at most $`q\varepsilon`, where $`\varepsilon` is the correctness error of
-the KEM of `P`.
-::::
-
-:::proof "sm_spqr_correctness"
-secure-messaging translates each `SPQR.Chunked` game state to an ML-KEM Braid game state, and
-it reuses the invariant and the potential of {uses "sm_braid_correctness"}[]. Most queries are
-the Braid query on the translated state. One query differs: a plain vector chunk that arrives
-at a party in `ct1Acknowledged` (the deviation `lateEkChunk`). The translation relabels it as an
-acknowledging chunk. The proof adds one invariant, `Ct1AckInv`, for this case.
-:::
+The node
+[`spqr_protocol_correctness`](https://beneficial-ai-foundation.github.io/secure-messaging/Sparse-Continuous-Key-Agreement/SPQR/#--informal-preview-spqr_protocol_correctness--statement)
+of secure-messaging (`SPQR.correctness_error_le`) proves the same bound for
+`SPQR.scheme P auth sampleInitKey`. Its proof translates each `SPQR.Chunked` game state to an
+ML-KEM Braid game state and reuses the invariant and the potential. One query differs: a plain
+vector chunk that arrives at a party in `ct1Acknowledged` (the deviation `lateEkChunk`). The
+translation relabels it as an acknowledging chunk, and the proof adds the invariant `Ct1AckInv`
+for this case.
 
 The bridge does not use `SPQR.correctness_error_le` itself. It uses the parts of its proof: the
 invariant `CorrectnessInv` together with `Ct1AckInv`, the potential `failurePotential`, and the

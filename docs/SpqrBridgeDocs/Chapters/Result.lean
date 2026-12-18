@@ -41,7 +41,7 @@ The correctness bound on the extracted code.
 :::defTitle "bridge_code_correctness" "Correctness of the extracted code"
 :::
 
-::::theorem "bridge_code_correctness" (parent := "bridge_result") (lean := "SpqrBridge.code_correctness_error_le") (uses := "bridge_obligations_proof, bridge_code_scheme, bridge_code_params, sm_correctness_game")
+::::theorem "bridge_code_correctness" (parent := "bridge_result") (lean := "SpqrBridge.code_correctness_error_le") (uses := "bridge_obligations_proof, bridge_code_scheme, bridge_code_params")
 Let `sampleInitKey` sample initial keys of type `InitKey`. Let
 $`\adv` be an SCKA correctness adversary that makes at most $`q` send queries across both
 parties, with $`q + 2 < 2^{64}`. Then
@@ -70,8 +70,9 @@ theorem code_correctness_error_le (sampleInitKey : ProbComp InitKey)
 Apply {uses "bridge_budgeted_transfer"}[] with `codeScheme sampleInitKey` as $`S_1` and
 `smScheme sampleInitKey` as $`S_2`. On the side of
 secure-messaging, the invariant is `CorrectnessInv` with `Ct1AckInv`, and the potential is
-`failurePotential`. Their premises are the parts of the proof of {bpref "sm_spqr_correctness"}[]:
-the potential is at least 1 on a failed game and 0 at the start, each query keeps the invariant,
+`failurePotential`. Their premises are the parts of the proof of
+[`spqr_protocol_correctness`](https://beneficial-ai-foundation.github.io/secure-messaging/Sparse-Continuous-Key-Agreement/SPQR/#--informal-preview-spqr_protocol_correctness--statement)
+in secure-messaging: the potential is at least 1 on a failed game and 0 at the start, each query keeps the invariant,
 and a send adds at most $`\varepsilon`. These parts need sound stream decoders, and
 {uses "bridge_decoder_sound"}[] gives the four decoders of `codeParams`. The obligations are
 {uses "bridge_code_obligations"}[], with the budget $`2^{64} - 2`. The hypothesis

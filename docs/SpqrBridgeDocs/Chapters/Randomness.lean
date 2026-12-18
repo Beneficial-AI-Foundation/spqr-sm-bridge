@@ -151,7 +151,7 @@ noncomputable def codeSendA (s : States) :
 :::defTitle "bridge_code_scheme" "The code as an SCKA scheme"
 :::
 
-::::definition "bridge_code_scheme" (parent := "bridge_randomness") (lean := "SpqrBridge.InitKey, SpqrBridge.initAState, SpqrBridge.initBState, SpqrBridge.codeScheme") (uses := "bridge_uniform_send, sm_correctness_game")
+::::definition "bridge_code_scheme" (parent := "bridge_randomness") (lean := "SpqrBridge.InitKey, SpqrBridge.initAState, SpqrBridge.initBState, SpqrBridge.codeScheme") (uses := "bridge_uniform_send")
 `InitKey` is the type of initial keys `k` with $`|k| + 32 \le` `Usize.max`. `init_a` and
 `init_b` succeed on `k` if and only if `k` has this bound. `initAState k` and `initBState k`
 are their results.
@@ -306,7 +306,7 @@ noncomputable def realScheme (sampleInitKey : ProbComp InitKey) {R : Type}
 :::defTitle "bridge_real_scheme_exp" "The two games have the same distribution"
 :::
 
-::::theorem "bridge_real_scheme_exp" (parent := "bridge_randomness") (lean := "SpqrBridge.realScheme_correctnessExp, SpqrBridge.correctnessExp_evalDistEq") (uses := "bridge_real_scheme, bridge_send_bridge, sm_correctness_game")
+::::theorem "bridge_real_scheme_exp" (parent := "bridge_randomness") (lean := "SpqrBridge.realScheme_correctnessExp, SpqrBridge.correctnessExp_evalDistEq") (uses := "bridge_real_scheme, bridge_send_bridge")
 Let `IdealRng i₁ seed 64`. Then, for every correctness adversary `adv`,
 `correctnessExp (realScheme sampleInitKey i₁ i₂ seed) adv` and
 `correctnessExp (codeScheme sampleInitKey) adv` have the same distribution.

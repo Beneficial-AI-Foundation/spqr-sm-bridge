@@ -48,7 +48,7 @@ code's own primitives, so that both machines compute with the same functions.
 :::defTitle "bridge_code_params" "The secure-messaging parameters of the code"
 :::
 
-::::definition "bridge_code_params" (parent := "bridge_relation") (lean := "SpqrBridge.codePrims, SpqrBridge.keyGenOf, SpqrBridge.encaps1Of, SpqrBridge.codeKem, SpqrBridge.codeParams, SpqrBridge.codeAuth, SpqrBridge.smScheme") (uses := "sm_spqr_chunked, bridge_decoder_def")
+::::definition "bridge_code_params" (parent := "bridge_relation") (lean := "SpqrBridge.codePrims, SpqrBridge.keyGenOf, SpqrBridge.encaps1Of, SpqrBridge.codeKem, SpqrBridge.codeParams, SpqrBridge.codeAuth, SpqrBridge.smScheme") (uses := "bridge_decoder_def")
 `codePrims` is a record of primitives that agrees with the extracted code. `codeKem` is the
 incremental KEM whose algorithms are the code's ML-KEM-768 models:
 
@@ -108,7 +108,7 @@ secure-messaging needs.
 :::defTitle "bridge_decoder_def" "The Rust decoder as a stream decoder"
 :::
 
-::::definition "bridge_decoder_def" (parent := "bridge_relation") (lean := "SpqrBridge.L2.ec, SpqrBridge.L2.ecp, SpqrBridge.L2.Codec, SpqrBridge.L2.codePoly, SpqrBridge.L2.polyStreamDecoder, SpqrBridge.L2.Inv") (uses := "sm_stream_decoder_sound")
+::::definition "bridge_decoder_def" (parent := "bridge_relation") (lean := "SpqrBridge.L2.ec, SpqrBridge.L2.ecp, SpqrBridge.L2.Codec, SpqrBridge.L2.codePoly, SpqrBridge.L2.polyStreamDecoder, SpqrBridge.L2.Inv")
 A payload of $`K` chunks of 32 bytes gives 16 *slot polynomials* over
 $`\mathrm{GF}(2^{16})`, each of degree less than $`K` (`codePoly`). The chunk with index $`i`
 holds the values of the 16 polynomials at the point $`i`. `ecp K cd` is the erasure-coded
@@ -137,7 +137,7 @@ def Inv {K : ℕ} (msg : Fin K → Sym) (d : PolyDecoder) : Prop :=
 :::defTitle "bridge_decoder_sound" "The Rust decoder is sound"
 :::
 
-::::theorem "bridge_decoder_sound" (parent := "bridge_relation") (lean := "SpqrBridge.L2.polyStreamDecoder_sound") (uses := "bridge_decoder_def, sm_stream_decoder_sound")
+::::theorem "bridge_decoder_sound" (parent := "bridge_relation") (lean := "SpqrBridge.L2.polyStreamDecoder_sound") (uses := "bridge_decoder_def")
 For every $`K` with $`0 < K \le 2^{16}` and every codec `cd`, the decoder
 `polyStreamDecoder K cd` is sound for `ecp K cd`. The four streams of the code are the cases
 $`K \in \{3, 36, 30, 5\}`.
@@ -199,7 +199,7 @@ modulo $`2^{16}`. So the two encoders emit the same chunks for every counter.
 :::defTitle "bridge_chunked_rel" "Relation `ChunkedRel`"
 :::
 
-::::definition "bridge_chunked_rel" (parent := "bridge_relation") (lean := "SpqrBridge.BState, SpqrBridge.SMState, SpqrBridge.DecWF, SpqrBridge.EncRel, SpqrBridge.SameState, SpqrBridge.ChunkedRel") (uses := "bridge_braid_model, sm_spqr_chunked, bridge_code_params, bridge_decoder_def")
+::::definition "bridge_chunked_rel" (parent := "bridge_relation") (lean := "SpqrBridge.BState, SpqrBridge.SMState, SpqrBridge.DecWF, SpqrBridge.EncRel, SpqrBridge.SameState, SpqrBridge.ChunkedRel") (uses := "bridge_braid_model, bridge_code_params, bridge_decoder_def")
 `ChunkedRel σ st` relates a `BraidModel` state $`\sigma` to an `SPQR.Chunked` state `st` over
 `codeParams`. It holds if and only if the MAC key of $`\sigma` has 32 bytes and
 `SameState σ st` holds:
@@ -276,7 +276,7 @@ def RA (s : States) (st : SMState) : Prop := ∃ σ, Refines s σ ∧ ChunkedRel
 :::defTitle "bridge_rm" "Relation `RM` of messages"
 :::
 
-::::definition "bridge_rm" (parent := "bridge_relation") (lean := "SpqrBridge.chunkOfCode, SpqrBridge.PayloadRel, SpqrBridge.RM") (uses := "sm_spqr_chunked, bridge_refines")
+::::definition "bridge_rm" (parent := "bridge_relation") (lean := "SpqrBridge.chunkOfCode, SpqrBridge.PayloadRel, SpqrBridge.RM") (uses := "bridge_refines")
 `RM m m'` holds if the code message `m` and the secure-messaging message `m'` have equal epochs
 and corresponding payloads. The payloads correspond by constructor, and a code chunk `c`
 corresponds to the pair `(c.index, c.data)`. This is `BraidModel`'s message map `absMsg`

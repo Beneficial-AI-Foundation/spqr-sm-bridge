@@ -160,14 +160,11 @@ SparsePostQuantumRatchet-verify proves these theorems in
 
 # The secure-messaging model `SPQR.Chunked`
 
-:::defTitle "sm_spqr_chunked" "secure-messaging's model `SPQR.Chunked`"
-:::
-
-::::definition "sm_spqr_chunked" (parent := "bridge_models") (lean := "SPQR.Chunked.PartyState, SPQR.Chunked.Message, SPQR.Chunked.send, SPQR.Chunked.recv, SPQR.scheme")
-`SPQR.Chunked` is secure-messaging's model of chunked SPQR. It has the eleven states of §2.5 and
-the three deviations of the code. Its values are typed: keys and ciphertexts are values of the
-types of a parameter record `P : SPQR.Parameters ProbComp`, not byte arrays. Epochs are natural
-numbers.
+`SPQR.Chunked` is secure-messaging's model of chunked SPQR, the node
+[`spqr_chunked_scheme`](https://beneficial-ai-foundation.github.io/secure-messaging/Sparse-Continuous-Key-Agreement/SPQR/#--informal-preview-spqr_chunked_scheme--statement)
+of secure-messaging. It has the eleven states of §2.5 and the three deviations of the code. Its
+values are typed: keys and ciphertexts are values of the types of a parameter record
+`P : SPQR.Parameters ProbComp`, not byte arrays. Epochs are natural numbers.
 
 * `SPQR.Chunked.send` is a probabilistic computation. Key generation and the first
   encapsulation stage sample their own coins.
@@ -177,7 +174,6 @@ numbers.
 
 `SPQR.scheme P auth sampleInitKey` presents the machine as an SCKA scheme
 ({Informal.citet SCKA25}[]).
-::::
 
 # Why three models
 

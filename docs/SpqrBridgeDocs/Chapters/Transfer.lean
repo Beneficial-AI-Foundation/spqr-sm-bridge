@@ -48,7 +48,7 @@ $`S_2` with the same key type.
 :::defTitle "bridge_game_rel" "Related game states"
 :::
 
-::::definition "bridge_game_rel" (parent := "bridge_transfer") (lean := "SpqrBridge.GameRel") (uses := "sm_correctness_game")
+::::definition "bridge_game_rel" (parent := "bridge_transfer") (lean := "SpqrBridge.GameRel")
 Let $`R_A` and $`R_B` relate the party states of $`S_1` and $`S_2`, and let $`R_M` relate
 their messages. `GameRel RA RB RM s₁ s₂` holds if the party states of the game states
 $`s_1` and $`s_2` are related by $`R_A` and $`R_B`, the recorded messages are related by
@@ -190,7 +190,7 @@ witness is chosen, and the two games need not show the adversary equal values.
 :::defTitle "bridge_spqr_transfer" "Transfer of the SPQR bound"
 :::
 
-::::theorem "bridge_spqr_transfer" (parent := "bridge_transfer") (lean := "SpqrBridge.spqr_correctness_error_le_of_transfer, SpqrBridge.correctness_error_le_of_transfer, SpqrBridge.spqr_potential_ge_one, SpqrBridge.spqr_potential_init") (uses := "bridge_transfer_obligations, bridge_transfer_potential, sm_potential_method, sm_spqr_correctness")
+::::theorem "bridge_spqr_transfer" (parent := "bridge_transfer") (lean := "SpqrBridge.spqr_correctness_error_le_of_transfer, SpqrBridge.correctness_error_le_of_transfer, SpqrBridge.spqr_potential_ge_one, SpqrBridge.spqr_potential_init") (uses := "bridge_transfer_obligations, bridge_transfer_potential, sm_potential_method")
 Let $`S_1` be an SCKA scheme with the epoch keys of `SPQR.scheme P auth sampleInitKey`. Let
 $`S_1` meet `TransferObligations` against that scheme, with the invariant of
 `SPQR.correctness_error_le`. Let the four stream decoders of `P` be sound. Then every adversary
