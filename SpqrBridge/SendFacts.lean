@@ -24,13 +24,13 @@ theorem uncurry_bind {α β γ δ : Type} (f : α → β → Result γ) (k : γ 
 /-- Let `f : α → β → γ`. Then `uncurry f = fun q => f q.1 q.2`. -/
 theorem uncurry_eq {α β γ : Type} (f : α → β → γ) : uncurry f = fun q => f q.1 q.2 := rfl
 
-/-- `codeSend s buf = some out` if and only if
-`States.send (fixedRng buf) (fixedCrypto buf) s () = ok (.Ok out, r)` for some `r`. -/
+/-- `codeSend s buf = some out` exactly when the extracted `send` on `s`, run with the constant
+generator whose `fill_bytes` returns `buf`, succeeds with output `out`. -/
 theorem codeSend_eq_some_iff (s : States) (buf : Slice Std.U8) (out : v1.chunked.states.Send) :
     codeSend s buf = some out ↔
-      ∃ r, States.send (fixedRng buf) (fixedCrypto buf) s () = ok (.Ok out, r) := by
+      ∃ r, States.send (constRng buf) (constCrypto buf) s () = ok (.Ok out, r) := by
   unfold codeSend sendRest outOf
-  generalize States.send (fixedRng buf) (fixedCrypto buf) s () = x
+  generalize States.send (constRng buf) (constCrypto buf) s () = x
   cases x with
   | ret v =>
     obtain ⟨o, r⟩ := v

@@ -26,7 +26,9 @@ consequences are conditional on the sampling:
   the extracted `send` returns `ok (.Ok out, rng')`.
 
 These statements do not give the length of `buf`. The premise `buf.length = sendLen s` of
-`send_total` and `send_refines_bytes` is a separate assumption on the RNG.
+`send_total` and `send_refines_bytes` is a separate fact about the RNG. In `codeScheme`,
+`sendBuf` asks for a buffer of this length. For `realScheme`, `send_bridge` reduces each send to
+the send of `codeScheme`, under `IdealRng`.
 -/
 
 namespace SpqrBridge
@@ -76,13 +78,13 @@ theorem send_eq_prog {R : Type} (i₁ : rand_1.rng.Rng R) (i₂ : rand_core_1.Cr
     simp only [sendResult, sendProg, sendBuf, bind_assoc, pure_bind, runProg_query, sendRest,
       States.send, v1.chunked.send_ek.KeysUnsampled.send_hdr_chunk,
       v1.unchunked.send_ek.KeysUnsampled.send_header, incremental_mlkem768.generate, lift,
-      Array.to_slice_mut, fixedRng, fixedCore, buf64, Std.bind_assoc, bind_ok, uncurry_eq,
+      Array.to_slice_mut, constRng, constCore, buf64, Std.bind_assoc, bind_ok, uncurry_eq,
       v1.chunked.send_ek.KeysUnsampled.epoch]
   | HeaderReceived st =>
     simp only [sendResult, sendProg, sendBuf, bind_assoc, pure_bind, runProg_query, sendRest,
       States.send, v1.chunked.send_ct.HeaderReceived.send_ct1_chunk,
       v1.unchunked.send_ct.HeaderReceived.send_ct1, incremental_mlkem768.encaps1, lift,
-      Array.to_slice_mut, fixedRng, fixedCore, buf32, Std.bind_assoc, bind_ok, uncurry_eq,
+      Array.to_slice_mut, constRng, constCore, buf32, Std.bind_assoc, bind_ok, uncurry_eq,
       alloc.vec.Vec.deref_mut, v1.chunked.send_ct.HeaderReceived.epoch]
   | _ =>
     simp only [sendResult, sendProg, sendBuf, pure_bind, runProg_pure, sendRest, States.send,

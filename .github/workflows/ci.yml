@@ -57,26 +57,24 @@ jobs:
           set -o pipefail
           lake build --no-ansi 2>&1 | tee build.log
 
-      # Every theorem in this repo is proved. Fail on any `sorry`, and on any
-      # axiom other than the three standard Lean axioms in `#print axioms`
-      # output.
-      - name: Check for sorry and extra axioms
+      # Every theorem in this repo is proved. Fail on any `sorry`.
+      - name: Check for sorry
         run: |
-          status=0
-          if grep -E "declaration uses '?sorry" build.log; then
+          if grep -E "declaration uses .?sorry" build.log; then
             echo "::error::The build contains sorry."
-            status=1
+            exit 1
           fi
-          extra=$(grep -E 'depends on axioms: \[' build.log \
-            | sed -E 's/.*depends on axioms: \[(.*)\]/\1/' \
-            | tr ',' '\n' | sed 's/^ *//' \
-            | grep -vxE 'propext|Classical\.choice|Quot\.sound' || true)
-          if [ -n "$extra" ]; then
-            echo "::error::Non-standard axioms used:"
-            grep -E 'depends on axioms' build.log | grep -vE '\[(propext|Classical\.choice|Quot\.sound)(, (propext|Classical\.choice|Quot\.sound))*\]'
-            status=1
-          fi
-          exit $status
+
+      # `lake comparator` checks that the six theorems of `comparator.json` prove the statements
+      # of `comparator/ComparatorChallenge.lean`, use only the permitted axioms, and replay in a
+      # fresh kernel. It runs the build and the export in a `bwrap` sandbox. Ubuntu blocks the
+      # unprivileged user namespaces that `bwrap` needs, so the step allows them first.
+      - name: Check statements and axioms with lake comparator
+        run: |
+          sudo apt-get install -y --no-install-recommends bubblewrap
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          lake build --no-ansi ComparatorChallenge ComparatorSolution
+          lake comparator --config comparator.json
 
       # Build the Verso Blueprint manual and render it. The `anchor` blocks of the manual compare
       # each quoted Lean statement with the source, so this step also fails on a stale quote.

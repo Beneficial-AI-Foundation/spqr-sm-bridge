@@ -98,10 +98,10 @@ theorem recv_epoch_le (s : States) (msg : Message) (r : v1.chunked.states.Recv)
       omega
 
 /-- Let `codeSend s buf = some out`. Then
-`States.send (fixedRng buf) (fixedCrypto buf) s () = ok (.Ok out, rng')` for some `rng'`. -/
+`States.send (constRng buf) (constCrypto buf) s () = ok (.Ok out, rng')` for some `rng'`. -/
 theorem codeSend_some {s : States} {buf : Slice Std.U8} {out : v1.chunked.states.Send}
     (h : codeSend s buf = some out) :
-    ∃ rng', States.send (fixedRng buf) (fixedCrypto buf) s () = ok (.Ok out, rng') :=
+    ∃ rng', States.send (constRng buf) (constCrypto buf) s () = ok (.Ok out, rng') :=
   (codeSend_eq_some_iff s buf out).mp h
 
 /-- Let `codeRecv s msg = some out`. Then `States.recv s msg = ok (.Ok out)`. -/

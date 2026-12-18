@@ -48,7 +48,7 @@ The randomness of a send, from the extracted code to a probabilistic computation
 :::defTitle "bridge_send_program" "The send as an oracle program"
 :::
 
-::::definition "bridge_send_program" (parent := "bridge_randomness") (lean := "SpqrBridge.fillSpec, SpqrBridge.sendLen, SpqrBridge.sendBuf, SpqrBridge.sendRest, SpqrBridge.sendProg, SpqrBridge.runProg") (uses := "bridge_code_machine")
+::::definition "bridge_send_program" (parent := "bridge_randomness") (lean := "SpqrBridge.fillSpec, spqr.v1.chunked.states.sendLen, SpqrBridge.sendBuf, spqr.v1.chunked.states.sendRest, SpqrBridge.sendProg, SpqrBridge.runProg") (uses := "bridge_code_machine")
 `fillSpec` is the oracle specification of `fill_bytes`: a query is a slice of bytes, and the
 answer is a slice of bytes. `sendLen s` is the number of bytes that a send from `s` reads:
 
@@ -57,20 +57,11 @@ answer is a slice of bytes. `sendLen s` is the number of bytes that a send from 
 * 0 in every other state.
 
 `sendBuf s` queries `fill_bytes` once with a buffer of `sendLen s` bytes, or not at all if
-`sendLen s = 0`. `sendRest s b` is the extracted `send`, run with an RNG whose `fill_bytes`
-returns `b`. `sendProg s` runs `sendBuf s`, and for its answer `b` it returns `b` and
+`sendLen s = 0`. `sendRest s b` is the extracted `send`, run with the constant generator
+`constRng b`, whose `fill_bytes` returns `b`. SparsePostQuantumRatchet-verify defines `sendLen`,
+`constRng` and `sendRest`. `sendProg s` runs `sendBuf s`, and for its answer `b` it returns `b` and
 `sendRest s b`. `runProg i p rng` runs an oracle program `p` with the `fill_bytes` of a real RNG
 `i`, from the state `rng`.
-
-:::leanPillCaption "bytes read by a send"
-:::
-
-```anchor sendLen (project := ".") (module := SpqrBridge.Adapter)
-def sendLen : States → ℕ
-  | .KeysUnsampled _ => 64
-  | .HeaderReceived _ => 32
-  | _ => 0
-```
 
 :::leanPillCaption "the calls of fill_bytes"
 :::
@@ -160,7 +151,7 @@ noncomputable def codeSendA (s : States) :
 :::defTitle "bridge_code_scheme" "The code as an SCKA scheme"
 :::
 
-::::definition "bridge_code_scheme" (parent := "bridge_randomness") (lean := "SpqrBridge.InitKey, SpqrBridge.initAState, SpqrBridge.initBState, SpqrBridge.codeScheme") (uses := "bridge_uniform_send, sm_correctness_game")
+::::definition "bridge_code_scheme" (parent := "bridge_randomness") (lean := "SpqrBridge.InitKey, SpqrBridge.initAState, SpqrBridge.initBState, SpqrBridge.codeScheme") (uses := "bridge_uniform_send")
 `InitKey` is the type of initial keys `k` with $`|k| + 32 \le` `Usize.max`. `init_a` and
 `init_b` succeed on `k` if and only if `k` has this bound. `initAState k` and `initBState k`
 are their results.
@@ -302,7 +293,7 @@ those of `codeScheme`.
 :::leanPillCaption "the scheme with a real generator"
 :::
 
-```anchor realScheme (project := ".") (module := SpqrBridge.RealScheme)
+```anchor realScheme (project := ".") (module := SpqrBridge.IdealRng)
 noncomputable def realScheme (sampleInitKey : ProbComp InitKey) {R : Type}
     (i₁ : rand_1.rng.Rng R) (i₂ : rand_core_1.CryptoRng R) (seed : ProbComp R) :
     SCKAScheme ProbComp InitKey States States (B 32) Message (Slice Std.U8) :=
@@ -315,7 +306,7 @@ noncomputable def realScheme (sampleInitKey : ProbComp InitKey) {R : Type}
 :::defTitle "bridge_real_scheme_exp" "The two games have the same distribution"
 :::
 
-::::theorem "bridge_real_scheme_exp" (parent := "bridge_randomness") (lean := "SpqrBridge.realScheme_correctnessExp, SpqrBridge.correctnessExp_evalDistEq") (uses := "bridge_real_scheme, bridge_send_bridge, sm_correctness_game")
+::::theorem "bridge_real_scheme_exp" (parent := "bridge_randomness") (lean := "SpqrBridge.realScheme_correctnessExp, SpqrBridge.correctnessExp_evalDistEq") (uses := "bridge_real_scheme, bridge_send_bridge")
 Let `IdealRng i₁ seed 64`. Then, for every correctness adversary `adv`,
 `correctnessExp (realScheme sampleInitKey i₁ i₂ seed) adv` and
 `correctnessExp (codeScheme sampleInitKey) adv` have the same distribution.

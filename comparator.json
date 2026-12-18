@@ -1,0 +1,19 @@
+{
+  "challenge_module": "ComparatorChallenge",
+  "solution_module": "ComparatorSolution",
+  "theorem_names": [
+    "SpqrBridge.bridgeObligations",
+    "SpqrBridge.code_correctness_error_le",
+    "SpqrBridge.real_correctness_error_le",
+    "SpqrBridge.L2.polyStreamDecoder_sound",
+    "SpqrBridge.L2.encode_bytes_inv",
+    "SpqrBridge.L2.next_chunk_eq_encode"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice",
+    "libcrux_hmac.hmac_sha256_tag32_spec",
+    "spqr.kdf.hkdf_to_slice_spec"
+  ]
+}

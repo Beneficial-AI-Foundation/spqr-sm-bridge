@@ -6,6 +6,7 @@ Authors: Beneficial AI Foundation
 import SpqrBridge.ChunkedRel
 import Spqr.Specs.IncrementalMlkem768.Decaps
 import Spqr.Specs.IncrementalMlkem768.ENCAPSULATION_KEY_SIZE
+import SpqrBridge.PolyEncoderChunk
 
 /-!
 # Facts about `codePrims` for the `Braid` → `Chunked` relation

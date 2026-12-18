@@ -6,7 +6,7 @@ Authors: Beneficial AI Foundation
 import SpqrBridge.BudgetedPotential
 import SpqrBridge.CodeParams
 import SpqrBridge.EpochBound
-import SpqrBridge.PolyEncoderChunk
+import SpqrBridge.PolyCodec
 import SpqrBridge.PotentialTransferSPQR
 import SpqrBridge.GameInvSteps
 
@@ -20,11 +20,11 @@ This file states the pieces from which `code_correctness_error_le` is proved:
 * `BudgetedTransferObligations` and `correctness_error_le_of_budgeted_transfer`: the transfer of
   `correctness_error_le_of_transfer` (`PotentialTransfer.lean`), with a code-side invariant and a
   send budget.
-* `BridgeObligations`: the facts about the code that the theorem assumes. Each field names the
-  issue of SparsePostQuantumRatchet-verify that proves it.
+* `BridgeObligations`: the facts about the code that the transfer uses. `bridgeObligations`
+  (`SpqrBridge.Obligations`) proves them.
 
-The conditional code-level bound `code_correctness_error_le` is in `SpqrBridge.CodeCorrectness`,
-because its proof uses the files that import this one.
+The code-level bound `code_correctness_error_le` is in `SpqrBridge.CodeCorrectness`, because its
+proof uses the files that import this one.
 -/
 
 namespace SpqrBridge
@@ -133,13 +133,21 @@ theorem correctness_error_le_of_budgeted_transfer
 
 end Budgeted
 
-/-! ## The allowed assumptions -/
+/-! ## The facts about the code -/
 
-/-- `BridgeObligations` is the proposition with the three fields `send_total`, `recv_complete`
-and `send_refines_bytes`, with the types below. These are the premises of
-`code_correctness_error_le` about the extracted code. Constructing it requires proofs of all three
-fields. This file does not prove them. Each field names the issue of
-SparsePostQuantumRatchet-verify that tracks its proof. -/
+/-- The facts about the extracted code that the transfer to `BraidModel` needs. Each field is
+stated for a state `s` of one party in a reachable run:
+
+* `send_total`: if `s.epochOf + 1 < 2⁶⁴` and `buf` has the length `sendLen s`, then
+  `codeSend s buf` is defined.
+* `recv_complete`: let `msg` be a message of the other party in the run, with
+  `msg.epoch + 1 < 2⁶⁴`, and let `s` refine `σ`. If `BraidModel` accepts `msg` on `σ`, the code
+  accepts it, with a state that refines the new model state and the same key.
+* `send_refines_bytes`: under the premises of `send_total`, if `s` refines `σ`, a successful
+  `codeSend s buf` takes the `BraidModel` send step on `σ` with randomness `buf`.
+
+Each field names the issue of SparsePostQuantumRatchet-verify that stated it.
+`bridgeObligations` in `SpqrBridge.Obligations` proves all three. -/
 -- ANCHOR: BridgeObligations
 structure BridgeObligations : Prop where
   /-- Let `ReachParty s n`, `s.epochOf.val + 1 < 2 ^ 64` and `buf.length = sendLen s`. Then

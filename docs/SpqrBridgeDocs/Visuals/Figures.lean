@@ -25,7 +25,7 @@ scripts/tikz-to-verso-svg.py \
 open Verso Genre Manual Doc Elab
 open Lean
 
-/-- SVG of `overview.tex` (SHA-256 prefix `3ceb8c70c89e`). -/
+/-- SVG of `overview.tex` (SHA-256 prefix `90640731a7d0`). -/
 private def bridgeOverviewFigureSvg : String := include_str "figures/overview.svg"
 
 /-- Embed `overview.tex` with Verso's SVG renderer. -/
@@ -45,7 +45,7 @@ def bridgeGapFigure : DirectiveExpanderOf Unit
     ``(Block.other
       (Block.diagram $(quote bridgeGapFigureSvg) "100%" "\\textwidth" false) #[])
 
-/-- SVG of `bridge.tex` (SHA-256 prefix `11af45ad59be`). -/
+/-- SVG of `bridge.tex` (SHA-256 prefix `71f3b69860e6`). -/
 private def bridgeBridgeFigureSvg : String := include_str "figures/bridge.svg"
 
 /-- Embed `bridge.tex` with Verso's SVG renderer. -/
@@ -95,7 +95,7 @@ def bridgeDecoderFigure : DirectiveExpanderOf Unit
     ``(Block.other
       (Block.diagram $(quote bridgeDecoderFigureSvg) "100%" "\\textwidth" false) #[])
 
-/-- SVG of `trust.tex` (SHA-256 prefix `021f4fabf0f3`). -/
+/-- SVG of `trust.tex` (SHA-256 prefix `79858b8964f3`). -/
 private def bridgeTrustFigureSvg : String := include_str "figures/trust.svg"
 
 /-- Embed `trust.tex` with Verso's SVG renderer. -/

@@ -14,7 +14,7 @@ import VCVio.OracleComp.SimSemantics.StateT.Measure
 as the send of both parties. Each send samples a generator state from `seed` and runs the
 extracted `States.send` with the instances `i₁` and `i₂`.
 
-`real_correctness_error_le`: assume `BridgeObligations` and `IdealRng i₁ seed 64`. Then the bound
+`real_correctness_error_le`: assume `IdealRng i₁ seed 64`. Then the bound
 of `code_correctness_error_le` holds for `realScheme`. The proof shows that the correctness
 experiments of `realScheme` and `codeScheme` have the same distribution
 (`realScheme_correctnessExp`), from `send_bridge` for each send.
@@ -93,19 +93,6 @@ theorem correctnessExp_evalDistEq (S : SCKAScheme ProbComp IK StA StB I Rho Rand
 
 end Generic
 
-/-- `realScheme sampleInitKey i₁ i₂ seed` is `codeScheme sampleInitKey` with
-`sendA := realSendA i₁ i₂ seed` and `sendB := realSendA i₁ i₂ seed`. All other fields, including
-the leaking sends, are those of `codeScheme sampleInitKey`. Each send samples a new state from
-`seed` and drops the final state. -/
--- ANCHOR: realScheme
-noncomputable def realScheme (sampleInitKey : ProbComp InitKey) {R : Type}
-    (i₁ : rand_1.rng.Rng R) (i₂ : rand_core_1.CryptoRng R) (seed : ProbComp R) :
-    SCKAScheme ProbComp InitKey States States (B 32) Message (Slice Std.U8) :=
-  { codeScheme sampleInitKey with
-    sendA := realSendA i₁ i₂ seed
-    sendB := realSendA i₁ i₂ seed }
--- ANCHOR_END: realScheme
-
 /-- Let `IdealRng i₁ seed 64`. Then, for every correctness adversary `adv`,
 `correctnessExp (realScheme sampleInitKey i₁ i₂ seed) adv =ᵈ
 correctnessExp (codeScheme sampleInitKey) adv`. -/
@@ -120,13 +107,17 @@ theorem realScheme_correctnessExp (sampleInitKey : ProbComp InitKey) {R : Type}
   correctnessExp_evalDistEq (codeScheme sampleInitKey) _ _
     (send_bridge i₁ i₂ seed h) (send_bridge i₁ i₂ seed h) adv
 
-/-- Assume `BridgeObligations` and `IdealRng i₁ seed 64`. Let `sampleInitKey` be a sampler of
-`InitKey`, let `adv` be an SCKA correctness adversary with `SendQueryBound adv q`, and let
-`q + 2 < 2 ^ 64`. Then the probability that
-`correctnessExp (realScheme sampleInitKey i₁ i₂ seed) adv` does not return `true` is at most
-`(q : ℝ≥0∞) * codeKem.correctnessError ProbCompRuntime.probComp`. -/
+/-- Let `i₁` and `i₂` be the RNG instances of a generator type `R`, and let `seed` sample its
+initial state, with `IdealRng i₁ seed 64`. Let `sampleInitKey` be a sampler of initial keys and
+`adv` a correctness adversary with at most `q` send queries, that is `SendQueryBound adv q`,
+with `q + 2 < 2⁶⁴`. Let `ε` be the correctness error of `codeKem`. Then
+
+```text
+1 − Pr[correctnessExp (realScheme sampleInitKey i₁ i₂ seed) adv = true] ≤ q · ε
+```
+-/
 -- ANCHOR: real_correctness_error_le
-theorem real_correctness_error_le (hB : BridgeObligations) (sampleInitKey : ProbComp InitKey)
+theorem real_correctness_error_le (sampleInitKey : ProbComp InitKey)
     {R : Type} (i₁ : rand_1.rng.Rng R) (i₂ : rand_core_1.CryptoRng R) (seed : ProbComp R)
     (hI : IdealRng i₁ seed 64) (adv : SCKACorrectnessAdversary Message) (q : ℕ)
     (hq : SendQueryBound adv q) (hq64 : q + 2 < 2 ^ 64) :
@@ -135,6 +126,8 @@ theorem real_correctness_error_le (hB : BridgeObligations) (sampleInitKey : Prob
 -- ANCHOR_END: real_correctness_error_le
     := by
   rw [(realScheme_correctnessExp sampleInitKey i₁ i₂ seed hI adv).prEvent_eq]
-  exact code_correctness_error_le hB sampleInitKey adv q hq hq64
+  exact code_correctness_error_le sampleInitKey adv q hq hq64
+
+#print axioms real_correctness_error_le
 
 end SpqrBridge

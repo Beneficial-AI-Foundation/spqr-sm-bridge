@@ -3,9 +3,8 @@ Copyright (c) 2026 Beneficial AI Foundation. All rights reserved.
 Released under MIT license as described in the file LICENSE.
 Authors: Beneficial AI Foundation
 -/
-import Spqr.Specs.Braid.StateMachine.Refinement
-import Spqr.Specs.V1.Chunked.SendEk.KeysUnsampled.New
-import Spqr.Specs.V1.Chunked.SendCt.NoHeaderReceived.New
+import Spqr.Specs.Braid.StateMachine.ConstRng
+import Spqr.Specs.Braid.StateMachine.ShapeInvariant
 import SecureMessaging.SCKA.Defs
 
 /-!
@@ -15,18 +14,18 @@ import SecureMessaging.SCKA.Defs
 secure-messaging `SCKAScheme`:
 
 * the initial key is `InitKey`, a byte slice on which `init_a` and `init_b` succeed
-  (`init_a_ok`, `init_b_ok`), so `initA` and `initB` are total without a default state;
+  (upstream `init_a_ok`, `init_b_ok`), so `initA` and `initB` are total without a default state;
 * a send is one program over a `fill_bytes` oracle (`sendProg`). The game interprets the oracle
-  with uniform bytes (`unifImpl`). `send_eq_prog` (`SpqrBridge.RngMonad`) shows that the extracted
-  `States::send` is equal to the second component of the same program, interpreted with the
-  `fill_bytes` of any RNG (`fillImpl`) and run with `runProg`;
+  with uniform bytes (`unifImpl`). `send_eq_prog` (`SpqrBridge.RngMonad`) shows that the
+  extracted `States::send` is equal to the second component of the same program, interpreted
+  with the `fill_bytes` of any RNG (`fillImpl`) and run with `runProg`;
 * an Aeneas failure, a Rust `Err` and a key that is not 32 bytes long all give `none`;
 * `send` reports the outgoing message's epoch minus 1, and `recv` reports the incoming
   message's epoch minus 1, as `chain.send_key(msg.epoch - 1)` and
   `chain.recv_key(msg.epoch - 1, _)` in `lib.rs` select chain keys.
 
-`CodeReach` is the set of code configurations that a correctness game reaches;
-`SpqrBridge.EpochBound` bounds their epochs.
+`CodeReach` is a predicate on code configurations. It holds on every configuration that a
+correctness game reaches. `SpqrBridge.EpochBound` bounds the epochs of these configurations.
 
 `sendProg` queries the oracle before all other steps. The extracted `send` reads the epoch
 before it calls `fill_bytes`. The epoch accessors return `ok` and do not use the RNG, so the two
@@ -47,24 +46,13 @@ theorem exists_ok_of_spec {α : Type} {x : Result α} {P : α → Prop} (h : x �
 
 /-! ## Initial key -/
 
-/-- `InitKey` is `{k : Slice Std.U8 // k.length + 32 ≤ Std.Usize.max}`. `init_a` and `init_b`
-succeed on `k` if and only if `k` satisfies this bound (`init_a_ok`, `init_a_ok_imp`, `init_b_ok`,
-`init_b_ok_imp`). -/
+/-- An initial key: a byte slice `k` with `k.length + 32 ≤ usize::MAX`. This bound is exactly
+the domain of the code's initialization. `States.init_a k` and `States.init_b k` succeed if and
+only if `k` meets it. The upstream `init_a_ok` and `init_b_ok` give one direction, and
+`init_a_ok_imp` and `init_b_ok_imp` below give the other. -/
 -- ANCHOR: InitKey
 def InitKey : Type := {k : Slice Std.U8 // k.length + 32 ≤ Std.Usize.max}
 -- ANCHOR_END: InitKey
-
-/-- For every `k : InitKey`, `States.init_a k.1 = ok s` for some `s`. -/
-theorem init_a_ok (k : InitKey) : ∃ s, States.init_a k.1 = ok s := by
-  have h := v1.chunked.send_ek.KeysUnsampled.new_spec k.1 k.2
-  obtain ⟨ku, hku⟩ := exists_ok_of_spec h
-  exact ⟨.KeysUnsampled ku, by simp only [States.init_a, hku, bind_ok]⟩
-
-/-- For every `k : InitKey`, `States.init_b k.1 = ok s` for some `s`. -/
-theorem init_b_ok (k : InitKey) : ∃ s, States.init_b k.1 = ok s := by
-  have h := v1.chunked.send_ct.NoHeaderReceived.new_spec k.1 k.2
-  obtain ⟨n, hn⟩ := exists_ok_of_spec h
-  exact ⟨.NoHeaderReceived n, by simp only [States.init_b, hn, bind_ok]⟩
 
 /-- Let `to_vec key = ok v` and `Authenticator.new v ep = ok a`. Then
 `key.length + 32 ≤ usize::MAX`. -/
@@ -107,11 +95,13 @@ theorem okOf_eq {α : Type} (r : Result α) (h : ∃ a, r = ok a) : r = ok (okOf
 
 /-- Let `k : InitKey`. Then `initAState k` is the unique state `s` with `States.init_a k.1 = ok s`
 (`init_a_eq`). -/
-noncomputable def initAState (k : InitKey) : States := okOf _ (init_a_ok k)
+noncomputable def initAState (k : InitKey) : States :=
+  okOf _ (by obtain ⟨s, hs, -⟩ := init_a_ok k.1 k.2; exact ⟨s, hs⟩)
 
 /-- Let `k : InitKey`. Then `initBState k` is the unique state `s` with `States.init_b k.1 = ok s`
 (`init_b_eq`). -/
-noncomputable def initBState (k : InitKey) : States := okOf _ (init_b_ok k)
+noncomputable def initBState (k : InitKey) : States :=
+  okOf _ (by obtain ⟨s, hs, -⟩ := init_b_ok k.1 k.2; exact ⟨s, hs⟩)
 
 theorem init_a_eq (k : InitKey) : States.init_a k.1 = ok (initAState k) := okOf_eq _ _
 
@@ -169,28 +159,11 @@ def unifImpl : QueryImpl fillSpec ProbComp := fun s => do
   return sliceOf t s.property
 -- ANCHOR_END: unifImpl
 
-/-- `fixedCore buf` is the `RngCore Unit` whose `fill_bytes` returns `ok ((), buf)` on every
-input, and whose `next_u32` and `next_u64` return `fail .panic`. -/
-def fixedCore (buf : Slice Std.U8) : rand_core_1.RngCore Unit where
-  next_u32 _ := fail .panic
-  next_u64 _ := fail .panic
-  fill_bytes _ _ := ok ((), buf)
+/-! ## One send as a program over the oracle
 
-/-- `fixedRng buf` is `⟨fixedCore buf⟩ : rand_1.rng.Rng Unit`. -/
-def fixedRng (buf : Slice Std.U8) : rand_1.rng.Rng Unit := ⟨fixedCore buf⟩
-
-/-- `fixedCrypto buf` is `⟨fixedCore buf⟩ : rand_core_1.CryptoRng Unit`. This structure states no
-property of the generated bytes. -/
-def fixedCrypto (buf : Slice Std.U8) : rand_core_1.CryptoRng Unit := ⟨fixedCore buf⟩
-
-/-! ## One send as a program over the oracle -/
-
-/-- `sendRest s buf` is `Prod.fst <$> States.send (fixedRng buf) (fixedCrypto buf) s ()`. This is
-the result of the extracted `send` when each `fill_bytes` call returns `buf`. -/
-noncomputable def sendRest (s : States) (buf : Slice Std.U8) :
-    Result (core.result.Result v1.chunked.states.Send spqr.Error) := do
-  let p ← States.send (fixedRng buf) (fixedCrypto buf) s ()
-  ok p.1
+The constant generator `constRng buf`, the result `sendRest s buf` of `send` when `fill_bytes`
+returns `buf`, and the length `sendLen s` that `send` asks for are upstream definitions
+(`Spqr.Specs.Braid.StateMachine.ConstRng`). -/
 
 /-- `buf64` is `(Array.repeat 64#usize 0#u8).to_slice`, the buffer of 64 zero bytes that
 `generate` passes to `fill_bytes`. -/
@@ -203,16 +176,6 @@ def buf32 : Slice Std.U8 := (Array.repeat 32#usize 0#u8).to_slice
 /-- `noBuf` is the slice with contents `[]`. It is the value of `sendBuf s` in the states `s`
 where `send` does not call `fill_bytes`. -/
 def noBuf : Slice Std.U8 := Slice.from [] (Nat.zero_le _)
-
-/-- `sendLen s` is 64 for `KeysUnsampled`, 32 for `HeaderReceived`, and 0 for each other state.
-It is the length of the slice that `sendBuf s` queries (`buf64_length`, `buf32_length`), and 0
-if `sendBuf s` makes no query. -/
--- ANCHOR: sendLen
-def sendLen : States → ℕ
-  | .KeysUnsampled _ => 64
-  | .HeaderReceived _ => 32
-  | _ => 0
--- ANCHOR_END: sendLen
 
 /-- `sendBuf s` is the query `buf64` for `KeysUnsampled`, the query `buf32` for `HeaderReceived`,
 and `pure noBuf` for each other state. By `send_eq_prog` (`SpqrBridge.RngMonad`), these are the
@@ -253,9 +216,10 @@ noncomputable def outOf (r : Result (core.result.Result v1.chunked.states.Send s
   | .ok (.Ok out) => some out
   | _ => none
 
-/-- `codeSend s buf = outOf (sendRest s buf)`. It is `some out` if and only if
-`States.send (fixedRng buf) (fixedCrypto buf) s ()` returns `ok (.Ok out, r)` for some `r`
-(`codeSend_eq_some_iff`, `SpqrBridge.SendFacts`). -/
+/-- The output of the extracted `send` on `s` when `fill_bytes` returns `buf`, and `none` on an
+Aeneas failure or a Rust `Err`. `codeSend s buf = some out` if and only if
+`States.send (constRng buf) (constCrypto buf) s ()` returns `ok (.Ok out, r)` for some `r`.
+`codeSend_eq_some_iff` in `SpqrBridge.SendFacts` proves this. -/
 noncomputable def codeSend (s : States) (buf : Slice Std.U8) : Option v1.chunked.states.Send :=
   outOf (sendRest s buf)
 

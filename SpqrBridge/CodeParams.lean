@@ -7,7 +7,7 @@ import SpqrBridge.CodePrims
 import SpqrBridge.CodePrimsFacts
 import SpqrBridge.SendFacts
 import SpqrBridge.Adapter
-import SpqrBridge.PolyDecoderSound
+import SpqrBridge.PolyCodec
 import SecureMessaging.SCKA.SPQR.Construction
 
 /-!
@@ -98,16 +98,17 @@ def ct2Codec : L2.Codec (B 128 × B 32) 5 := codecOf (pairForm 128 32 5 rfl)
 /-- A public key: a header and a vector that `ek_matches_header` accepts. -/
 abbrev PK : Type := {p : B 64 × B 1152 // codePrims.ekMatches p.1.1 p.2.1 = true}
 
-/-- Generated keys are valid. With `CodeAgreesSeeded`, this is `pk1HashValid_pk1Bytes` and
-`pk2Valid_pk2Bytes` of #661. -/
+/-- For all randomness `r`, the key that `codePrims.keyGen r` generates passes the code's
+`ek_matches_header` check: its header and vector, read as 64 and 1152 bytes, satisfy
+`codePrims.ekMatches`. -/
 theorem keyGen_valid (r : Bytes) :
     codePrims.ekMatches (fit 64 (codePrims.keyGen r).2.1).1
       (fit 1152 (codePrims.keyGen r).2.2).1 = true := by
-  have h := seededKeyGen_lengths r
-  rw [show codePrims.keyGen r = seededKeyGen r from rfl, fit_of_length h.2.1,
+  have h := fipsKeyGen_lengths r
+  rw [show codePrims.keyGen r = fipsKeyGen r from rfl, fit_of_length h.2.1,
     fit_of_length h.2.2]
-  simp only [seededKeyGen]
-  exact codePrims_ekMatches_generated (seedOfBytes r)
+  simp only [fipsKeyGen]
+  exact codePrims_ekMatches_generated (bytesOf 64 r)
 
 /-- Let `t : B 64` and `o := codePrims.keyGen t.1`. Then `keyGenOf t` is the pair of the public
 key with header `fit 64 o.2.1` and vector `fit 1152 o.2.2`, valid by `keyGen_valid t.1`, and the
