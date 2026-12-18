@@ -1,0 +1,74 @@
+# Maintenance
+
+This file is for people who change the proof or the manual.
+
+## Dependencies
+
+`lakefile.toml` pins `Spqr` at `f9dea52`, the head of SparsePostQuantumRatchet-verify
+[#855](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/pull/855). That
+pull request moves to Lean `v4.36.0` and Aeneas `nightly-2026.12.17-ab0f217`. The commit includes
+the theorems that prove `BridgeObligations`:
+
+- the refinement with the bytes that `fill_bytes` returned
+  ([#830](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/pull/830)),
+- the shape invariant on reachable states
+  ([#831](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/pull/831)),
+- `send_ok` and `recv_ok`
+  ([#847](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/pull/847)).
+
+`lake exe cache get` fetches Mathlib only.
+
+## The comparator
+
+`lake comparator` audits six theorems: `bridgeObligations`, `code_correctness_error_le`,
+`real_correctness_error_le`, `polyStreamDecoder_sound`, `encode_bytes_inv` and
+`next_chunk_eq_encode`. `comparator.json` lists them and the permitted axioms: the three axioms of
+Lean, `libcrux_hmac.hmac_sha256_tag32_spec` and `spqr.kdf.hkdf_to_slice_spec`.
+
+`comparator/ComparatorChallenge.lean` states the six theorems with `sorry`. It imports no module
+that proves them, so it is the trusted copy of the statements.
+`comparator/ComparatorSolution.lean` imports the modules that prove them. `lake comparator` makes
+sure that each proved theorem has the statement of the challenge, about the same definitions. It
+also makes sure that each proof uses only the permitted axioms and replays in a fresh kernel. If
+you change one of these statements, change the challenge too.
+
+`lake comparator` runs in a `bwrap` sandbox. It needs `bubblewrap` and unprivileged user
+namespaces, so it runs on Linux only. After `lake build`, run:
+
+```bash
+lake build ComparatorChallenge ComparatorSolution
+```
+
+```bash
+lake comparator --config comparator.json
+```
+
+## The manual
+
+The manual is in `docs/SpqrBridgeDocs`. A blueprint node quotes Lean statements from the source,
+between `-- ANCHOR:` and `-- ANCHOR_END:` markers. If a quote differs from the source, the build
+fails. `scripts/render-docs.sh` builds the manual and renders it to `_out/site/html-multi`.
+
+The figures are SVG files in `docs/SpqrBridgeDocs/Visuals/figures`, made from the TikZ sources in
+`docs/SpqrBridgeDocs/Visuals/tikz`. If you change a source, regenerate the figures with
+`scripts/tikz-to-verso-svg.py`. The header of `docs/SpqrBridgeDocs/Visuals/Figures.lean` gives the
+command. The script needs `pdflatex`, and `pdftocairo` or `pdf2svg`.
+
+## Source files
+
+All files are in `SpqrBridge/`.
+
+| File | Content |
+|---|---|
+| `CodeCorrectness.lean` | the main theorem |
+| `RealScheme.lean` | `real_correctness_error_le`, the bound for `realScheme` under `IdealRng` |
+| `Obligations.lean` | `bridgeObligations`, the proof of `BridgeObligations` |
+| `CodeBound.lean` | `BridgeObligations`, the game invariant of the code, the budgeted transfer |
+| `Adapter.lean`, `EpochBound.lean` | the code as an SCKA scheme, and its epoch bound |
+| `RngMonad.lean` | the send program is equal to the extracted `send`, for every RNG |
+| `IdealRng.lean` | `IdealRng`, `send_bridge`, `idealRng_tape` and `realScheme` |
+| `CodePrims.lean`, `CodeParams.lean` | the primitives of the code, and the secure-messaging parameters built from them |
+| `ChunkedRel.lean`, `ChunkedSend*.lean`, `ChunkedRecv*.lean` | the relation between `BraidModel` and `SPQR.Chunked`, with every arm |
+| `PolyCodec.lean` | the Rust erasure code as secure-messaging objects |
+| `PolyDecoderSound.lean`, `PolyEncoderChunk.lean`, `NextChunkWrap.lean` | the Rust erasure code against the interface of secure-messaging |
+| `PotentialTransfer.lean`, `BudgetedPotential.lean` | the transfer of the bound |

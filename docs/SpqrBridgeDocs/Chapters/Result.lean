@@ -27,10 +27,6 @@ set_option pp.rawOnError true
 tag := "result"
 %%%
 
-This chapter states the two theorems of the repository. They have no premise about the code.
-The chapter {ref "code-facts"}[The facts BridgeObligations] proves the facts about the code that
-they use. The chapter {ref "assumptions"}[Assumptions and limits] lists the trusted base.
-
 ::: bridgeBridgeFigure
 :::
 
@@ -42,17 +38,16 @@ The correctness bound on the extracted code.
 :::
 
 ::::theorem "bridge_code_correctness" (parent := "bridge_result") (lean := "SpqrBridge.code_correctness_error_le") (uses := "bridge_obligations_proof, bridge_code_scheme, bridge_code_params")
-Let `sampleInitKey` sample initial keys of type `InitKey`. Let
-$`\adv` be an SCKA correctness adversary that makes at most $`q` send queries across both
-parties, with $`q + 2 < 2^{64}`. Then
+Let `sampleInitKey` be a distribution on initial keys `InitKey`. Let $`\adv` be an SCKA
+correctness adversary. Assume that $`\adv` makes at most $`q` send queries, counted over both
+parties, and that $`q + 2 < 2^{64}`. Then
 $$`1 - \Pr\bigl[\Exp{\textsf{cor}}{\mathsf{codeScheme}}(\adv) = 1\bigr] \le q \cdot \varepsilon,`
-where $`\varepsilon` is the correctness error of `codeKem`, the KEM that the code's ML-KEM-768
-models define.
+where $`\varepsilon` is the correctness error of `codeKem`, the KEM of the code's ML-KEM-768
+models.
 
-In `codeScheme`, the RNG of a send is an oracle for `fill_bytes`. Given the earlier calls, the
-game answers each call with uniform bytes. A send calls it once for 64 bytes (key generation),
-once for 32 bytes (the first encapsulation stage), or not at all. The statement gives no bound
-for another RNG. {bpref "bridge_real_correctness"}[] covers a generator that meets `IdealRng`.
+In `codeScheme`, the game answers each call of `fill_bytes` with uniform bytes. A send calls it
+once for 64 bytes (key generation), once for 32 bytes (the first encapsulation stage), or not at
+all.
 
 :::leanPillCaption "Correctness error bound for the code"
 :::
@@ -83,11 +78,12 @@ $`q + 2 < 2^{64}` gives $`q < 2^{64} - 2`.
 :::
 
 ::::theorem "bridge_real_correctness" (parent := "bridge_result") (lean := "SpqrBridge.real_correctness_error_le") (uses := "bridge_code_correctness, bridge_real_scheme, bridge_ideal_rng")
-Assume `IdealRng i₁ seed 64`. Let `sampleInitKey`, $`\adv` and $`q`
-be as in {bpref "bridge_code_correctness"}[]. Then
+Let `sampleInitKey`, $`\adv` and $`q` be as in {bpref "bridge_code_correctness"}[]. Let `i₁` and
+`i₂` be RNG instances on a type `R`, and let `seed` be a distribution on `R` with
+`IdealRng i₁ seed 64`. Then
 $$`1 - \Pr\bigl[\Exp{\textsf{cor}}{\mathsf{realScheme}}(\adv) = 1\bigr] \le q \cdot \varepsilon,`
-where `realScheme sampleInitKey i₁ i₂ seed` runs the extracted `States.send` from a new
-generator state for each send.
+where each send of `realScheme sampleInitKey i₁ i₂ seed` runs the extracted `States.send` from a
+new generator state.
 
 :::leanPillCaption "Correctness error bound with a real generator"
 :::
@@ -107,16 +103,14 @@ By {uses "bridge_real_scheme_exp"}[], the game of `realScheme` has the distribut
 of `codeScheme`. Then apply {uses "bridge_code_correctness"}[].
 :::
 
-# What the result covers
+# Scope
 
-* The correctness experiment is Def. 3.1 of {Informal.citet SCKA25}[]: monotonic, matching and
-  unique epochs, consistent keys, and a known prefix.
-* The adversary delivers unmodified recorded messages, in any order and with replay. It does not
-  inject messages. The result says nothing about liveness or state rollback.
-* The game samples one initial key and gives it to both parties. `sampleInitKey` can be any
-  sampler, for example a constant. `SendQueryBound adv q` counts the send queries on every path
-  of the adversary, not the receives or replays.
-* The result covers the chunked `States` machine of SparsePostQuantumRatchet v1.6.0, not the
-  rest of the library, such as serialization or the public API.
-* $`\varepsilon` has no numerical bound yet. If $`q\varepsilon \ge 1`, the bound says nothing.
-  The chapter {ref "open-work"}[Open work] describes the steps to a number.
+* The game is the correctness experiment of {Informal.citet SCKA25}[], Def. 3.1: monotonic,
+  matching and unique epochs, consistent keys, and a known prefix. The adversary delivers recorded
+  messages in any order and with replay. It does not inject or modify messages.
+* `sampleInitKey` is arbitrary, for example a constant. The proof needs no entropy in the initial
+  key. `SendQueryBound adv q` counts send queries on every path of $`\adv`. Receives and replays
+  are not counted.
+* The theorems cover the chunked `States` machine, not the rest of the library, for example
+  serialization or the public API.
+* If $`q\varepsilon \ge 1`, the bound gives no information.

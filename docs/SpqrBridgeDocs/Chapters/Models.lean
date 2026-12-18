@@ -33,9 +33,13 @@ tag := "models"
 - {Informal.citet MLKEM_Braid}[]
 - {Informal.citet SCKA25}[]
 
-The proof relates three state machines that describe the chunked SPQR protocol. Each machine
-belongs to a different repository. This chapter states what each machine is and which facts
-about it the bridge takes from its repository.
+SparsePostQuantumRatchet-verify relates the code to `BraidModel`, and secure-messaging proves a
+bound for `SPQR.Chunked`. This chapter states the three machines and the facts that SpqrBridge
+imports about them. The appendix {ref "design-notes"}[Design notes] explains why the proof goes
+through `BraidModel`.
+
+::: bridgeGapFigure
+:::
 
 :::group "bridge_models"
 The three models of chunked SPQR, and the facts about them that the bridge imports.
@@ -51,16 +55,14 @@ The *extracted code* is the Lean translation of the Rust enum `States` of
 SparsePostQuantumRatchet v1.6.0, in `src/v1/chunked/states.rs`, and of its functions `init_a`,
 `init_b`, `send` and `recv`. SparsePostQuantumRatchet-verify produces it with Charon and Aeneas.
 
-* A state is one of eleven constructors. Epochs are `u64` values, and byte fields are
-  arrays of `u8`.
-* `States.send i₁ i₂ s rng` takes two RNG instances of an arbitrary type `R` and a value
-  `rng : R`. It returns `ok (r, rng')`, where `r` is a Rust `Result` and `rng'` is the next RNG
-  state, or an Aeneas failure (a panic or a divergence).
-* `States.recv s msg` reads no random bytes. It returns a Rust `Result` in the Aeneas
-  `Result` monad.
+* A state is one of eleven constructors. Epochs are `u64` values, and byte fields are arrays of
+  `u8`.
+* `States.send i₁ i₂ s rng` takes two RNG instances on a type `R` and a state `rng : R`. It
+  returns `ok (r, rng')` with a Rust `Result` `r` and the next RNG state `rng'`, or an Aeneas
+  failure (a panic or a divergence).
+* `States.recv s msg` reads no random bytes and returns a Rust `Result`.
 
-The extraction is deterministic. It has no probabilities, and a theorem about it holds for every
-value of `rng`.
+The extraction is deterministic: a theorem about it holds for every value of `rng`.
 ::::
 
 # The abstract machine `BraidModel`
@@ -72,15 +74,15 @@ value of `rng`.
 `BraidModel` is the state machine of ML-KEM Braid §2.5 ({Informal.citet MLKEM_Braid}[]),
 written by hand in Lean in SparsePostQuantumRatchet-verify (`Spqr/Specs/Braid/StateMachine`).
 
-* It has the eleven states of §2.5 and thirteen transitions. Two transitions are sends that read
-  random bytes: key generation reads 64 bytes, and the first encapsulation stage reads 32 bytes.
+* It has the eleven states and thirteen transitions of §2.5. Two sends read random bytes: key
+  generation reads 64 bytes, and the first encapsulation stage reads 32 bytes.
 * It has no `Result`, no machine integers and no RNG state. Epochs are natural numbers.
   `BraidModel.send P σ r` takes the random bytes `r` as an argument.
-* It does not fix the cryptography. It takes a record `P` of primitives. `CodeAgrees P` says
-  that `P` computes what the extracted functions compute.
+* It takes a record `P` of primitives. `CodeAgrees P` holds if `P` computes what the extracted
+  functions compute.
 
-`BraidModel` follows the code at three places where the code differs from §2.5. Each place is a
-constructor of `BraidModel.Deviation`:
+Where the code differs from §2.5, `BraidModel` follows the code. Each difference is a constructor
+of `BraidModel.Deviation`:
 
 :::table +header (align := left)
 *
@@ -101,8 +103,7 @@ constructor of `BraidModel.Deviation`:
   * The chunk goes to the `ek` decoder, and it can complete transition 11.
 :::
 
-A declaration that follows the code at a deviation carries the attribute `@[braid_deviation …]`.
-secure-messaging's `SPQR.Chunked` has the same three deviations.
+`SPQR.Chunked` has the same three deviations.
 ::::
 
 :::defTitle "bridge_refines" "Refinement relation `Refines`"
@@ -110,22 +111,14 @@ secure-messaging's `SPQR.Chunked` has the same three deviations.
 
 ::::definition "bridge_refines" (parent := "bridge_models") (lean := "spqr.v1.chunked.states.Refines, spqr.v1.chunked.states.absMsg, spqr.v1.chunked.states.absKey, spqr.v1.chunked.states.CodeAgrees") (uses := "bridge_code_machine, bridge_braid_model")
 `Refines s σ` relates a code state `s` to a `BraidModel` state $`\sigma`. It holds if and only if
-`s` and $`\sigma` are the same of the eleven states, with:
+`s` and $`\sigma` are the same of the eleven states, with equal epochs, corresponding
+authenticators, equal byte fields, equal encoders and decoders, and, in five states, fixed sizes
+(for example, the `ct2` decoder needs 80 points). `absMsg` and `absKey` map code messages and keys
+to model messages and keys.
 
-* equal epochs (the `u64` value of `s` is the natural number of $`\sigma`),
-* the model authenticator of the code authenticator,
-* byte fields with equal values,
-* the same encoder and decoder values, because the model uses the code's own encoder and decoder
-  types,
-* and, in five states, fixed sizes. For example, the decoder of `ct2` needs 80 points, and a
-  received `ct1` has 960 bytes.
-
-The sizes are necessary. A `ct2` decoder that needs 65 points completes with a 130-byte message,
-and the code can accept its 2-byte MAC. The model refuses that message. So `Refines` holds on the
-states that the code builds from `init`. A state that the code restores from bytes has no such
-proof.
-
-`absMsg` maps a code message to a model message, and `absKey` maps a code key to a model key.
+*Remark.* The sizes are necessary: a `ct2` decoder that needs 65 points completes on a 130-byte
+message whose 2-byte MAC the code can accept, and the model refuses it. So `Refines` holds on
+states that the code builds from `init`, not on every state that it restores from bytes.
 ::::
 
 :::defTitle "bridge_refinement_theorems" "Refinement theorems of SparsePostQuantumRatchet-verify"
@@ -133,55 +126,34 @@ proof.
 
 ::::theorem "bridge_refinement_theorems" (parent := "bridge_models") (lean := "spqr.v1.chunked.states.init_refines, spqr.v1.chunked.states.send_refines, spqr.v1.chunked.states.recv_refines, spqr.v1.chunked.states.run_refines, spqr.v1.chunked.states.codeAgrees_exists") (uses := "bridge_refines")
 Let `P` be a record of primitives with `CodeAgrees P`. Such a `P` exists (`codeAgrees_exists`).
+Let `Refines s σ`.
 
-* `init_refines`: the states of `init_a key` and `init_b key` refine `initAlice P key` and
-  `initBob P key`.
-* `send_refines`: let `Refines s σ`. If `States.send i₁ i₂ s rng = ok (.Ok out, rng')`, then
-  there are bytes `r` such that `BraidModel.send P σ r` gives a state that `out.state` refines,
-  the message `absMsg out.msg`, and the key of `out`.
-* `recv_refines`: let `Refines s σ`. If `States.recv s msg = ok (.Ok out)`, then
-  `BraidModel.receive P σ (absMsg msg)` returns a state that `out.state` refines, and the key of
+* `init_refines`: `init_a key` and `init_b key` refine `initAlice P key` and `initBob P key`.
+* `send_refines`: if `States.send i₁ i₂ s rng = ok (.Ok out, rng')`, then for some bytes `r`,
+  `BraidModel.send P σ r` gives a state that `out.state` refines, the message `absMsg out.msg`
+  and the key of `out`.
+* `recv_refines`: if `States.recv s msg = ok (.Ok out)`, then
+  `BraidModel.receive P σ (absMsg msg)` gives a state that `out.state` refines and the key of
   `out`.
 * `run_refines`: a run of the code from `s` gives a run of `BraidModel` from $`\sigma` with the
   same keys.
 
-These theorems go in one direction: from a code step that succeeds to a model step. They do not
-say that the code succeeds, and `send_refines` does not name the bytes `r`. A code that ignores its
-RNG also meets `send_refines`: take its fixed bytes as `r`. So the theorems give no distribution
-for `r`. The bound of this repository needs more: the facts {bpref "bridge_obligations"}[],
-which other theorems of SparsePostQuantumRatchet-verify prove ({bpref "bridge_obligations_proof"}[]).
+*Remark.* These theorems go from a successful code step to a model step. They do not say that the
+code succeeds, and `send_refines` does not name the bytes `r`, so they give no distribution for
+`r`. The facts {bpref "bridge_obligations"}[] close both gaps.
 ::::
 
 :::proof "bridge_refinement_theorems"
-SparsePostQuantumRatchet-verify proves these theorems in
-`Spqr/Specs/Braid/StateMachine/Refinement.lean`, by cases on the eleven states and the arms of
-`send` and `recv`. This repository imports them.
+SparsePostQuantumRatchet-verify, `Spqr/Specs/Braid/StateMachine/Refinement.lean`, by cases on the
+states and the arms of `send` and `recv`.
 :::
 
 # The secure-messaging model `SPQR.Chunked`
 
-`SPQR.Chunked` is secure-messaging's model of chunked SPQR, the node
+`SPQR.Chunked` is the node
 [`spqr_chunked_scheme`](https://beneficial-ai-foundation.github.io/secure-messaging/Sparse-Continuous-Key-Agreement/SPQR/#--informal-preview-spqr_chunked_scheme--statement)
-of secure-messaging. It has the eleven states of §2.5 and the three deviations of the code. Its
-values are typed: keys and ciphertexts are values of the types of a parameter record
-`P : SPQR.Parameters ProbComp`, not byte arrays. Epochs are natural numbers.
-
-* `SPQR.Chunked.send` is a probabilistic computation. Key generation and the first
-  encapsulation stage sample their own coins.
-* `SPQR.Chunked.recv` is a function.
-* The machine is generic in its erasure code and its stream decoders, one for each of the four
-  streams: header, encapsulation key, `ct1` and `ct2`.
-
-`SPQR.scheme P auth sampleInitKey` presents the machine as an SCKA scheme
-({Informal.citet SCKA25}[]).
-
-# Why three models
-
-::: bridgeGapFigure
-:::
-
-SparsePostQuantumRatchet-verify relates the code to `BraidModel`. secure-messaging proves a
-correctness bound for `SPQR.Chunked`. Before this repository, nothing linked the two results.
-This repository relates `BraidModel` to `SPQR.Chunked`, and it composes that relation with
-`Refines`. The chapter {ref "design-notes"}[Design notes] explains why the proof goes through
-`BraidModel` and does not relate the code to `SPQR.Chunked` directly.
+of secure-messaging. It has the eleven states of §2.5 and the three deviations of the code. Keys
+and ciphertexts have the types of a parameter record `P : SPQR.Parameters ProbComp`, and epochs
+are natural numbers. `send` samples its own coins, and `recv` is a function. The machine is
+generic in its erasure code and in its four stream decoders (header, encapsulation key, `ct1`,
+`ct2`). `SPQR.scheme P auth sampleInitKey` is the machine as an SCKA scheme.
