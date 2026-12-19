@@ -60,8 +60,10 @@ where `codeScheme` is the extracted code as an SCKA scheme with an ideal random 
 assumption `IdealRng`.
 
 The theorem has no premise about the code. It rests on two axioms about external Rust functions
-and on Lean models of libcrux ML-KEM ({ref "assumptions"}[Assumptions and limits]). The
-error $`\varepsilon` has no numerical bound yet ({ref "open-work"}[Open work]).
+and on Lean models of libcrux ML-KEM ({ref "assumptions"}[Assumptions and limits]). Under the
+premise `CoefficientFailureBound`, $`\varepsilon \le 2^{-164.8}`
+({bpref "bridge_fips203_correctness"}[]). No proof of this premise exists yet
+({ref "open-work"}[Open work]).
 
 ::: bridgeOverviewFigure
 :::

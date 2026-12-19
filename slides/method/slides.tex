@@ -12,9 +12,9 @@
   \centering
   \begin{tikzpicture}[scale=0.8, transform shape, every node/.append style={font=\scriptsize}]
     \node[impl] (c) {\textbf{code}\\extracted \code{States}};
-    \node[spec, right=1.3cm of c] (b) {\textbf{\code{Braid}}\\abstract machine};
+    \node[spec, right=1.3cm of c] (b) {\textbf{\code{BraidModel}}\\abstract machine};
     \node[spec, right=1.3cm of b] (k) {\textbf{\code{SPQR.Chunked}}\\SM model};
-    \node[proof, right=1.3cm of k] (q) {$\Pr[\text{fail}] \le q\varepsilon$\\if three open facts hold};
+    \node[proof, right=1.3cm of k] (q) {$\Pr[\text{fail}] \le q\varepsilon$\\no premise on the code};
     \draw[rel] (c) -- node[above, label, text=proofc] {refines} (b);
     \draw[rel] (b) -- node[above, label, text=proofc] {related} (k);
     \draw[flow, proofc] (k) -- node[above, label, text=proofc] {SM proof} (q);
@@ -27,9 +27,9 @@
   \begin{tikzpicture}[scale=0.85, transform shape, every node/.append style={font=\scriptsize}]
     \node[impl, text width=5.4cm] (rust) at (0, 2) {Rust code (SparsePostQuantumRatchet)};
     \node[impl, text width=5.4cm] (lean) at (0, 0.6) {Lean code (Aeneas extraction)};
-    \node[spec, text width=5.4cm] (braid) at (0, -1.0) {\code{Braid}: ML-KEM Braid,\\with the code's deviations};
+    \node[spec, text width=5.4cm] (braid) at (0, -1.0) {\code{BraidModel}: ML-KEM Braid,\\with the code's deviations};
     \draw[flow] (rust) -- node[right, label] {Aeneas} (lean);
-    \draw[rel] (lean) -- node[right, label, text=proofc, align=left] {successful step $\Rightarrow$ \code{Braid} step\\for \emph{some} randomness} (braid);
+    \draw[rel] (lean) -- node[right, label, text=proofc, align=left] {successful step $\Rightarrow$ \code{BraidModel} step\\for \emph{some} randomness} (braid);
 
     \node[spec, text width=5.4cm] (chunked) at (10.5, 0.6) {\code{SPQR.Chunked}: SM model of the code};
     \node[proof, text width=5.4cm] (bound) at (10.5, -1.0) {correctness bound $1 - \Pr[\text{ok}] \le q\varepsilon$};
@@ -44,18 +44,18 @@
   \end{tikzpicture}
 \end{frame}
 
-\begin{frame}[t]{A conditional bridge across the gap}
+\begin{frame}[t]{The bridge across the gap}
   \vspace{0.6em}
   \centering
   \begin{tikzpicture}[scale=0.8, transform shape, every node/.append style={font=\scriptsize}]
     \node[impl, text width=5.4cm] (rust) at (0, 2.3) {Rust code (SparsePostQuantumRatchet)};
     \node[impl, text width=5.4cm] (lean) at (0, 1.1) {Lean code (Aeneas extraction)};
-    \node[spec, text width=5.4cm] (braid) at (0, -1.4) {\code{Braid}: ML-KEM Braid,\\with the code's deviations};
+    \node[spec, text width=5.4cm] (braid) at (0, -1.4) {\code{BraidModel}: ML-KEM Braid,\\with the code's deviations};
     \draw[flow] (rust) -- node[right, label] {Aeneas} (lean);
     \draw[rel] ([xshift=-1.2cm]lean.south) -- node[left, label, text=proofc, align=right]
-      {proved: a successful step\\is a \code{Braid} step\\for \emph{some} randomness} ([xshift=-1.2cm]braid.north);
-    \draw[gapc, very thick, dashed] ([xshift=1.2cm]lean.south) -- node[right, label, text=gapc, align=left]
-      {assumed (\code{BridgeObligations}), on reachable runs:\\send succeeds, its randomness\\is the RNG's answer, recv is complete} ([xshift=1.2cm]braid.north);
+      {\code{Refines}: a successful step\\is a \code{BraidModel} step\\(spqr-verify)} ([xshift=-1.2cm]braid.north);
+    \draw[rel] ([xshift=1.2cm]lean.south) -- node[right, label, text=proofc, align=left]
+      {\code{BridgeObligations}, on reachable runs\\within the epoch and length bounds:\\send succeeds with the RNG's bytes,\\recv is complete (proved)} ([xshift=1.2cm]braid.north);
 
     \node[spec, text width=4.4cm] (chunked) at (10.5, -1.4) {\code{SPQR.Chunked}: SM model\\of the code};
     \node[proof, text width=3.6cm, font=\scriptsize] (bound) at (10.5, -3.1) {SM bound $1 - \Pr[\text{ok}] \le q\varepsilon$};
@@ -80,21 +80,21 @@
 
   \vspace{0.3em}
   \raggedright\footnotesize
-  The bound needs the dashed arrow, not the proved one: ``some randomness'' says nothing about its
-  distribution. Issues \#785 and \#787 own the dashed arrow.
+  \code{Refines} alone is not enough: it gives a model step for \emph{some} randomness, and says
+  nothing about its distribution. \code{bridgeObligations} proves the right arrow from the
+  upstream \code{send\_ok}, \code{recv\_ok} and the shape invariant \code{ShapeInv}.
 \end{frame}
 
 \begin{frame}[t,fragile]{The result}
   \vspace{0.2em}
   \footnotesize
-  Assume the three facts about the code in \code{BridgeObligations}, which are not proved yet. The
-  send and receive facts cover reachable runs only. Let
-  \code{adv} make at most $q$ send queries, counted over both parties, with $q + 2 < 2^{64}$.\\[0.3em]
+  Let \code{adv} make at most $q$ send queries, counted over both parties, with
+  $q + 2 < 2^{64}$.\\[0.3em]
   Then the probability that the correctness game fails on the code is at most $q\varepsilon$.
   \vspace{0.2em}
 {\scriptsize
 \begin{verbatim}
-theorem code_correctness_error_le (hB : BridgeObligations)
+theorem code_correctness_error_le
     (sampleInitKey : ProbComp InitKey)
     (adv : SCKACorrectnessAdversary Message) (q : ℕ)
     (hq : SendQueryBound adv q) (hq64 : q + 2 < 2 ^ 64) :
@@ -106,10 +106,11 @@ theorem code_correctness_error_le (hB : BridgeObligations)
     \item \code{codeScheme}: the code as an SCKA scheme, with uniform bytes for each send. Under
       \code{IdealRng}, the bound holds for the extracted \code{send} (probability deck).
     \item $\varepsilon$: the correctness error of \code{codeKem}, the KEM of the code's ML-KEM
-      models. It has no numerical bound yet.
+      models. $\varepsilon \le 2^{-164.8}$ under \code{CoefficientFailureBound} (slide
+      \ref{fr:eps}).
     \item The adversary delivers unmodified recorded messages, in any order and with replay. No
       injected messages, no liveness.
-    \item No \code{sorry}. Axioms beyond Lean's three: HKDF, HMAC, one libcrux workaround.
+    \item No premise on the code. No \code{sorry}. Axioms beyond Lean's three: HKDF, HMAC.
   \end{itemize}
 \end{frame}
 
@@ -118,7 +119,7 @@ theorem code_correctness_error_le (hB : BridgeObligations)
   \centering
   \begin{tikzpicture}[every node/.append style={font=\scriptsize}]
     \node[impl, minimum width=2.6cm] (s) at (0, 0) {code state $s$};
-    \node[spec, minimum width=2.6cm] (sg) at (5, 0) {\code{Braid} state $\sigma$};
+    \node[spec, minimum width=2.6cm] (sg) at (5, 0) {\code{BraidModel} state $\sigma$};
     \node[spec, minimum width=2.6cm] (st) at (10, 0) {\code{Chunked} state $t$};
     \draw[rel] (s) -- node[above, label, text=proofc] {\code{Refines}\\spqr-verify} (sg);
     \draw[rel] (sg) -- node[above, label, text=proofc] {\code{ChunkedRel}\\this repository} (st);
@@ -129,13 +130,13 @@ theorem code_correctness_error_le (hB : BridgeObligations)
   \vspace{1.2em}
 
   \begin{itemize}\footnotesize
-    \item $RA$: a code state and an SM state are related through \code{Braid}. The code state
-      refines some \code{Braid} state $\sigma$ (spqr-verify), and $\sigma$ is related to the SM state
+    \item $RA$: a code state and an SM state are related through \code{BraidModel}. The code state
+      refines some \code{BraidModel} state $\sigma$ (spqr-verify), and $\sigma$ is related to the SM state
       (\code{ChunkedRel}). Both parties use it.
     \item \code{ChunkedRel}: the same of the eleven states, equal epochs and authenticators, byte
       fields as typed values, equal decoders, and each code encoder's \code{u32} counter is SM's counter modulo $2^{32}$. The header that
       \code{Refines} leaves free is taken from the SM state.
-    \item $RM$: \code{Braid}'s message map \code{absMsg}, followed by the chunk map
+    \item $RM$: \code{BraidModel}'s message map \code{absMsg}, followed by the chunk map
       $c \mapsto (c.\code{index}, c.\code{data})$ into SM.
     \item \code{send\_chunked} and \code{receive\_chunked} cover every arm of both machines.
   \end{itemize}
@@ -275,13 +276,12 @@ theorem code_correctness_error_le (hB : BridgeObligations)
       layer/.style={box, minimum width=8.2cm, minimum height=0.5cm, inner sep=3pt, font=\scriptsize},
       why/.style={label, text=trustc, anchor=west, align=left}]
     \node[proof, layer] (thm) at (0, 0) {the theorem, checked by the Lean kernel};
-    \node[gap, layer, below=0.12cm of thm] (l1) {premises: \code{BridgeObligations}, three fields};
-    \node[trust, layer, below=0.12cm of l1] (l2) {logical axioms: HKDF, HMAC};
+    \node[trust, layer, below=0.12cm of thm] (l2) {logical axioms: HKDF, HMAC};
     \node[trust, layer, below=0.12cm of l2] (l3) {model adequacy: FIPS 203 for libcrux, opaque functions};
     \node[trust, layer, below=0.12cm of l3] (l6) {ideal RNG: \code{IdealRng}, a new generator state per send};
     \node[trust, layer, below=0.12cm of l6] (l4) {the extraction: hand rename for the Aeneas bump};
     \node[tool, layer, below=0.12cm of l4] (l5) {tools: Charon, Aeneas and its library, VCVio, Lean};
-    \foreach \n/\t in {l1/{\#785, \#787}, l2/{\code{\#print axioms}}, l3/{review, testing}, l6/{deployment}, l4/{re-extract}, l5/tools} {
+    \foreach \n/\t in {l2/{\code{\#print axioms}}, l3/{review, testing}, l6/{deployment}, l4/{re-extract}, l5/tools} {
       \node[why] at ([xshift=0.25cm]\n.east) {\t};
     }
   \end{tikzpicture}
@@ -294,6 +294,36 @@ theorem code_correctness_error_le (hB : BridgeObligations)
       So the theorem is about the models, and their adequacy is a separate claim.
     \item $\varepsilon$ is built from these models, so a bad primitive makes the bound weak, not
       false.
+    \item \code{lake comparator} fails CI if a main theorem uses another axiom.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}[t]{From $q\varepsilon$ to a number}\label{fr:eps}
+  \vspace{0.4em}
+  \centering
+  \begin{tikzpicture}[every node/.append style={font=\scriptsize},
+      chainstep/.style={box, text width=7.2cm, minimum height=0.75cm},
+      who/.style={label, anchor=west, align=left, text width=4.6cm}]
+    \node[proof, chainstep] (a) at (0, 0) {$\Pr[\text{code game fails}] \le q \cdot \varepsilon(\code{codeKem})$};
+    \node[proof, chainstep, below=0.3cm of a] (b) {$\varepsilon(\code{codeKem}) \le \Pr[\text{K-PKE on \code{specPrims} misses } m]$};
+    \node[proof, chainstep, below=0.3cm of b] (c) {$\Pr[\text{K-PKE on \code{specPrims} misses } m] \le 2^{-164.8}$};
+    \draw[flow] (a) -- (b);
+    \draw[flow] (b) -- (c);
+    \node[who, text=proofc] at ([xshift=0.3cm]a.east) {this repository, proved};
+    \node[who, text=proofc] at ([xshift=0.3cm]b.east) {this repository, proved:\\K-PKE agreement};
+    \node[who, text=proofc] at ([xshift=0.3cm]c.east) {SM, proved\\under \code{CoefficientFailureBound}};
+  \end{tikzpicture}
+  \vspace{0.2em}
+
+  \raggedright
+  \begin{itemize}\footnotesize
+    \item SM's ML-KEM is generic in its hash, PRF and XOF bundle \code{prims}, and its bound
+      (\code{underlyingCorrectnessError\_le\_fips203}) holds under \code{CoefficientFailureBound} and \code{NTTRingLaws} (proved by VCVio for its ring). \code{specPrims} is the bundle of spqr-verify's FIPS 203 models.
+    \item Middle step: on the same coins, if K-PKE decryption recovers $m$, the code's
+      decapsulation returns the key. Only K-PKE is compared, not implicit rejection.
+    \item Both sides call the same hashes and \code{sampleNTT}: no premise that two hashes are
+      equal, no term for the sampler's cap.
+    \item \code{CoefficientFailureBound} is open in SM too: a premise, not an axiom.
   \end{itemize}
 \end{frame}
 
@@ -304,16 +334,15 @@ theorem code_correctness_error_le (hB : BridgeObligations)
   \begin{tabular}{l l l}
     \textbf{piece} & \textbf{where} & \textbf{status} \\
     \hline
-    code refines \code{Braid} & spqr-verify & proved, one direction \\
+    code refines \code{BraidModel} & spqr-verify & proved \\
     generic stream decoders & SM & proved, merged \\
-    \code{Braid} related to \code{SPQR.Chunked} & this repository & proved, every arm \\
+    \code{BraidModel} related to \code{SPQR.Chunked} & this repository & proved, every arm \\
     Rust decoder is sound & this repository & proved \\
-    transfer of the bound & this repository & proved, for $q + 2 < 2^{64}$ \\
-    extracted \code{send} with a generator & this repository & proved, under \code{IdealRng} \\
-    premise \code{mlkem\_sizes} & spqr-verify, \#816 & proved, removed \\
-    premises \code{send\_total}, \code{recv\_complete} & spqr-verify, \#785 & open \\
-    premise \code{send\_refines\_bytes} & spqr-verify, \#787 & open \\
-    a number for $\varepsilon$ & \#799, a model link & open \\
+    transfer of the bound & this repository & proved, $q + 2 < 2^{64}$ \\
+    extracted \code{send} with a generator & this repository & proved, \code{IdealRng} \\
+    \code{BridgeObligations} & spqr-verify, this repository & proved \\
+    $\varepsilon(\code{codeKem}) \le$ K-PKE failure & this repository & proved \\
+    K-PKE failure $\le 2^{-164.8}$ & SM & proved, with a premise \\
   \end{tabular}\\[0.4em]
   {\tiny spqr-verify: SparsePostQuantumRatchet-verify. SM: secure-messaging.}
   \vspace{0.3em}
@@ -321,12 +350,13 @@ theorem code_correctness_error_le (hB : BridgeObligations)
   \normalsize
   \begin{tikzpicture}
     \node[proof, text width=12.5cm, align=flush left, font=\scriptsize]
-      {\textbf{Next}
+      {\textbf{Result}
        \begin{itemize}
-         \item Build the exact \code{BridgeObligations} record from upstream theorems (\#785,
-           \#787). Closing an issue is not enough if its statement differs.
-         \item Bound $\varepsilon$: the \code{sampleNTT} cap (\#799), and a
-           proof that the two FIPS 203 models agree (README).
+         \item $\Pr[\text{fail}] \le q \cdot 2^{-164.8}$, under
+           \code{CoefficientFailureBound} (\code{code\_correctness\_error\_le\_fips203},
+           slide \ref{fr:eps}).
+         \item Open: \code{CoefficientFailureBound}, in SM as here. It needs a model of the
+           opaque hash functions.
        \end{itemize}};
   \end{tikzpicture}
 \end{frame}
