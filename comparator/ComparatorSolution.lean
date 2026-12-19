@@ -8,5 +8,6 @@ import SpqrBridge.CodeCorrectness
 import SpqrBridge.RealScheme
 import SpqrBridge.PolyDecoderSound
 import SpqrBridge.PolyEncoderChunk
+import SpqrBridge.Fips203Bound
 
-/-! # Solution for `lake comparator`: the modules that prove the six theorems. -/
+/-! # Solution for `lake comparator`: the modules that prove the eight theorems. -/
