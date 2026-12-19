@@ -130,8 +130,8 @@ theorem sim_bfly {a : Array Coeff} {f : Fin Fips203.n → Fips203.Zq} (h : Sim a
       simp [Ne.symm hij, Ne.symm hil, h1, h2]
       simpa [Array.getD_eq_getD_getElem?] using hv i
 
-/-- Let `Sim a f`. Then the `c` butterflies of one block, from offset `t`, simulate
-`Fips203.nttInnerLoop` from `start + t`. -/
+/-- Let `Sim a f`, and let `start + t + r + len < 256` for every `r < c`. Then the `c`
+butterflies of one block, from offset `t`, simulate `Fips203.nttInnerLoop` from `start + t`. -/
 theorem sim_inner (c : ℕ) : ∀ (t : ℕ) (a : Array Coeff) (f : Fin Fips203.n → Fips203.Zq)
     (start len : ℕ) (ζk : Fips203.Zq)
     (h1 : ∀ r, r < c → start + t + r < Fips203.n)
@@ -164,8 +164,9 @@ theorem getZ'_zetaArray (k : ℕ) (hk : k < 128) :
   simp [getZ', zetaArray, Fips203.zetaTable, bitRev7Table_val, hk, Array.getD_eq_getD_getElem?,
     map_pow, zqEquiv_ζ]
 
-/-- Let `Sim a f`. Then the `c` blocks of one layer, from block `b` and twiddle index `k`,
-simulate `Fips203.nttMiddleLoop`, and the twiddle index ends at `k + c`. -/
+/-- Let `Sim a f`, `0 < len`, `startOff = 2·b·len`, and for every `i < c` let block `i` fit in
+256 coefficients and `k + i < 128`. Then the `c` blocks of one layer, from block `b` and twiddle
+index `k`, simulate `Fips203.nttMiddleLoop`, and the twiddle index ends at `k + c`. -/
 theorem sim_middle (c : ℕ) : ∀ (b : ℕ) (a : Array Coeff) (f : Fin Fips203.n → Fips203.Zq)
     (len k startOff : ℕ) (_ : startOff = b * 2 * len) (h_pos : 0 < len)
     (h_fit : ∀ i, i < c → startOff + i * (2 * len) + 2 * len ≤ Fips203.n)
@@ -192,8 +193,9 @@ theorem sim_middle (c : ℕ) : ∀ (b : ℕ) (a : Array Coeff) (f : Fin Fips203.
       simp only [layerF, List.range'_succ, List.foldl_cons] at h2 ⊢
       rw [getZ'_zetaArray k hk, h2]; omega
 
-/-- Let `Sim a f`. Then the layers of lengths `l`, from twiddle index `k`, simulate
-`Fips203.nttOuterLoop`. -/
+/-- Let `Sim a f`, let each length `x` in `l` satisfy `0 < x` and `2x ∣ 256`, and let `k` plus
+the number of blocks of all layers be at most 128. Then the layers of lengths `l`, from twiddle
+index `k`, simulate `Fips203.nttOuterLoop`. -/
 theorem sim_outer (l : List ℕ) : ∀ (a : Array Coeff) (f : Fin Fips203.n → Fips203.Zq) (k : ℕ)
     (h_layers : ∀ x ∈ l, 0 < x ∧ 2 * x ∣ Fips203.n)
     (h_k : k + (l.map (fun x => Fips203.n / (2 * x))).sum ≤ 128), Sim a f →
@@ -330,8 +332,8 @@ theorem sim_ibfly {a : Array Coeff} {f : Fin Fips203.n → Fips203.Zq} (h : Sim 
       simp [Ne.symm hij, Ne.symm hil, h1, h2]
       simpa [Array.getD_eq_getD_getElem?] using hv i
 
-/-- Let `Sim a f`. Then the `c` inverse butterflies of one block, from offset `t`, simulate
-`Fips203.invNttInnerLoop` from `start + t`. -/
+/-- Let `Sim a f`, and let `start + t + r + len < 256` for every `r < c`. Then the `c` inverse
+butterflies of one block, from offset `t`, simulate `Fips203.invNttInnerLoop` from `start + t`. -/
 theorem sim_iinner (c : ℕ) : ∀ (t : ℕ) (a : Array Coeff) (f : Fin Fips203.n → Fips203.Zq)
     (start len : ℕ) (ζk : Fips203.Zq)
     (h1 : ∀ r, r < c → start + t + r < Fips203.n)
@@ -351,8 +353,10 @@ theorem sim_iinner (c : ℕ) : ∀ (t : ℕ) (a : Array Coeff) (f : Fin Fips203.
     simp only [innerI, List.range'_succ, List.foldl_cons, Fips203.invNttInnerLoop] at this ⊢
     exact this
 
-/-- Let `Sim a f`. Then the `c` blocks of one inverse layer, from block `b` and twiddle index
-`k`, simulate `Fips203.invNttMiddleLoop`, and the twiddle index ends at `k - c`. -/
+/-- Let `Sim a f`, `0 < len`, `startOff = 2·b·len`, `c ≤ k + 1`, and for every `i < c` let block
+`i` fit in 256 coefficients and `k - i < 128`. Then the `c` blocks of one inverse layer, from
+block `b` and twiddle index `k`, simulate `Fips203.invNttMiddleLoop`, and the twiddle index ends
+at `k - c`. -/
 theorem sim_imiddle (c : ℕ) : ∀ (b : ℕ) (a : Array Coeff) (f : Fin Fips203.n → Fips203.Zq)
     (len k startOff : ℕ) (_ : startOff = b * 2 * len) (h_pos : 0 < len)
     (h_fit : ∀ i, i < c → startOff + i * (2 * len) + 2 * len ≤ Fips203.n)
@@ -381,8 +385,9 @@ theorem sim_imiddle (c : ℕ) : ∀ (b : ℕ) (a : Array Coeff) (f : Fin Fips203
       simp only [layerI, List.range'_succ, List.foldl_cons] at h2 ⊢
       rw [getZ'_zetaArray k hk, h2]; omega
 
-/-- Let `Sim a f`. Then the inverse layers of lengths `l`, from twiddle index `k`, simulate
-`Fips203.invNttOuterLoop`. -/
+/-- Let `Sim a f`, let each length `x` in `l` satisfy `0 < x` and `2x ∣ 256`, and let `k < 128`
+and the number of blocks of all layers be at most `k + 1`. Then the inverse layers of lengths
+`l`, from twiddle index `k`, simulate `Fips203.invNttOuterLoop`. -/
 theorem sim_iouter (l : List ℕ) : ∀ (a : Array Coeff) (f : Fin Fips203.n → Fips203.Zq) (k : ℕ)
     (h_layers : ∀ x ∈ l, 0 < x ∧ 2 * x ∣ Fips203.n)
     (h_k : k + 1 ≥ (l.map (fun x => Fips203.n / (2 * x))).sum) (h_k128 : k < 128), Sim a f →
