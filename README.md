@@ -36,17 +36,10 @@ game only, not security, liveness, serialization or the public API.
 
 ## Documentation
 
-`docs/` holds a [Verso Blueprint](https://github.com/leanprover/verso-blueprint) manual with the
-statements, the proof outline, the full list of assumptions and limits, and the open work. Each
-definition and theorem links to its Lean declarations. To render it to `_out/site/html-multi`,
-run:
-
-```bash
-scripts/render-docs.sh
-```
-
-[docs/maintenance.md](docs/maintenance.md) describes `lake comparator`, the figures and the
-source files.
+The [manual](https://beneficial-ai-foundation.github.io/spqr-sm-bridge/) gives the statements,
+the proof outline, the full list of assumptions and limits, and the open work. Each definition and
+theorem links to its Lean declarations. [docs/maintenance.md](docs/maintenance.md) describes how
+to build the manual, `lake comparator`, the figures and the source files.
 
 ## Build
 

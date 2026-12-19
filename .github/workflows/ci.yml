@@ -117,6 +117,12 @@ jobs:
           name: docs-site
           path: _out/site/html-multi
 
+      - name: Upload documentation to GitHub Pages
+        if: steps.docs.outcome == 'success' && github.ref == 'refs/heads/main' && github.event_name == 'push'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _out/site/html-multi
+
       - name: Save Lake cache
         if: >-
           ${{
@@ -132,3 +138,18 @@ jobs:
             .lake
             !.lake/packages/mathlib/.lake/build
           key: ${{ steps.lake-cache.outputs.cache-primary-key }}
+
+  deploy-docs:
+    name: Deploy documentation
+    needs: build
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
