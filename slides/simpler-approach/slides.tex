@@ -79,7 +79,7 @@
     \draw[trustc, thick, rounded corners=8pt, fill=trustc!6] (-6.9, -2.3) rectangle (6.9, 2.3);
     \node[label, text=trustc, anchor=north west] at (-6.8, 2.25) {all values of the type \code{States}};
     \draw[proofc, very thick, fill=proofc!10] (0, -0.15) ellipse (2.7cm and 1.45cm);
-    \node[label, text=proofc] at (0, 0.85) {\textbf{reachable}: \code{CodeReach}};
+    \node[label, text=proofc] at (0, 0.85) {\textbf{reachable}: \code{ReachParty}};
     \node[impl, inner sep=2pt, font=\tiny] (i) at (-1.7, -0.2) {\code{init}};
     \node[impl, inner sep=2pt, font=\tiny] (a) at (-0.55, -0.2) {$s_1$};
     \node[impl, inner sep=2pt, font=\tiny] (b) at (0.55, -0.2) {$s_2$};
@@ -102,12 +102,12 @@
 
   \raggedright
   \begin{itemize}\footnotesize
-    \item \code{CodeReach} is inductive over \code{init}, \code{send} and \code{recv} of both
-      parties. Without the machine, ``reachable'' has no meaning.
+    \item \code{ReachParty s n}: $s$ is a party state of a \code{CodeReach} run, inductive over
+      \code{init}, \code{send} and \code{recv} of both parties.
     \item The receive premise needs both parties: the message is in the list that the
       \emph{other} party sent in the same run (\code{ReachRecv}).
-    \item The bottom-right case is reachable. The game permits it, because SM's game failed
-      already. An equality of two functions cannot state this.
+    \item If SM refuses a message, the transfer requires nothing of the code, because SM's game
+      fails there. An equality of two functions cannot state this.
   \end{itemize}
 \end{frame}
 
@@ -175,10 +175,9 @@
 
   \raggedright
   \begin{itemize}\footnotesize
-    \item Both routes must give one relation $RA$ between code states and SM states. Sends
-      are coupled, and receives keep it until SM fails.
-    \item Route B builds it as a composition through \code{Braid} (main deck).
-    \item $q$: the number of sends. $\varepsilon$: the error of the ML-KEM model, no number yet.
+    \item Both routes give one relation $RA$ between code states and SM states, couple the sends,
+      and keep $RA$ on receives until SM fails. Route B composes it through \code{Braid}.
+    \item $q$ bounds the sends ($q + 2 < 2^{64}$ for the code). $\varepsilon$: ML-KEM model error, no number yet.
   \end{itemize}
 \end{frame}
 

@@ -39,7 +39,7 @@
         \item a receive refuses a recorded message,
         \item A and B output different keys for the same epoch,
         \item a party outputs two keys for one epoch,
-        \item a receive reports another epoch than its send, or a send reports an epoch below
+        \item a receive reports an epoch different from the one its send reported, or a send reports an epoch below
           the sender's current epoch,
         \item an epoch from 1 to a party's current epoch has no key of that party.
       \end{itemize}
@@ -125,18 +125,17 @@
     \node[keyout] (k2) at (0, -5.6) {outputs $(e, k')$ or refuses};
     \draw[->, thick, proofc] (de) -- (k2);
     \draw[proofc, very thick, dashed] (k2.east) -- node[above, text=proofc]
-      {the game fails if A refuses or $k \ne k'$: probability $\le \varepsilon$} (15.0, -5.6) -- (15.0, -2.1) -- (k1.east);
+      {the game fails if A refuses or $k \ne k'$: on average over the samples, probability $\le \varepsilon$} (15.0, -5.6) -- (15.0, -2.1) -- (k1.east);
   \end{tikzpicture}
 
-  {\scriptsize\textcolor{trustc}{One epoch $e$, A generates the key. Not drawn: \code{ek}, $\mathit{ct}_2$, the MACs.}}
+  {\scriptsize\textcolor{trustc}{One epoch $e$, A generates the key pair. Not drawn: \code{ek}, $\mathit{ct}_2$, the MACs.}}
   \vspace{0.5em}
 
   \raggedright
   \begin{itemize}\footnotesize
-    \item $k$ and $k'$ come from calls of different parties, with any number of queries between
-      them.
-    \item Only the party states carry $\mathit{sk}$ and the ciphertext between them. So the proof
-      needs a fact about both states that every query keeps: an invariant.
+    \item $k$ and $k'$ come from calls of different parties, with any queries between them.
+    \item In between, A's state carries $\mathit{sk}$, and B's state and the recorded chunks carry
+      the ciphertext. So the proof needs an invariant of the whole game state.
   \end{itemize}
 \end{frame}
 
@@ -185,7 +184,8 @@
 
 \begin{frame}[t]{The invariant ties both states to one transcript}
   \footnotesize
-  {\scriptsize\code{CorrectnessInv auth ik s := s.correct = false ∨ ∃ T : ℕ → EpochTranscript P, TranscriptConsistent auth ik T s}}
+  {\scriptsize\code{def CorrectnessInv (ik : InitKey) (s : GameState P AuthState) : Prop :=}\\
+  \code{\ \ s.correct = false ∨ ∃ T : ℕ → EpochTranscript P, TranscriptConsistent auth ik T s}}
 
   \centering
   \vspace{1.2em}
@@ -280,7 +280,8 @@
   \begin{itemize}\footnotesize
     \item Most queries are the Braid query on the translated state, so the Braid lemmas apply.
     \item One query differs: a plain vector chunk of the current epoch delivered to a party in
-      \code{ct1Acknowledged}. The translation relabels it as an acknowledging chunk.
+      \code{ct1Acknowledged}. For this delivery, the proof uses a second translation,
+      \code{GameState.toBraidAck}, that relabels it as an acknowledging chunk.
     \item \#398 is merged. The bridge pins SM at \code{5cc3869e}.
   \end{itemize}
   \links{Lean: \href{\smlean/SPQR/Correctness.lean\#L197}{\code{SPQR.correctness\_error\_le}}.
