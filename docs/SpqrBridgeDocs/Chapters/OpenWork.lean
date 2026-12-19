@@ -66,19 +66,21 @@ $`2^{-164.8}` (`deltaCorrect_mlkem768`, under the hypothesis `CoefficientFailure
 error $`\varepsilon` of `codeKem` is the error of a different Lean model. To get a number, relate
 the two models:
 
-1. *Samplers.* Both models cap `SampleNTT` (FIPS 203, Appendix B): VCVio after 280 byte triples,
-   SparsePostQuantumRatchet-verify after 1024 (#799). They agree unless a run of 280 triples
+1. *Samplers.* Both models cap `SampleNTT` (FIPS 203, Appendix B). VCVio reads 840 bytes, which
+   give 280 byte triples if SHAKE128 returns the requested length. SparsePostQuantumRatchet-verify
+   stops after 1024 triples (#799). They agree unless a run of 280 triples
    fails.
 2. *Primitives.* Both use opaque hash functions. A hypothesis that they compute the same
    functions is necessary.
 3. *ML-KEM.* Prove that the two FIPS 203 models agree on key generation, encapsulation and
    decapsulation, given 1 and 2.
-4. *The workaround for #788.* On states that the model wrote, the Rust body returns `None`
-   (`encaps2EffectiveState_stateOut`).
+4. *The workaround for #788.* On states that the model wrote, the extracted function returns `None`
+   (`potentially_fix_state_incorrectly_encoded_by_libcrux_issue_1275_stateOut`), so the
+   effective state is the written state (`encaps2EffectiveState_stateOut`).
 
 Then $`\varepsilon \le \varepsilon_{\mathrm{SM}} + \delta`, where $`\delta` bounds the
 probability that one of the nine `SampleNTT` runs for the $`3 \times 3` matrix fails within 280
-triples. If one run fails with probability at most $`\delta_1`, then $`\delta \le 9\,\delta_1`.
+triples. If each run fails with probability at most $`\delta_1`, then $`\delta \le 9\,\delta_1`.
 A bound on $`\delta_1` needs a hypothesis on SHAKE128.
 
 The step from these models to libcrux stays trusted, with testing as evidence.
@@ -88,8 +90,8 @@ The step from these models to libcrux stays trusted, with testing as evidence.
 The method transfers a bound proved by `correctness_error_le_of_potential`. Key secrecy,
 authentication or security against injected messages need more.
 
-The relations `ChunkedRel`, `RA` and `RM`, the facts about the Rust erasure code, the adapter
-`codeScheme`, the epoch bound and `bridgeObligations` can be reused. The following parts hold
+A transfer of another property can reuse the relations `ChunkedRel`, `RA` and `RM`, the facts
+about the Rust erasure code, the adapter `codeScheme`, the epoch bound and `bridgeObligations`. The following parts hold
 only for correctness:
 
 * `RecvRel` lets the code do anything when secure-messaging refuses. For authentication, refusing
@@ -100,10 +102,13 @@ only for correctness:
 
 A security property needs a transfer of the form
 $$`\mathrm{Adv}_{\mathrm{code}}(\adv) \le \mathrm{Adv}_{\mathrm{SM}}(\adv') + \delta,`
-with $`\adv'` built from $`\adv`. Its premises must show that the adversary sees the same outputs
-in both games, that the initial distributions are related, that both machines accept or refuse
-the same injected messages, that the exposure oracles correspond (including the leaked
-randomness, which the current coupling ignores), and that the assumptions on the primitives hold
-for the code's primitives.
+with $`\adv'` built from $`\adv`. Its premises must show five facts:
+
+* the adversary sees the same outputs in both games,
+* the initial distributions are related,
+* both machines accept or refuse the same injected messages,
+* the exposure oracles correspond, including the leaked randomness, which the current coupling
+  ignores,
+* the assumptions on the primitives hold for the primitives of the code.
 
 Liveness needs progress laws for the decoders and assumptions about delivery.

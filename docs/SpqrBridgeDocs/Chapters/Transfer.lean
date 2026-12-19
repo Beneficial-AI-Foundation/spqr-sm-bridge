@@ -28,7 +28,9 @@ tag := "transfer"
 %%%
 
 This chapter builds a potential $`V_1` for the game of the code from the potential $`V_2` of
-`SPQR.Chunked`, and proves that $`V_1` meets the premises of {bpref "sm_potential_method"}[].
+`SPQR.Chunked`. $`V_1` meets the premises of {bpref "sm_potential_method"}[] in a budgeted form:
+the step premise holds only on states that satisfy an invariant of the code and stay within a
+budget of sends. This form gives the same bound for adversaries with fewer sends than the budget.
 
 ::: bridgeTransferStepFigure
 :::
@@ -46,10 +48,13 @@ In this section, $`S_1` and $`S_2` are SCKA schemes with the same key type.
 
 ::::definition "bridge_game_rel" (parent := "bridge_transfer") (lean := "SpqrBridge.GameRel")
 Let $`R_A` and $`R_B` relate the party states of $`S_1` and $`S_2`, and let $`R_M` relate
-their messages. `GameRel RA RB RM s₁ s₂` holds if the party states of the game states
-$`s_1` and $`s_2` are related by $`R_A` and $`R_B`, the recorded messages are related by
-$`R_M` with equal send epochs, and the key tables, the counters, the current epochs and the
-correctness flag are equal. We write $`s_1 \sim s_2`.
+their messages. `GameRel RA RB RM s₁ s₂` holds for game states $`s_1` and $`s_2` if:
+
+* $`R_A` relates the states of party A, and $`R_B` relates the states of party B,
+* $`R_M` relates the recorded messages, and their send epochs are equal,
+* the key tables, the counters, the current epochs and the correctness flag are equal.
+
+We write $`s_1 \sim s_2`.
 
 :::leanPillCaption "related game states"
 :::
@@ -107,20 +112,6 @@ def RecvRel {St₁ St₂ : Type} (R : St₁ → St₂ → Prop) :
 ```
 ::::
 
-:::defTitle "bridge_transfer_obligations" "Transfer obligations"
-:::
-
-::::definition "bridge_transfer_obligations" (parent := "bridge_transfer") (lean := "SpqrBridge.TransferObligations") (uses := "bridge_game_rel, bridge_step_rels")
-`TransferObligations S₁ S₂ Inv₂ RA RB RM` holds if:
-
-* *init*: every pair of initial states in the support of $`S_1` is related to a pair in the
-  support of $`S_2`.
-* *send*: on related game states $`s_1 \sim s_2` with the flag of $`s_1` true and
-  $`\mathit{Inv}_2\ s_2`, the sends are coupled on `SendRel`.
-* *recv*: on related game states and related recorded messages, the receives satisfy
-  `RecvRel`.
-::::
-
 :::defTitle "bridge_transfer_potential" "The transferred potential"
 :::
 
@@ -142,8 +133,9 @@ noncomputable def transferPotential (s₁ : GameState StA₁ StB₁ I Rho₁) : 
 ```
 ::::
 
-*Remark.* Fix a query and a state $`s_1` with flag true. For every $`s_2 \sim s_1` with
-$`\mathit{Inv}_2\ s_2`,
+*Remark.* Fix a query and a state $`s_1` with flag true, and assume that the obligation of the
+query holds at $`s_1` ({bpref "bridge_budgeted_obligations"}[]). For every $`s_2` with
+$`s_1 \sim s_2` and $`\mathit{Inv}_2\ s_2`,
 $$`\mathbb{E}[V_1(s_1')] \le \mathbb{E}[V_2(s_2')] \le V_2(s_2) + c,`
 with $`c = \varepsilon` for a send and $`c = 0` otherwise. The first inequality holds because,
 after the coupled step, the states are related again or the game of $`S_2` failed, and then
@@ -153,8 +145,8 @@ gives the step premise for $`V_1`.
 # Reachable runs
 
 The step theorems hold only on states that a run of the code reaches and on messages that the
-other party sent in that run. For example, at the epoch $`2^{64} - 1` the code refuses where
-`SPQR.Chunked` continues. So the transfer also carries an invariant on the game of the code.
+other party sent in that run. For example, at the epoch $`2^{64} - 1` the code can refuse a step
+that `SPQR.Chunked` takes. So the transfer also carries an invariant on the game of the code.
 
 :::defTitle "bridge_reach" "Reachable runs of the code"
 :::
@@ -219,23 +211,26 @@ theorem epoch_budget {sA sB : States} {mA mB : List Message} {n q : ℕ}
 ::::
 
 *Remark.* The code's `u64` epochs and the natural-number epochs of `SPQR.Chunked` differ only at
-$`2^{64} - 1`. By the theorem above, the step obligations are needed only below the budget
-$`2^{64} - 2` of sends, which $`q + 2 < 2^{64}` ensures.
+$`2^{64} - 1`. By the theorem above, the transfer needs the step obligations only while at most
+$`2^{64} - 2` sends happened, which $`q + 2 < 2^{64}` ensures.
 
 # The budgeted transfer
 
 :::defTitle "bridge_budgeted_obligations" "Budgeted transfer obligations"
 :::
 
-::::definition "bridge_budgeted_obligations" (parent := "bridge_transfer") (lean := "SpqrBridge.BudgetedTransferObligations") (uses := "bridge_transfer_obligations")
-`BudgetedTransferObligations S₁ S₂ Inv₂ Inv₁ RA RB RM Bud` is `TransferObligations` with two
-changes:
+::::definition "bridge_budgeted_obligations" (parent := "bridge_transfer") (lean := "SpqrBridge.BudgetedTransferObligations") (uses := "bridge_game_rel, bridge_step_rels")
+Let $`\mathit{Inv}_1` be an invariant on the game states of $`S_1`, and let $`\mathit{Bud}` be a
+budget of sends. `BudgetedTransferObligations S₁ S₂ Inv₂ Inv₁ RA RB RM Bud` holds if:
 
-* the initial game states of $`S_1` satisfy an invariant $`\mathit{Inv}_1`, and every query of
-  $`S_1` keeps it,
-* the send obligation is required only under $`\mathit{Inv}_1\ s_1` and
-  $`n_A + n_B < \mathit{Bud}`, and the receive obligation only under $`\mathit{Inv}_1\ s_1` and
-  $`n_A + n_B \le \mathit{Bud}`.
+* *init*: every initial game state of $`S_1` satisfies $`\mathit{Inv}_1`, and for every pair of
+  initial states in the support of $`S_1`, the support of $`S_2` has a related pair.
+* *pres*: every query of $`S_1` keeps $`\mathit{Inv}_1`.
+* *send*: on related game states $`s_1 \sim s_2` with the flag of $`s_1` true,
+  $`\mathit{Inv}_1\ s_1`, $`\mathit{Inv}_2\ s_2` and $`n_A + n_B < \mathit{Bud}`, a coupling of
+  the two sends satisfies `SendRel`.
+* *recv*: under the same premises with $`n_A + n_B \le \mathit{Bud}`, on recorded messages with
+  the same index and send epoch, related by $`R_M`, the receives satisfy `RecvRel`.
 
 :::leanPillCaption "the budgeted obligations"
 :::
@@ -277,7 +272,8 @@ structure BudgetedTransferObligations
 :::
 
 ::::theorem "bridge_budgeted_transfer" (parent := "bridge_transfer") (lean := "SpqrBridge.correctness_error_le_of_budgeted_transfer, SpqrBridge.correctness_error_le_of_budgeted_steps") (uses := "bridge_budgeted_obligations, bridge_transfer_potential, sm_potential_method")
-Assume that:
+Let $`S_1` and $`S_2` be SCKA schemes with the same key type, let $`\mathit{Inv}_1` be an
+invariant on the game states of $`S_1`, and let $`\mathit{Bud}` be a natural number. Assume that:
 
 * $`S_2` meets the premises of {bpref "sm_potential_method"}[] with invariant $`\mathit{Inv}_2`,
   potential $`V_2` and error $`\varepsilon`,
@@ -312,8 +308,8 @@ theorem correctness_error_le_of_budgeted_transfer
 
 :::proof "bridge_budgeted_transfer"
 The potential is $`V_1` of {bpref "bridge_transfer_potential"}[]. The remark after that
-definition gives its step premise. The invariant is indexed by the
-number $`k` of send queries left (`wp_simulateQ_run_le_budget`):
+definition gives its step premise. The proof indexes the invariant by
+the number $`k` of send queries left (`wp_simulateQ_run_le_budget`):
 $`\mathit{Inv}_1\ s \wedge n_A + n_B + k \le q`. A send raises $`n_A + n_B` by at most one and
 uses one unit of $`k`, and other queries keep $`n_A + n_B` (`nA_add_nB_le`). So a send sees
 $`n_A + n_B < q < \mathit{Bud}`, and every query sees $`n_A + n_B \le q`.
@@ -323,7 +319,8 @@ $`n_A + n_B < q < \mathit{Bud}`, and every query sees $`n_A + n_B \le q`.
 :::
 
 ::::theorem "bridge_code_obligations" (parent := "bridge_transfer") (lean := "SpqrBridge.codeBudgetedObligations") (uses := "bridge_budgeted_obligations, bridge_reach, bridge_epoch_bound, bridge_init_rel, bridge_send_chunked, bridge_receive_chunked, bridge_obligations_proof")
-`codeScheme sampleInitKey` meets `BudgetedTransferObligations` against `smScheme sampleInitKey`,
+Let `sampleInitKey` be a distribution on `InitKey`. Then `codeScheme sampleInitKey` meets
+`BudgetedTransferObligations` against `smScheme sampleInitKey`,
 with the invariant of `SPQR.correctness_error_le`, the code invariant `CodeGameInv`, the
 relations `RA`, `RA` and `RM`, and the budget $`2^{64} - 2`.
 ::::

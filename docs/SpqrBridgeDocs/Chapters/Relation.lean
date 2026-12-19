@@ -27,8 +27,10 @@ set_option pp.rawOnError true
 tag := "relation"
 %%%
 
-This chapter defines the relations `RA` and `RM`, and proves that the code and `SPQR.Chunked`
-agree step by step.
+This chapter defines the relations `RA` and `RM`. Assume `BridgeObligations`, a reachable state
+and an epoch below $`2^{64} - 1`. Then the chapter couples each send of the code with a send of
+`SPQR.Chunked`, and proves that the code accepts every message of the run that `SPQR.Chunked`
+accepts.
 
 ::: bridgeRelationsFigure
 :::
@@ -39,22 +41,24 @@ The relation between the code and `SPQR.Chunked`, and the step theorems.
 
 # The parameters of the code
 
-The parameter record of `SPQR.Chunked` is built from the primitives of the code, so that both
-machines compute with the same functions.
+SpqrBridge builds the parameter record of `SPQR.Chunked` from the primitives of the code, so
+that both machines compute with the same functions.
 
 :::defTitle "bridge_code_params" "The secure-messaging parameters of the code"
 :::
 
-::::definition "bridge_code_params" (parent := "bridge_relation") (lean := "SpqrBridge.codePrims, SpqrBridge.keyGenOf, SpqrBridge.encaps1Of, SpqrBridge.codeKem, SpqrBridge.codeParams, SpqrBridge.codeAuth, SpqrBridge.smScheme") (uses := "bridge_decoder_def")
-`codePrims` is a record of primitives that agrees with the extracted code. `codeKem` is the
-incremental KEM of the code's ML-KEM-768 models: key generation reads 64 bytes (`keyGenOf`), the
-first encapsulation stage reads 32 bytes (`encaps1Of`), and the rest is deterministic.
+::::definition "bridge_code_params" (parent := "bridge_relation") (lean := "SpqrBridge.codePrims, SpqrBridge.keyGenOf, SpqrBridge.encaps1Of, SpqrBridge.codeDet, SpqrBridge.codeKem, SpqrBridge.codeParams, SpqrBridge.codeAuth, SpqrBridge.smScheme") (uses := "bridge_decoder_def")
+`codePrims` is a record of primitives that agrees with the extracted code. `codeDet` is the
+incremental KEM of the code's ML-KEM-768 models, with explicit coins: key generation reads 64
+bytes (`keyGenOf`), the first encapsulation stage reads 32 bytes (`encaps1Of`), and the rest is
+deterministic. `codeKem` is the KEM of `codeDet`, which samples the coins.
 
 `codeParams` is the parameter record with fixed-length byte lists for keys, secrets and MACs,
 the KEM `codeKem`, and the code's polynomial erasure code and decoder for the four streams, with
 $`K = 3, 36, 30, 5` chunks. `codeAuth` is the authenticator of `BraidModel`, and
 `smScheme sampleInitKey` is `SPQR.scheme codeParams codeAuth sampleInitKey`. So a send of
-`SPQR.Chunked` samples 64 or 32 bytes, as the code does.
+`SPQR.Chunked` samples 64 bytes in `keysUnsampled`, 32 bytes in `headerReceived` and no bytes in
+the other states, as the code does.
 
 :::leanPillCaption "the KEM of the code"
 :::
@@ -144,23 +148,6 @@ decoder that decodes holds $`K` points with distinct $`x` in each slot, which fi
 by Lagrange interpolation. So the decoded value is $`p`. `StreamDecoder.Sound.of_inv` concludes.
 :::
 
-:::defTitle "bridge_next_chunk_wrap" "The encoder counter wraps"
-:::
-
-::::theorem "bridge_next_chunk_wrap" (parent := "bridge_relation") (lean := "SpqrBridge.next_chunk_wrap") (uses := "bridge_decoder_def")
-Let $`K \in \{3, 5, 30, 36\}`. Let the code encoder `enc` hold the chunks of the payload $`p`,
-with stored counter $`n \bmod 2^{32}`. Then `next_chunk enc` succeeds, it emits the chunk that
-`ecp K cd` assigns to $`p` at index $`n`, the encoder still holds $`p`, and its counter is
-$`(n + 1) \bmod 2^{32}`.
-::::
-
-:::proof "bridge_next_chunk_wrap"
-`next_chunk` emits the chunk of index $`\mathit{idx} \bmod 2^{16}` and stores
-$`(\mathit{idx} + 1) \bmod 2^{32}` (`next_chunk_inv_wrap`). `ecp` uses the same index modulo
-$`2^{16}`, so the code's `u32` counter and the natural-number counter of `SPQR.Chunked` emit the
-same chunks. No bound on the counter is needed.
-:::
-
 # The relations
 
 :::defTitle "bridge_chunked_rel" "Relation `ChunkedRel`"
@@ -173,8 +160,8 @@ same chunks. No bound on the counter is needed.
 * $`\sigma` and `st` are the same of the eleven states, with equal epochs and authenticators,
 * each byte field of $`\sigma` is the byte list of the typed value in `st`,
 * the decoders are equal and well formed (`DecWF K`: $`16K` points needed, sorted slots),
-* each encoder of $`\sigma` holds the payload of the encoder of `st`, with the counter modulo
-  $`2^{32}` (`EncRel`).
+* the encoder of `st` uses the erasure code of `codeParams`, and each encoder of $`\sigma` holds
+  the payload of the encoder of `st`, with the counter modulo $`2^{32}` (`EncRel`).
 
 :::leanPillCaption "the relation"
 :::
@@ -245,7 +232,7 @@ that a run of the code reaches ({bpref "bridge_reach"}[]).
 :::
 
 ::::theorem "bridge_init_rel" (parent := "bridge_relation") (lean := "SpqrBridge.ra_initA, SpqrBridge.ra_initB") (uses := "bridge_ra, bridge_code_scheme, bridge_refinement_theorems")
-For every `k : InitKey`, `RA (initAState k) (SPQR.Chunked.initA codeParams codeAuth k)` and
+Let `k : InitKey`. Then `RA (initAState k) (SPQR.Chunked.initA codeParams codeAuth k)` and
 `RA (initBState k) (SPQR.Chunked.initB codeParams codeAuth k)`.
 
 :::leanPillCaption "the initial states"
@@ -265,9 +252,9 @@ theorem ra_initB (k : InitKey) :
 :::defTitle "bridge_send_chunked" "The sends are coupled"
 :::
 
-::::theorem "bridge_send_chunked" (parent := "bridge_relation") (lean := "SpqrBridge.send_chunked") (uses := "bridge_ra, bridge_rm, bridge_uniform_send, bridge_code_params, bridge_obligations, bridge_send_total, bridge_send_refines_bytes, bridge_next_chunk_wrap, bridge_reach")
-Assume `BridgeObligations`. Let `ReachParty s n`, let the epoch of `s` plus one be less than
-$`2^{64}`, and let `RA s st`. Then
+::::theorem "bridge_send_chunked" (parent := "bridge_relation") (lean := "SpqrBridge.send_chunked, SpqrBridge.next_chunk_wrap") (uses := "bridge_ra, bridge_rm, bridge_uniform_send, bridge_code_params, bridge_obligations, bridge_send_total, bridge_send_refines_bytes, bridge_reach")
+Let `ReachParty s n` and `RA s st`. Assume that `BridgeObligations` holds and that the epoch of
+`s` plus one is less than $`2^{64}`. Then
 $$`\mathsf{RelTriple}\ (\mathsf{codeSendA}\ s)\ (\mathsf{smScheme.sendA}\ \mathit{st})\ (\mathsf{SendRel}\ RA\ RM).`
 That is, both sends refuse, or both succeed with the same key and epoch, related messages and
 related next states.
@@ -290,15 +277,18 @@ Let $`\sigma` be the `BraidModel` state between `s` and `st`. All three read `se
 * If `sendLen s` is 64 or 32, couple the two samples as the same bytes $`t`. On $`t`, the code
   succeeds (`send_total`) with the `BraidModel` step (`send_refines_bytes`), which agrees with the
   `SPQR.Chunked` step (`keysUnsampled_agree`, `headerReceived_agree`).
-* If it is 0, both results are fixed, and `next_chunk_wrap` relates the emitted chunks.
+* If it is 0, both results are fixed. Where the state sends a chunk, the encoder counter of the
+  code is a `u32`, and that of `SPQR.Chunked` is a natural number. Both machines emit the chunk
+  whose index is the counter modulo $`2^{16}`, so they emit the same chunk (`next_chunk_wrap`).
+  The proof needs no bound on the counter.
 :::
 
 :::defTitle "bridge_receive_chunked" "The receives agree"
 :::
 
 ::::theorem "bridge_receive_chunked" (parent := "bridge_relation") (lean := "SpqrBridge.receive_chunked") (uses := "bridge_ra, bridge_rm, bridge_obligations, bridge_recv_complete, bridge_decoder_sound, bridge_reach")
-Assume `BridgeObligations`. Let `ReachRecv s msg n`, let the epoch of `msg` plus one be less than
-$`2^{64}`, and let `RA s st` and `RM msg msg'`. Then
+Let `ReachRecv s msg n`, `RA s st` and `RM msg msg'`. Assume that `BridgeObligations` holds and
+that the epoch of `msg` plus one is less than $`2^{64}`. Then
 `RecvRel RA (recvStep s msg) (SPQR.recvSCKA codeParams codeAuth st msg')`. That is, if
 `SPQR.Chunked` accepts `msg'`, then the code accepts `msg` with the same key and epoch and a
 related next state.

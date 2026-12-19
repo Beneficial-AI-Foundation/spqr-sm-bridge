@@ -23,14 +23,15 @@ This appendix records two design choices and their alternatives.
 
 # Why `BraidModel` is in the middle
 
-Any proof must relate code states to secure-messaging states by one relation `RA`, carried along
-a run, because `send` maps a state to a state and the two state types differ. The step facts also
-need a reachability invariant (`CodeReach`), because they fail or are not claimed on other
-states:
+Any proof must relate code states to secure-messaging states by a relation carried along a run,
+because `send` maps a state to a state and the two state types differ. SpqrBridge uses one
+relation `RA` for both parties. The step facts also
+need a reachability invariant (`CodeReach`), because on other states they fail or no
+theorem states them:
 
-* at the epoch $`2^{64} - 1`, the code refuses and secure-messaging continues,
-* for a state that no run produces, or a message that the other party never sent, the theorems of
-  SparsePostQuantumRatchet-verify make no claim,
+* at the epoch $`2^{64} - 1`, the code can refuse a step that secure-messaging takes,
+* the facts that a step of the code succeeds assume a state of a run (`send_total`), and also a
+  message that the other party sent in it (`recv_complete`),
 * if secure-messaging refuses a message, the code can do anything, because the game of
   secure-messaging has already failed.
 
@@ -54,7 +55,7 @@ A step of route A mixes two kinds of facts:
   * Epochs: `u64` against natural numbers
 *
   * Bytes, slices, serialization
-  * Streaming decoder against set decoder
+  * Soundness of the Rust stream decoder
 *
   * Calls to ML-KEM, HKDF, HMAC
   * Encoder counter modulo $`2^{32}`
@@ -64,15 +65,16 @@ A step of route A mixes two kinds of facts:
 :::
 
 Route B proves the left column once, against `BraidModel`, in SparsePostQuantumRatchet-verify,
-and the right column in this repository. So each repository proves facts about what it owns, a
-new version of the code redoes only `Refines`, and `BraidModel` reads like the specification with
-each deviation named. The cost is one more model to maintain.
+and the right column in this repository. So each repository proves facts about what it owns, and `BraidModel` reads like the
+specification with each deviation named. A new version of the code redoes `Refines` and its
+theorems, and the proofs of this repository that unfold extracted functions, for example
+`send_eq_prog`, `next_chunk_wrap` and the soundness of the decoder. The cost is one more model to maintain.
 
 # How to model the RNG
 
 The extracted code is deterministic, and VCVio proofs need a distribution. `OsRng` holds no state:
-each call of `fill_bytes` is a system call. Every approach below trusts that the kernel bytes are
-uniform. They differ in how they state the hypothesis.
+each call of `fill_bytes` asks the generator of the operating system for new bytes. Every
+approach below trusts that these bytes are uniform. They differ in how they state the hypothesis.
 
 :::table +header (align := left)
 *

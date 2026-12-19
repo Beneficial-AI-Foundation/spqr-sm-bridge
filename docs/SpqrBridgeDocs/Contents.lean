@@ -71,7 +71,7 @@ error $`\varepsilon` has no numerical bound yet ({ref "open-work"}[Open work]).
 tag := "names"
 %%%
 
-The proof uses three state machines and two SCKA schemes. An *SCKA scheme* is the interface of
+The proof uses three state machines and three SCKA schemes. An *SCKA scheme* is the interface of
 secure-messaging for a continuous key agreement: an initial state for each party, a probabilistic
 `send` and a `recv`.
 
@@ -110,8 +110,8 @@ secure-messaging for a continuous key agreement: an initial state for each party
   * SpqrBridge
 :::
 
-In the later chapters, *the code* means the extracted code. The step from the Rust code to the
-extracted code is trusted.
+In the later chapters, *the code* means the extracted code. The proof trusts the step from the
+Rust code to the extracted code.
 
 # Proof outline
 
@@ -119,21 +119,21 @@ The proof relates the code to `SPQR.Chunked` in two steps, and then transfers th
 composed relation.
 
 1. *The code and `BraidModel`.* SparsePostQuantumRatchet-verify proves that the code refines
-   `BraidModel`. The transfer needs three more facts, `BridgeObligations`: a reachable send
-   succeeds, it uses the bytes of the RNG, and the code accepts every message of its run that
-   `BraidModel` accepts. Theorems of SparsePostQuantumRatchet-verify prove them.
+   `BraidModel`. The transfer needs three more facts, `BridgeObligations`: below the epoch
+   $`2^{64} - 1`, a reachable send succeeds, it uses the bytes of the RNG, and the code accepts
+   every message of its run that `BraidModel` accepts. Theorems of SparsePostQuantumRatchet-verify prove them.
 2. *`BraidModel` and `SPQR.Chunked`.* SpqrBridge relates `BraidModel` to `SPQR.Chunked` for every
    transition. The composition is a relation `RA` between code states and secure-messaging states.
 3. *The bound.* secure-messaging proves its bound with an invariant and a potential. SpqrBridge
    builds a potential for the game of the code from that potential, and shows that it meets the
-   same premises.
+   same premises while the run stays within a budget of sends.
 
-The chapters {ref "result"}[The result] and {ref "assumptions"}[Assumptions and limits] state what
-is proved and on what it rests. They are enough for a first reading. The next six chapters give the
+The chapters {ref "result"}[The result] and {ref "assumptions"}[Assumptions and limits] state the
+theorems and their assumptions. They are enough for a first reading. The next six chapters give the
 proof in the order of the outline. The appendices discuss the design and the open work.
 
-Each definition and theorem is a blueprint node. A node links to its Lean declarations and quotes
-their statements from the source. Every node of the proof has a Lean proof.
+Each definition and theorem is a blueprint node. A node links to its Lean declarations. Most
+nodes also quote the Lean statements, and the build fails if a quote differs from the source. Every node of the proof has a Lean proof.
 
 {blueprint_graph}
 

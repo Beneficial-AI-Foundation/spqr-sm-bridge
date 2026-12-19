@@ -44,7 +44,7 @@ The definitions and theorems of secure-messaging that the bridge uses.
 
 The correctness game `SCKAScheme.correctnessExp` is the node
 [`scka_correctness`](https://beneficial-ai-foundation.github.io/secure-messaging/Sparse-Continuous-Key-Agreement/SCKA-Definitions/#--informal-preview-scka_correctness--statement)
-of secure-messaging, Def. 3.1 of {Informal.citet SCKA25}[]. `SendQueryBound adv q` holds if the
+of secure-messaging, §3.1 of {Informal.citet SCKA25}[]. `SendQueryBound adv q` holds if the
 adversary makes at most $`q` send queries, counted over both parties. The *correctness error* of a
 scheme $`S` against $`\adv` is $`1 - \Pr\bigl[\Exp{\textsf{cor}}{S}(\adv) = 1\bigr]`.
 
@@ -84,20 +84,28 @@ first stage of the encapsulation that the run sampled.
 
 * Both party states agree with $`T`: each holds the parts of the key pair and of the
   ciphertext that its state names.
-* The recorded messages carry chunks of the payloads that $`T` defines.
-* Both key tables are read from $`T`, so the keys of a completed epoch are equal.
+* Every chunk in a recorded message belongs to a payload that $`T` defines.
+* Both key tables agree with $`T`, so the keys of a completed epoch are equal.
 
-$`T` exists only in the proof. Through $`T`, the invariant says that a ciphertext was made for
-the key pair in the other party's state.
+$`T` exists only in the proof. Through $`T`, the invariant says that each party encapsulates to
+the key pair in the state of the other party.
 ::::
 
 :::defTitle "sm_failure_potential" "The failure potential of ML-KEM Braid"
 :::
 
 ::::definition "sm_failure_potential" (parent := "sm_results") (lean := "Braid.failurePotential") (uses := "sm_braid_invariant")
-`failurePotential s` is 1 if the flag of $`s` is `false`. Otherwise it is the probability that
-the epochs that the two party states carry fail to decapsulate. A send raises the expected
-potential by at most $`\varepsilon`, the correctness error of the KEM.
+`failurePotential s` is 1 if the flag of $`s` is `false`. Otherwise it is 0 if the two parties
+are in different epochs. In the same epoch, it depends on the states of the two parties:
+
+* in some states after key generation and before the encapsulation, it is the probability that
+  the key pair of the generator fails to decapsulate,
+* in some states after the encapsulation, if the encapsulator recorded an epoch key, it is 0 if
+  decapsulation and key derivation give that key, and 1 otherwise,
+* in all other cases, for example before key generation, it is 0.
+
+On a state that satisfies `CorrectnessInv`, a send raises the expected potential by at most
+$`\varepsilon`, the correctness error of the KEM.
 ::::
 
 A stream decoder is *sound*
@@ -114,7 +122,8 @@ stream decoders, by {bpref "sm_potential_method"}[] with `CorrectnessInv` and `f
 [`spqr_protocol_correctness`](https://beneficial-ai-foundation.github.io/secure-messaging/Sparse-Continuous-Key-Agreement/SPQR/#--informal-preview-spqr_protocol_correctness--statement)
 (`SPQR.correctness_error_le`) proves the same bound for `SPQR.scheme P auth sampleInitKey`. It
 translates each game state to an ML-KEM Braid game state and reuses the invariant and the
-potential. For the deviation `lateEkChunk`, it adds the invariant `Ct1AckInv`.
+potential. For the deviation `ct1AckAccepted`, it adds the invariant `Ct1AckInv`. For
+`lateEkChunk`, it treats a late `Ek` chunk as an acknowledging chunk.
 
 SpqrBridge uses the parts of this proof, not the theorem: the invariant `CorrectnessInv` with
 `Ct1AckInv`, the potential `failurePotential`, and the one-step facts. The chapter
