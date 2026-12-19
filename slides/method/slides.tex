@@ -27,7 +27,7 @@
   \begin{tikzpicture}[scale=0.85, transform shape, every node/.append style={font=\scriptsize}]
     \node[impl, text width=5.4cm] (rust) at (0, 2) {Rust code (SparsePostQuantumRatchet)};
     \node[impl, text width=5.4cm] (lean) at (0, 0.6) {Lean code (Aeneas extraction)};
-    \node[spec, text width=5.4cm] (braid) at (0, -1.0) {\code{Braid}: ML-KEM Braid,\\with the code's deviations};
+    \node[spec, text width=5.4cm] (braid) at (0, -1.0) {\code{Braid} (\code{BraidModel}): ML-KEM Braid,\\with the code's deviations};
     \draw[flow] (rust) -- node[right, label] {Aeneas} (lean);
     \draw[rel] (lean) -- node[right, label, text=proofc, align=left] {successful step $\Rightarrow$ \code{Braid} step\\for \emph{some} randomness} (braid);
 
@@ -50,12 +50,12 @@
   \begin{tikzpicture}[scale=0.8, transform shape, every node/.append style={font=\scriptsize}]
     \node[impl, text width=5.4cm] (rust) at (0, 2.3) {Rust code (SparsePostQuantumRatchet)};
     \node[impl, text width=5.4cm] (lean) at (0, 1.1) {Lean code (Aeneas extraction)};
-    \node[spec, text width=5.4cm] (braid) at (0, -1.4) {\code{Braid}: ML-KEM Braid,\\with the code's deviations};
+    \node[spec, text width=5.4cm] (braid) at (0, -1.4) {\code{Braid} (\code{BraidModel}): ML-KEM Braid,\\with the code's deviations};
     \draw[flow] (rust) -- node[right, label] {Aeneas} (lean);
     \draw[rel] ([xshift=-1.2cm]lean.south) -- node[left, label, text=proofc, align=right]
       {proved: a successful step\\is a \code{Braid} step\\for \emph{some} randomness} ([xshift=-1.2cm]braid.north);
     \draw[proofc, very thick] ([xshift=1.2cm]lean.south) -- node[right, label, text=proofc, align=left]
-      {proved (\code{bridgeObligations}), on reachable runs:\\send succeeds, its randomness\\is the RNG's answer, recv is complete} ([xshift=1.2cm]braid.north);
+      {proved (\code{bridgeObligations}), on reachable states\\below the epoch limit: send with a buffer\\of the right length succeeds and uses it,\\recv accepts what \code{Braid} accepts} ([xshift=1.2cm]braid.north);
 
     \node[spec, text width=4.4cm] (chunked) at (10.5, -1.4) {\code{SPQR.Chunked}: SM model\\of the code};
     \node[proof, text width=3.6cm, font=\scriptsize] (bound) at (10.5, -3.1) {SM bound $1 - \Pr[\text{ok}] \le q\varepsilon$};
@@ -104,7 +104,7 @@ theorem code_correctness_error_le (sampleInitKey : ProbComp InitKey)
     \item \code{codeScheme}: the extracted \code{States} machine as an SCKA scheme, with uniform
       bytes for each send. Not covered: serialization, the public API.
       \code{real\_correctness\_error\_le} gives the same bound for a real generator that meets
-      \code{IdealRng}.
+      \code{IdealRng}, with a new generator state for each send.
     \item $\varepsilon$: the correctness error of \code{codeKem}, the KEM of the code's ML-KEM
       models. It has no numerical bound yet.
     \item The adversary delivers unmodified recorded messages, in any order and with replay. No
@@ -327,8 +327,8 @@ theorem code_correctness_error_le (sampleInitKey : ProbComp InitKey)
       {\textbf{Next}
        \begin{itemize}
          \item Bound $\varepsilon$ by SM's bound $2^{-164.8}$ for its ML-KEM-768, which assumes
-           \code{CoefficientFailureBound}, plus $\delta$, the probability that a \code{SampleNTT}
-           run needs more than 280 byte triples (\#799).
+           \code{CoefficientFailureBound}, plus $\delta$, the probability that one of the nine
+           \code{SampleNTT} runs needs more than 280 byte triples (\#799).
          \item This needs equal opaque hash functions on both sides, a proof that the two
            FIPS 203 models agree, and a hypothesis on SHAKE128 to bound $\delta$.
        \end{itemize}};
