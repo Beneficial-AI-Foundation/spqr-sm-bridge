@@ -27,10 +27,7 @@ set_option pp.rawOnError true
 tag := "randomness"
 %%%
 
-The extracted `send` is deterministic in its RNG state, but the bound of secure-messaging is about
-a probabilistic `send`. SpqrBridge treats `fill_bytes` as an *oracle*: the game answers each call
-with uniform bytes. This chapter builds the probabilistic send of the code in layers, and states
-the assumption `IdealRng` that connects the oracle to a real generator.
+SpqrBridge treats `fill_bytes` as an *oracle*: the game answers each call with uniform bytes.
 
 ::: bridgeSendLayersFigure
 :::
@@ -100,12 +97,6 @@ theorem send_eq_prog {R : Type} (i₁ : rand_1.rng.Rng R) (i₂ : rand_core_1.Cr
     States.send i₁ i₂ s rng = runProg i₁ (sendResult s) rng
 ```
 ::::
-
-:::proof "bridge_send_eq_prog"
-By cases on the state. In `KeysUnsampled` and `HeaderReceived`, the extracted `send` calls
-`fill_bytes` once, with 64 or 32 bytes, and then runs a function of the answer. In the other
-states it does not call `fill_bytes`.
-:::
 
 # Layer 3: uniform answers
 
@@ -221,13 +212,6 @@ def IdealRng {R : Type} (i : rand_1.rng.Rng R) (seed : ProbComp R) (n : ℕ) : P
 For every $`n`, `IdealRng tapeRng (tapeSeed n) n`, where `tapeSeed n` samples $`n` uniform bytes
 and `tapeRng` answers each call of `fill_bytes` with the next bytes. So `IdealRng` is
 satisfiable.
-
-:::leanPillCaption "uniform tape"
-:::
-
-```anchor idealRng_tape (project := ".") (module := SpqrBridge.IdealRng)
-theorem idealRng_tape (n : ℕ) : IdealRng tapeRng (tapeSeed n) n
-```
 ::::
 
 :::proof "bridge_ideal_rng_tape"
@@ -258,11 +242,6 @@ theorem send_bridge {R : Type} (i₁ : rand_1.rng.Rng R) (i₂ : rand_core_1.Cry
     realSendA i₁ i₂ seed s =ᵈ codeSendA s
 ```
 ::::
-
-:::proof "bridge_send_bridge"
-By {uses "bridge_send_eq_prog"}[], `States.send` is `runProg` of `sendResult s`, which asks for
-at most 64 bytes (`sendResult_byteBound`). Apply `IdealRng i₁ seed 64`.
-:::
 
 :::defTitle "bridge_real_scheme" "The scheme with a real generator"
 :::
@@ -304,11 +283,6 @@ theorem realScheme_correctnessExp (sampleInitKey : ProbComp InitKey) {R : Type}
       correctnessExp (codeScheme sampleInitKey) adv
 ```
 ::::
-
-:::proof "bridge_real_scheme_exp"
-The schemes differ only in their sends, which have the same distribution by
-{uses "bridge_send_bridge"}[]. `correctnessExp_evalDistEq` lifts this to the experiment.
-:::
 
 # What stays outside Lean
 

@@ -27,9 +27,8 @@ set_option pp.rawOnError true
 tag := "relation"
 %%%
 
-This chapter relates `BraidModel` to `SPQR.Chunked` and composes the relation with `Refines`. The
-result is a relation `RA` of party states and a relation `RM` of messages. The step theorems
-prove that the sends and the receives of the code and of `SPQR.Chunked` agree on related inputs.
+This chapter defines the relations `RA` and `RM`, and proves that the code and `SPQR.Chunked`
+agree step by step.
 
 ::: bridgeRelationsFigure
 :::
@@ -153,19 +152,6 @@ Let $`K \in \{3, 5, 30, 36\}`. Let the code encoder `enc` hold the chunks of the
 with stored counter $`n \bmod 2^{32}`. Then `next_chunk enc` succeeds, it emits the chunk that
 `ecp K cd` assigns to $`p` at index $`n`, the encoder still holds $`p`, and its counter is
 $`(n + 1) \bmod 2^{32}`.
-
-:::leanPillCaption "encoder step"
-:::
-
-```anchor next_chunk_wrap (project := ".") (module := SpqrBridge.NextChunkWrap)
-theorem next_chunk_wrap : ∀ {M : Type} (K : ℕ) (hK : 0 < K) (hKN : K ≤ 2 ^ 16)
-    (cd : L2.Codec M K) (p : M) (n : ℕ) (enc : encoding.polynomial.PolyEncoder),
-    (K = 3 ∨ K = 5 ∨ K = 30 ∨ K = 36) → L2.EncInv (cd.ser p) enc → enc.idx.val = n % 2 ^ 32 →
-      ∃ c enc', encoding.polynomial.PolyEncoder.Insts.SpqrEncodingEncoder.next_chunk enc =
-          ok (c, enc') ∧
-        (c.index.val, c.data) = (L2.ecp K hK hKN cd).encode p n ∧
-        L2.EncInv (cd.ser p) enc' ∧ enc'.idx.val = (n + 1) % 2 ^ 32
-```
 ::::
 
 :::proof "bridge_next_chunk_wrap"
@@ -196,38 +182,6 @@ same chunks. No bound on the counter is needed.
 ```anchor ChunkedRel (project := ".") (module := SpqrBridge.ChunkedRel)
 def ChunkedRel (σ : BState) (st : SMState) : Prop :=
   (authOf σ).macKey.length = 32 ∧ SameState σ st
-```
-
-```anchor SameState (project := ".") (module := SpqrBridge.ChunkedRel)
-def SameState : BState → SMState → Prop
-  | .keysUnsampled e a, .keysUnsampled core => e = core.ep ∧ a = core.authSt
-  | .keysSampled e a dk hdr ek enc, .keysSampled core es =>
-    e = core.ep ∧ a = core.authSt ∧ dk = core.sk.1 ∧ hdr = core.pk.1.1.1 ∧
-      ek = core.pk.1.2.1 ∧ EncRel 3 (by decide) (by decide) hdrCodec enc es
-  | .headerSent e a dk d enc, .headerSent core es dec =>
-    e = core.ep ∧ a = core.authSt ∧ dk = core.sk.1 ∧ d = dec ∧ DecWF 30 d ∧
-      EncRel 36 (by decide) (by decide) ekCodec enc es
-  | .ct1Received e a dk ct1 enc, .ct1Received core es =>
-    e = core.ep ∧ a = core.authSt ∧ dk = core.sk.1 ∧ ct1 = core.c1.1 ∧
-      EncRel 36 (by decide) (by decide) ekCodec enc es
-  | .ekSentCt1Received e a dk ct1 d, .ekSentCt1Received core dec =>
-    e = core.ep ∧ a = core.authSt ∧ dk = core.sk.1 ∧ ct1 = core.c1.1 ∧ d = dec ∧ DecWF 5 d
-  | .noHeaderReceived e a d, .noHeaderReceived core dec =>
-    e = core.ep ∧ a = core.authSt ∧ d = dec ∧ DecWF 3 d
-  | .headerReceived e a hdr d, .headerReceived core dec =>
-    e = core.ep ∧ a = core.authSt ∧ hdr = core.hdr.1 ∧ d = dec ∧ DecWF 36 d
-  | .ct1Sampled e a hdr es ct1 enc d, .ct1Sampled core ecs dec =>
-    e = core.ep ∧ a = core.authSt ∧ hdr = core.hdr.1 ∧ es = core.encapsSt.1 ∧
-      ct1 = core.c1.1 ∧ EncRel 30 (by decide) (by decide) ct1Codec enc ecs ∧ d = dec ∧ DecWF 36 d
-  | .ekReceivedCt1Sampled e a es ct1 hdr ek enc, .ekReceivedCt1Sampled core ecs =>
-    e = core.ep ∧ a = core.authSt ∧ es = core.encapsSt.1 ∧ ct1 = core.c1.1 ∧
-      hdr = core.hdr.1 ∧ ek = core.ek.1 ∧ EncRel 30 (by decide) (by decide) ct1Codec enc ecs
-  | .ct1Acknowledged e a hdr es ct1 d, .ct1Acknowledged core dec =>
-    e = core.ep ∧ a = core.authSt ∧ hdr = core.hdr.1 ∧ es = core.encapsSt.1 ∧
-      ct1 = core.c1.1 ∧ d = dec ∧ DecWF 36 d
-  | .ct2Sampled e a enc, .ct2Sampled core es =>
-    e = core.ep ∧ a = core.authSt ∧ EncRel 5 (by decide) (by decide) ct2Codec enc es
-  | _, _ => False
 ```
 ::::
 
@@ -307,11 +261,6 @@ theorem ra_initB (k : InitKey) :
     RA (initBState k) (SPQR.Chunked.initB codeParams codeAuth k)
 ```
 ::::
-
-:::proof "bridge_init_rel"
-`init_refines` gives the `BraidModel` states, whose fields are those of the `SPQR.Chunked`
-initial states.
-:::
 
 :::defTitle "bridge_send_chunked" "The sends are coupled"
 :::
