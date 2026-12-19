@@ -20,9 +20,9 @@
     \node[impl, text width=5.6cm, align=left, font=\scriptsize] (l) at (0, 0) {%
       \textbf{spqr-verify: no probabilities}\\[3pt]
       \code{States.send i₁ i₂ s rng}\\
-      \code{\ \ = ok (.Ok out, rng')}\\[3pt]
+      \code{\ \ : Result (Result Send Error × R)}\\[3pt]
       The RNG is a value \code{rng} of any type \code{R}.\\
-      A theorem holds for every \code{rng}.};
+      A theorem quantifies over every \code{rng}.};
     \node[spec, text width=5.6cm, align=left, font=\scriptsize] (r) at (10.4, 0) {%
       \textbf{secure-messaging: \code{ProbComp}}\\[3pt]
       \code{sendA : St → ProbComp (Option …)}\\
@@ -54,7 +54,7 @@
       \textbf{Layer 1: \code{States.send}}\\
       \textcolor{realc}{spqr-verify, extracted}\\[3pt]
       \code{States.send i₁ i₂ s rng}\\
-      \code{\ \ = ok (.Ok out, rng')}\\[3pt]
+      \code{\ \ : Result (Result Send Error × R)}\\[3pt]
       The RNG is an argument \code{rng} of any type \code{R}, with its \code{fill\_bytes}.};
     \node[proof, layer] (b) at (5.6, 0) {%
       \textbf{Layer 2: \code{sendProg}}\\
@@ -228,7 +228,7 @@
         align=left, font=\scriptsize}]
     \node[impl, key] (f) at (0, 0) {\textbf{failure}\\in Lean};
     \node[what, right=0.2cm of f] {The adapter maps \code{Ok} to \code{some}, and an error, a panic
-      or divergence to \code{none}. \code{send\_total} (proved) rules out \code{none} on a
+      or divergence to \code{none}. \code{send\_total} and \code{codeSend\_key\_length} rule out \code{none} on a
       reachable send with epoch $+ 1 < 2^{64}$, for a buffer of length \code{sendLen s}. It does not say that
       \code{fill\_bytes} succeeds.};
     \node[trust, key] (r) at (0, -1.75) {\textbf{real RNG}\\assumed};
@@ -244,7 +244,7 @@
 
   \raggedright
   \begin{itemize}\footnotesize\setlength{\itemsep}{0.5em}
-    \item \code{send\_total} proves the first row. The second row is a hypothesis of
+    \item \code{send\_total} and \code{codeSend\_key\_length} prove the first row. The second row is a hypothesis of
       \code{real\_correctness\_error\_le}, and \code{OsRng} stays outside it.
     \item The third row is open work for the transfer of the security proof.
   \end{itemize}
