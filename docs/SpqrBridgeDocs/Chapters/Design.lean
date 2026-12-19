@@ -25,8 +25,8 @@ This appendix records two design choices and their alternatives.
 
 Any proof must relate code states to secure-messaging states by one relation `RA`, carried along
 a run, because `send` maps a state to a state and the two state types differ. The step facts also
-need a reachability invariant (`CodeReach`), because they fail or are not claimed on other
-states:
+need a reachability invariant (`CodeReach`), because on other states they fail or no
+theorem states them:
 
 * at the epoch $`2^{64} - 1`, the code can refuse a step that secure-messaging takes,
 * the facts that a step of the code succeeds assume a state of a run (`send_total`), and also a
@@ -72,8 +72,8 @@ theorems, and the proofs of this repository that unfold extracted functions, for
 # How to model the RNG
 
 The extracted code is deterministic, and VCVio proofs need a distribution. `OsRng` holds no state:
-each call of `fill_bytes` is a system call. Every approach below trusts that the kernel bytes are
-uniform. They differ in how they state the hypothesis.
+each call of `fill_bytes` asks the generator of the operating system for new bytes. Every
+approach below trusts that these bytes are uniform. They differ in how they state the hypothesis.
 
 :::table +header (align := left)
 *

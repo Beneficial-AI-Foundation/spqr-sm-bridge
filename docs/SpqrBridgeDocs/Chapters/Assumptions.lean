@@ -65,8 +65,8 @@ the Rust code to that model.
   `sk`, `validate_pk_bytes`, `encapsulate1`, `encapsulate2`, `decapsulate_compressed_key` and
   the length constants. FIPS 203 does not standardize the
   incremental API. The model ties it to FIPS 203 through one law: the two stages together give
-  ML-KEM encapsulation. Unlike FIPS 203, the model stops `SampleNTT` after 1024 byte triples and
-  then uses the zero polynomial.
+  ML-KEM encapsulation. The model stops `SampleNTT` after 1024 byte triples and then uses the
+  zero polynomial, as FIPS 203, Appendix B, permits.
 * *Opaque functions.* `Fips203.stdPrimitives` (SHA3 and SHAKE), `crypto.HMAC_SHA256` and
   `libcrux_hmac.hmac` have no definition. The theorems hold for every function of their type that
   meets the axioms.
@@ -98,7 +98,7 @@ can be larger than $`\varepsilon`. The adequacy of the models is a separate clai
 * The model writes each coefficient of the 2080-byte encapsulation state in $`[0, q)`, but libcrux
   writes signed 16-bit values
   ([#800](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/issues/800)).
-  The model reads back what it writes, so the theorems are not affected. Statements about the bytes
+  The model reads back what it writes, so this difference does not affect the theorems. Statements about the bytes
   that libcrux writes do not follow.
 * The model cites libcrux-ml-kem 0.0.7 and libcrux-hmac 0.0.6, but `Cargo.lock` pins 0.0.10 and
   0.0.8. A reading of the source finds the same incremental API, state layout, sampling and

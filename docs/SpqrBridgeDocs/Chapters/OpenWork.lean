@@ -74,7 +74,7 @@ the two models:
    functions is necessary.
 3. *ML-KEM.* Prove that the two FIPS 203 models agree on key generation, encapsulation and
    decapsulation, given 1 and 2.
-4. *The workaround for #788.* On states that the model wrote, the Rust body returns `None`
+4. *The workaround for #788.* On states that the model wrote, the extracted function returns `None`
    (`potentially_fix_state_incorrectly_encoded_by_libcrux_issue_1275_stateOut`), so the
    effective state is the written state (`encaps2EffectiveState_stateOut`).
 

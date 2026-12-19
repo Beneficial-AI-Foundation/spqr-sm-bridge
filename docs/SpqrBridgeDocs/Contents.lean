@@ -110,8 +110,8 @@ secure-messaging for a continuous key agreement: an initial state for each party
   * SpqrBridge
 :::
 
-In the later chapters, *the code* means the extracted code. The step from the Rust code to the
-extracted code is trusted.
+In the later chapters, *the code* means the extracted code. The proof trusts the step from the
+Rust code to the extracted code.
 
 # Proof outline
 

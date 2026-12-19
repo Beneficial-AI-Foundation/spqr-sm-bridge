@@ -27,9 +27,10 @@ set_option pp.rawOnError true
 tag := "relation"
 %%%
 
-This chapter defines the relations `RA` and `RM`. On reachable states, it couples each send of
-the code with a send of `SPQR.Chunked`, and proves that the code accepts every message that
-`SPQR.Chunked` accepts.
+This chapter defines the relations `RA` and `RM`. Assume `BridgeObligations`, a reachable state
+and an epoch below $`2^{64} - 1`. Then the chapter couples each send of the code with a send of
+`SPQR.Chunked`, and proves that the code accepts every message of the run that `SPQR.Chunked`
+accepts.
 
 ::: bridgeRelationsFigure
 :::
