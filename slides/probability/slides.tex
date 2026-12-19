@@ -26,7 +26,7 @@
     \node[spec, text width=5.6cm, align=left, font=\scriptsize] (r) at (10.4, 0) {%
       \textbf{secure-messaging: \code{ProbComp}}\\[3pt]
       \code{sendA : St → ProbComp (Option …)}\\
-      \code{correctnessExp : ProbComp Bool}\\[3pt]
+      \code{correctnessExp scka adv : ProbComp Bool}\\[3pt]
       A send samples 64, 32 or 0 bytes.\\
       $1 - \Pr[\text{ok}] \le q\varepsilon$.};
     \node[gap, text width=2.6cm, font=\scriptsize] (g) at (5.2, 0) {How is \code{rng}\\distributed?};

@@ -230,8 +230,8 @@
     \node[proof, text width=7.2cm] (p) at (0, 0) {\code{maskProg v = b <- query ; maskRest v b}};
     \node[impl, text width=2.8cm] (l) at (-4.6, -1.2) {Rust \code{mask}};
     \node[spec, text width=2.8cm] (r) at (4.6, -1.2) {\code{Crypto.mask}};
-    \draw[proved] (p.west) -| (l.north);
-    \draw[proved] (p.east) -| (r.north);
+    \draw[proved] (p.west) -| node[pos=0.75, left, label, text=proofc] {run with\\the generator} (l.north);
+    \draw[proved] (p.east) -| node[pos=0.75, right, label, text=proofc] {uniform\\answers} (r.north);
     \draw[proved, line width=2pt] (l.south) -- ++(0,-0.45) -| (r.south);
     \node[label, text=proofc, above] at (0, -2.05) {\textbf{one theorem}};
     \node[trust, text width=11.5cm] (h) at (0, -2.85) {\code{IdealRng}: from a sampled state, every program within a byte budget gets jointly

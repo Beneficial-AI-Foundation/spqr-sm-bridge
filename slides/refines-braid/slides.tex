@@ -190,10 +190,10 @@
   \begin{tabular}{@{}>{\raggedright}p{2.9cm} >{\raggedright}p{4.9cm} >{\raggedright\arraybackslash}p{5.5cm}@{}}
     & \specside{\textbf{§2.5}} & \implside{\textbf{code, and \code{Braid}}} \\
     \hline
-    \code{futureEpochError} & A later-epoch message is ignored, except at transition 13. &
+    \code{futureEpochError} & A party ignores a later-epoch message, except at transition 13. &
       \code{recv} returns \code{Err(EpochOutOfRange)}, and the model returns \code{none}. \\
     \code{ct1AckAccepted} & \code{EkSentCt1Received} sends a message of type \code{None}.
-      \code{Ct1Ack} is not used. &
+      No transition uses \code{Ct1Ack}. &
       It sends \code{Ct1Ack(true)}, and \code{EkReceivedCt1Sampled} takes transition 12 on it. \\
     \code{lateEkChunk} & \code{Ct1Acknowledged} drops a plain \code{Ek} chunk. &
       The chunk goes to the \code{ek} decoder, and can complete transition 11. \\
@@ -203,7 +203,7 @@
   \begin{itemize}\footnotesize
     \item Each declaration that follows the code at a deviation carries
       \code{@[braid\_deviation …]}. The docstring of each constructor gives the effect in a normal
-      run. That reasoning is not proved.
+      run. The refinement theorems do not prove these effects.
     \item SM's \code{SPQR.Chunked} has the same deviations. \code{lateEkChunk} is the reason that
       \code{SPQR.correctness\_error\_le} relabels one delivery for SM's \code{Braid}.
   \end{itemize}
