@@ -55,7 +55,7 @@ local notation "p3" => Fips203.mlkem768
 theorem ofBytes_toBytes {k : ℕ} (f : Fin k → UInt8) : ofBytes (toBytes f) = f := by
   funext i; simp [ofBytes, toBytes]
 
-/-- Coefficient `i` of `toRq f` is `f i`. -/
+/-- Let `i < 256`. Then coefficient `i` of `toRq f` is `f i`. -/
 theorem toRq_getElem (f : P) (i : ℕ) (hi : i < ringDegree) :
     (toRq f : Vector Coeff ringDegree)[i] = zqEquiv (f (Fin.cast ringDegree_eq ⟨i, hi⟩)) := by
   unfold toRq; exact Vector.getElem_ofFn _
@@ -279,13 +279,15 @@ theorem vBitOf_eq (b : UInt8) (j : ℕ) (hj : j < 8) : vBitOf b j = (b.toNat >>>
   simp only [vBitOf, UInt8.toNat_and, UInt8.toNat_shiftRight, h]
   rfl
 
-/-- Bit `i` of a byte string is bit `i mod 8` of byte `⌊i / 8⌋`. -/
+/-- Let `b` be a byte string and `i < 8·|b|`. Then bit `i` of `b` is bit `i mod 8` of byte
+`⌊i / 8⌋`. -/
 theorem vBytesToBits_getD (b : ByteArray) (i : ℕ) (hi : i < b.size * 8) :
     (vBytesToBits b).getD i 0 =
       vBitOf (b[i / 8]'(Nat.div_lt_of_lt_mul (by omega))) (i % 8) := by
   simp [vBytesToBits, Array.getD_eq_getD_getElem?, hi]
 
-/-- Coefficient `i` of VCVio's `ByteDecode₁(m)` is spqr-verify's `msgBit m i`. -/
+/-- Let `i < 256`. Then coefficient `i` of VCVio's `ByteDecode₁(m)` is spqr-verify's
+`msgBit m i`. -/
 theorem byteDecode1Msg_getElem (msg : Message) (i : ℕ) (hi : i < ringDegree) :
     (byteDecode1Msg msg : Vector Coeff ringDegree)[i] =
       ((Fips203.msgBit (ofBytes msg) (Fin.cast ringDegree_eq ⟨i, hi⟩) : ℕ) : Coeff) := by
