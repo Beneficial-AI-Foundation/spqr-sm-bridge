@@ -31,12 +31,8 @@ tag := "code-facts"
 The facts about the extracted code that the transfer uses, and their proofs.
 :::
 
-`BridgeObligations` has three fields, each a statement about the code. They take the premises
-that the invariant `CodeGameInv` supplies: a reachable state, an epoch below $`2^{64} - 1`, a
-buffer of length `sendLen s`, and, for `recv`, a message that the other party sent in the same
-run. Theorems of SparsePostQuantumRatchet-verify prove them, with its shape invariant
-`ShapeInv`. Every state of a run satisfies `ShapeInv` (`codeReach_shapeInv`, from `init_a_ok`,
-`init_b_ok`, `shapeInv_send` and `shapeInv_recv`).
+`BridgeObligations` has three fields, each a statement about the code. Theorems of
+SparsePostQuantumRatchet-verify prove them, with its shape invariant `ShapeInv`.
 
 :::defTitle "bridge_send_total" "A reachable send succeeds"
 :::
@@ -58,11 +54,6 @@ theorem send_total (s : States) (n : ℕ) (buf : Slice Std.U8) (hreach : ReachPa
     ∃ out, codeSend s buf = some out
 ```
 ::::
-
-:::proof "bridge_send_total"
-`ReachParty s n` gives a `BraidModel` state that `s` refines (`reachParty_refines`) and
-`ShapeInv s`. Apply `send_ok` with `codePrims_seededAgrees`. The epoch bound is not used.
-:::
 
 :::defTitle "bridge_recv_complete" "A reachable receive is complete"
 :::
@@ -124,48 +115,12 @@ theorem send_refines_bytes (s : States) (n : ℕ)
 ```
 ::::
 
-:::proof "bridge_send_refines_bytes"
-`send_ok` gives `out'` with `codeSend s buf = some out'` and the three equations, and
-`out = out'`. The epoch bound is not used.
-:::
-
 :::defTitle "bridge_obligations" "The facts `BridgeObligations`"
 :::
 
 ::::definition "bridge_obligations" (parent := "bridge_code_facts") (lean := "SpqrBridge.BridgeObligations")
 `BridgeObligations` is the conjunction of `send_total`, `recv_complete` and
 `send_refines_bytes`. It is a premise of `send_chunked` and `receive_chunked`.
-
-:::leanPillCaption "the three facts"
-:::
-
-```anchor BridgeObligations (project := ".") (module := SpqrBridge.CodeBound)
-structure BridgeObligations : Prop where
-  /-- Let `ReachParty s n`, `s.epochOf.val + 1 < 2 ^ 64` and `buf.length = sendLen s`. Then
-  `codeSend s buf = some out` for some `out`. Issue #785, statement 1. -/
-  send_total : ∀ (s : States) (n : ℕ) (buf : Slice Std.U8), ReachParty s n →
-    s.epochOf.val + 1 < 2 ^ 64 → buf.length = sendLen s →
-      ∃ out, codeSend s buf = some out
-  /-- Let `ReachRecv s msg n`, `Refines s σ` and `msg.epoch.val + 1 < 2 ^ 64`. If
-  `BraidModel.receive codePrims σ (absMsg msg) = some (σ', k)`, then `codeRecv s msg = some out` for
-  some `out` with `Refines out.state σ'` and `out.key.map absKey = k`. Issue #785, statement 2. -/
-  recv_complete : ∀ (s : States) (n : ℕ) (σ σ' : BraidModel.State encoding.polynomial.PolyEncoder
-      encoding.polynomial.PolyDecoder) (msg : Message) (k : Option Key),
-    ReachRecv s msg n → Refines s σ → msg.epoch.val + 1 < 2 ^ 64 →
-      BraidModel.receive codePrims σ (absMsg msg) = some (σ', k) →
-        ∃ out, codeRecv s msg = some out ∧ Refines out.state σ' ∧ out.key.map absKey = k
-  /-- Let `ReachParty s n`, `s.epochOf.val + 1 < 2 ^ 64`, `buf.length = sendLen s`,
-  `Refines s σ` and `codeSend s buf = some out`. Let `(σ', m, k) = BraidModel.send codePrims σ buf.val`.
-  Then `Refines out.state σ'`, `absMsg out.msg = m` and `out.key.map absKey = k`. Issue #787,
-  statement 5. -/
-  send_refines_bytes : ∀ (s : States) (n : ℕ) (σ : BraidModel.State encoding.polynomial.PolyEncoder
-      encoding.polynomial.PolyDecoder) (buf : Slice Std.U8) (out : v1.chunked.states.Send),
-    ReachParty s n → s.epochOf.val + 1 < 2 ^ 64 → buf.length = sendLen s →
-      Refines s σ → codeSend s buf = some out →
-        Refines out.state (BraidModel.send codePrims σ buf.val).1 ∧
-          absMsg out.msg = (BraidModel.send codePrims σ buf.val).2.1 ∧
-          out.key.map absKey = (BraidModel.send codePrims σ buf.val).2.2
-```
 ::::
 
 :::defTitle "bridge_obligations_proof" "The facts hold"
@@ -181,11 +136,6 @@ structure BridgeObligations : Prop where
 theorem bridgeObligations : BridgeObligations
 ```
 ::::
-
-:::proof "bridge_obligations_proof"
-The fields are {uses "bridge_send_total"}[], {uses "bridge_recv_complete"}[] and
-{uses "bridge_send_refines_bytes"}[].
-:::
 
 *Remark.* A refused send leaves the game unchanged, so the bound alone does not exclude a code
 that refuses every send. `send_total` excludes it.

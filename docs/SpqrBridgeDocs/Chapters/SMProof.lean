@@ -72,12 +72,6 @@ Then every adversary with at most $`q` send queries has correctness error at mos
 $`q\varepsilon`.
 ::::
 
-:::proof "sm_potential_method"
-By induction on the run, the expected potential after the run is at most $`q\varepsilon`. A run
-that ends with the flag `false` has potential at least 1. So the probability of that event is
-at most the expected potential.
-:::
-
 # ML-KEM Braid
 
 :::defTitle "sm_braid_invariant" "The correctness invariant of ML-KEM Braid"

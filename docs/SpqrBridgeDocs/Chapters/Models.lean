@@ -33,10 +33,8 @@ tag := "models"
 - {Informal.citet MLKEM_Braid}[]
 - {Informal.citet SCKA25}[]
 
-SparsePostQuantumRatchet-verify relates the code to `BraidModel`, and secure-messaging proves a
-bound for `SPQR.Chunked`. This chapter states the three machines and the facts that SpqrBridge
-imports about them. The appendix {ref "design-notes"}[Design notes] explains why the proof goes
-through `BraidModel`.
+The appendix {ref "design-notes"}[Design notes] explains why the proof goes through
+`BraidModel`.
 
 ::: bridgeGapFigure
 :::

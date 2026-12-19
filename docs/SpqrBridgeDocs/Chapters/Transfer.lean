@@ -27,10 +27,8 @@ set_option pp.rawOnError true
 tag := "transfer"
 %%%
 
-secure-messaging proves its bound by {bpref "sm_potential_method"}[], with an invariant
-$`\mathit{Inv}_2` and a potential $`V_2` on the game states of `SPQR.Chunked`. This chapter
-builds a potential $`V_1` for the game of the code from $`V_2`, and proves that $`V_1` meets the
-premises of the same method.
+This chapter builds a potential $`V_1` for the game of the code from the potential $`V_2` of
+`SPQR.Chunked`, and proves that $`V_1` meets the premises of {bpref "sm_potential_method"}[].
 
 ::: bridgeTransferStepFigure
 :::
@@ -121,37 +119,6 @@ def RecvRel {St₁ St₂ : Type} (R : St₁ → St₂ → Prop) :
   $`\mathit{Inv}_2\ s_2`, the sends are coupled on `SendRel`.
 * *recv*: on related game states and related recorded messages, the receives satisfy
   `RecvRel`.
-
-:::leanPillCaption "the transfer obligations"
-:::
-
-```anchor TransferObligations (project := ".") (module := SpqrBridge.PotentialTransfer)
-structure TransferObligations [DecidableEq I]
-    (S₁ : SCKAScheme ProbComp IK₁ StA₁ StB₁ I Rho₁ Rand₁)
-    (S₂ : SCKAScheme ProbComp IK₂ StA₂ StB₂ I Rho₂ Rand₂)
-    (Inv₂ : IK₂ → GameState StA₂ StB₂ I Rho₂ → Prop)
-    (RA : StA₁ → StA₂ → Prop) (RB : StB₁ → StB₂ → Prop) (RM : Rho₁ → Rho₂ → Prop) : Prop where
-  init : ∀ ik₁ ∈ support S₁.initKeyGen, ∀ stA₁ ∈ support (S₁.initA ik₁),
-    ∀ stB₁ ∈ support (S₁.initB ik₁),
-      ∃ ik₂ ∈ support S₂.initKeyGen, ∃ stA₂ ∈ support (S₂.initA ik₂),
-        ∃ stB₂ ∈ support (S₂.initB ik₂), RA stA₁ stA₂ ∧ RB stB₁ stB₂
-  sendA : ∀ ik₂ (s₁ : GameState StA₁ StB₁ I Rho₁) (s₂ : GameState StA₂ StB₂ I Rho₂),
-    s₁.correct = true → GameRel RA RB RM s₁ s₂ → Inv₂ ik₂ s₂ →
-      RelTriple (S₁.sendA s₁.stA) (S₂.sendA s₂.stA) (SendRel RA RM)
-  sendB : ∀ ik₂ (s₁ : GameState StA₁ StB₁ I Rho₁) (s₂ : GameState StA₂ StB₂ I Rho₂),
-    s₁.correct = true → GameRel RA RB RM s₁ s₂ → Inv₂ ik₂ s₂ →
-      RelTriple (S₁.sendB s₁.stB) (S₂.sendB s₂.stB) (SendRel RB RM)
-  recvA : ∀ ik₂ (s₁ : GameState StA₁ StB₁ I Rho₁) (s₂ : GameState StA₂ StB₂ I Rho₂)
-    (n tsnd : ℕ) (ρ₁ : Rho₁) (ρ₂ : Rho₂),
-    s₁.correct = true → GameRel RA RB RM s₁ s₂ → Inv₂ ik₂ s₂ →
-      s₁.msgB n = some (ρ₁, tsnd) → s₂.msgB n = some (ρ₂, tsnd) → RM ρ₁ ρ₂ →
-        RecvRel RA (S₁.recvA s₁.stA ρ₁) (S₂.recvA s₂.stA ρ₂)
-  recvB : ∀ ik₂ (s₁ : GameState StA₁ StB₁ I Rho₁) (s₂ : GameState StA₂ StB₂ I Rho₂)
-    (n tsnd : ℕ) (ρ₁ : Rho₁) (ρ₂ : Rho₂),
-    s₁.correct = true → GameRel RA RB RM s₁ s₂ → Inv₂ ik₂ s₂ →
-      s₁.msgA n = some (ρ₁, tsnd) → s₂.msgA n = some (ρ₂, tsnd) → RM ρ₁ ρ₂ →
-        RecvRel RB (S₁.recvB s₁.stB ρ₁) (S₂.recvB s₂.stB ρ₂)
-```
 ::::
 
 :::defTitle "bridge_transfer_potential" "The transferred potential"
@@ -182,52 +149,6 @@ with $`c = \varepsilon` for a send and $`c = 0` otherwise. The first inequality 
 after the coupled step, the states are related again or the game of $`S_2` failed, and then
 $`V_2 \ge 1 \ge V_1`. The second is the step premise of $`S_2`. Taking the infimum over $`s_2`
 gives the step premise for $`V_1`.
-
-:::defTitle "bridge_spqr_transfer" "Transfer of the SPQR bound"
-:::
-
-::::theorem "bridge_spqr_transfer" (parent := "bridge_transfer") (lean := "SpqrBridge.spqr_correctness_error_le_of_transfer, SpqrBridge.correctness_error_le_of_transfer, SpqrBridge.spqr_potential_ge_one, SpqrBridge.spqr_potential_init") (uses := "bridge_transfer_obligations, bridge_transfer_potential, sm_potential_method")
-Let $`S_1` be an SCKA scheme with the epoch keys of `SPQR.scheme P auth sampleInitKey`. Assume
-that:
-
-* $`S_1` meets `TransferObligations` against `SPQR.scheme P auth sampleInitKey`, with the
-  invariant of `SPQR.correctness_error_le`,
-* the four stream decoders of `P` are sound.
-
-Then every adversary against $`S_1` with at most $`q` send queries has correctness error at most
-$`q\varepsilon`, where $`\varepsilon` is the correctness error of the KEM of `P`.
-
-```anchor spqr_correctness_error_le_of_transfer (project := ".") (module := SpqrBridge.PotentialTransferSPQR)
-theorem spqr_correctness_error_le_of_transfer
-    (P : SPQR.Parameters ProbComp) [DecidableEq P.K] [DecidableEq P.EpochKey]
-    {InitKey AuthState : Type}
-    (auth : RatchetedAuthenticator InitKey P.EpochKey AuthState
-      P.det.PKheader (P.det.C₁ × P.det.C₂) P.Mac)
-    (sampleInitKey : ProbComp InitKey)
-    (hHdrSound : P.decHdr.Sound P.ecpHdr)
-    (hEkSound : P.decEk.Sound P.ecpEk)
-    (hCt1Sound : P.decCt1.Sound P.ecpCt1)
-    (hCt2Sound : P.decCt2.Sound P.ecpCt2)
-    {IK₁ StA₁ StB₁ Rho₁ Rand₁ : Type}
-    (S₁ : SCKAScheme ProbComp IK₁ StA₁ StB₁ P.EpochKey Rho₁ Rand₁)
-    (RA : StA₁ → SPQR.Chunked.PartyState P AuthState → Prop)
-    (RB : StB₁ → SPQR.Chunked.PartyState P AuthState → Prop)
-    (RM : Rho₁ → SPQR.Chunked.Message P.Sym → Prop)
-    (hob : TransferObligations S₁ (SPQR.scheme P auth sampleInitKey)
-      (fun ik s => Braid.CorrectnessInv auth ik (SPQR.GameState.toBraid s) ∧
-        SPQR.Ct1AckInv s) RA RB RM)
-    (adv : SCKACorrectnessAdversary Rho₁) (q : ℕ) (hq : SendQueryBound adv q) :
-    1 - Pr{let x ← correctnessExp S₁ adv}[x = true] ≤
-      (q : ℝ≥0∞) * P.det.toKEM.correctnessError ProbCompRuntime.probComp
-```
-::::
-
-:::proof "bridge_spqr_transfer"
-Apply {uses "sm_potential_method"}[] to $`S_1` with $`V_1` of
-{uses "bridge_transfer_potential"}[]. $`V_2` is at least 1 on a failed game
-(`spqr_potential_ge_one`) and 0 at the start (`spqr_potential_init`). The step premise follows as
-in the remark above.
-:::
 
 # Reachable runs
 
@@ -274,16 +195,6 @@ def CodeGameInv (s : GameState States States (B 32) Message) : Prop :=
   ∃ mA mB, CodeReach s.stA s.stB mA mB (s.nA + s.nB) ∧
     RecordedAs s.msgA s.nA mA ∧ RecordedAs s.msgB s.nB mB
 ```
-
-```anchor ReachParty (project := ".") (module := SpqrBridge.CodeBound)
-def ReachParty (s : States) (n : ℕ) : Prop :=
-  ∃ sA sB mA mB, CodeReach sA sB mA mB n ∧ (s = sA ∨ s = sB)
-```
-
-```anchor ReachRecv (project := ".") (module := SpqrBridge.CodeBound)
-def ReachRecv (s : States) (msg : Message) (n : ℕ) : Prop :=
-  ∃ sA sB mA mB, CodeReach sA sB mA mB n ∧ ((s = sA ∧ msg ∈ mB) ∨ (s = sB ∧ msg ∈ mA))
-```
 ::::
 
 :::defTitle "bridge_epoch_bound" "Epochs never overflow"
@@ -296,22 +207,8 @@ plus one is less than $`2^{64}`. Moreover, `CodeGameInv` holds initially, every 
 and under it the party epochs are at most $`n_A + n_B + 1` and the message epochs at most
 $`n_A + n_B`.
 
-:::leanPillCaption "epoch bound of a run"
+:::leanPillCaption "epoch budget of a run"
 :::
-
-```anchor epoch_bound (project := ".") (module := SpqrBridge.EpochBound)
-theorem epoch_bound {sA sB : States} {mA mB : List Message} {n : ℕ}
-    (h : CodeReach sA sB mA mB n) :
-    sA.epochOf.val ≤ n + 1 ∧ sB.epochOf.val ≤ n + 1 ∧
-      ∀ m ∈ mA ++ mB, m.epoch.val ≤ n + 1
-```
-
-```anchor codeGameInv_epochs (project := ".") (module := SpqrBridge.CodeContracts)
-theorem codeGameInv_epochs (s : GameState States States (B 32) Message) (h : CodeGameInv s) :
-    s.stA.epochOf.val ≤ s.nA + s.nB + 1 ∧ s.stB.epochOf.val ≤ s.nA + s.nB + 1 ∧
-      ∀ n m t, (s.msgA n = some (m, t) ∨ s.msgB n = some (m, t)) →
-        m.epoch.val ≤ s.nA + s.nB
-```
 
 ```anchor epoch_budget (project := ".") (module := SpqrBridge.EpochBound)
 theorem epoch_budget {sA sB : States} {mA mB : List Message} {n q : ℕ}
@@ -320,12 +217,6 @@ theorem epoch_budget {sA sB : States} {mA mB : List Message} {n q : ℕ}
       ∀ m ∈ mA ++ mB, m.epoch.val + 1 < 2 ^ 64
 ```
 ::::
-
-:::proof "bridge_epoch_bound"
-By induction on the run, with message epochs at most $`n` (`epoch_bound_strong`). A send keeps the
-epoch of its party and stamps the message with it (`send_epoch`). A receive gives an epoch at most
-the larger of the old epoch and the message epoch plus one (`recv_epoch_le`).
-:::
 
 *Remark.* The code's `u64` epochs and the natural-number epochs of `SPQR.Chunked` differ only at
 $`2^{64} - 1`. By the theorem above, the step obligations are needed only below the budget
@@ -420,7 +311,8 @@ theorem correctness_error_le_of_budgeted_transfer
 ::::
 
 :::proof "bridge_budgeted_transfer"
-The potential is $`V_1` of {bpref "bridge_transfer_potential"}[]. The invariant is indexed by the
+The potential is $`V_1` of {bpref "bridge_transfer_potential"}[]. The remark after that
+definition gives its step premise. The invariant is indexed by the
 number $`k` of send queries left (`wp_simulateQ_run_le_budget`):
 $`\mathit{Inv}_1\ s \wedge n_A + n_B + k \le q`. A send raises $`n_A + n_B` by at most one and
 uses one unit of $`k`, and other queries keep $`n_A + n_B` (`nA_add_nB_le`). So a send sees
