@@ -74,14 +74,10 @@ theorem loopNTT_eq_vLoopNTT (f : Rq) : loopNTT f = vLoopNTT f := rfl
 
 /-! ## The loop as folds -/
 
-/-- One butterfly at `j` and `j + len` with twiddle `z`. -/
-def bfly (arr : Array Coeff) (z : Coeff) (j len : ℕ) : Array Coeff :=
-  (arr.setIfInBounds (j + len) (getZ' arr j - z * getZ' arr (j + len))).setIfInBounds j
-    (getZ' arr j + z * getZ' arr (j + len))
-
 /-- The butterflies of one block, at `start + jj` for `jj` in `range' t c`. -/
 def innerF (arr : Array Coeff) (z : Coeff) (start len t c : ℕ) : Array Coeff :=
-  (List.range' t c).foldl (fun arr jj => bfly arr z (start + jj) len) arr
+  (List.range' t c).foldl
+    (fun arr jj => LatticeCrypto.NTTCert.fwdBfly z len arr (start + jj)) arr
 
 /-- The blocks `s` in `range' b c` of one layer, with the twiddle index. -/
 def layerF (a : Array Coeff) (len k b c : ℕ) : Array Coeff × ℕ :=
@@ -91,7 +87,8 @@ def layerF (a : Array Coeff) (len k b c : ℕ) : Array Coeff × ℕ :=
 /-- One layer `vNttLayer a len k` is the fold `layerF` over its `256 / (2·len)` blocks. -/
 theorem vNttLayer_eq (a : Array Coeff) (len k : ℕ) :
     vNttLayer a len k = layerF a len k 0 (256 / (2 * len)) := by
-  simp [vNttLayer, layerF, innerF, bfly, Id.run, Std.Legacy.Range.forIn_eq_forIn_range',
+  simp [vNttLayer, layerF, innerF, LatticeCrypto.NTTCert.fwdBfly, getZ', Id.run,
+    Std.Legacy.Range.forIn_eq_forIn_range',
     List.forIn_pure_yield_eq_foldl, Std.Legacy.Range.size]
   rfl
 
@@ -109,13 +106,15 @@ theorem Sim.getZ {a : Array Coeff} {f : Fin Fips203.n → Fips203.Zq} (h : Sim a
 twiddle `ζk` keeps the simulation: the array butterfly simulates `Fips203.nttButterfly`. -/
 theorem sim_bfly {a : Array Coeff} {f : Fin Fips203.n → Fips203.Zq} (h : Sim a f)
     (ζk : Fips203.Zq) (j len : ℕ) (hj : j < 256) (hjl : j + len < 256) :
-    Sim (bfly a (zqEquiv ζk) j len) (Fips203.nttButterfly f ζk ⟨j, hj⟩ ⟨j + len, hjl⟩) := by
+    Sim (LatticeCrypto.NTTCert.fwdBfly (zqEquiv ζk) len a j)
+      (Fips203.nttButterfly f ζk ⟨j, hj⟩ ⟨j + len, hjl⟩) := by
   obtain ⟨hs, hv⟩ := h
-  refine ⟨by simp [bfly, hs], fun i => ?_⟩
+  refine ⟨by simp [LatticeCrypto.NTTCert.fwdBfly, hs], fun i => ?_⟩
   have e1 := hv ⟨j, hj⟩
   have e2 := hv ⟨j + len, hjl⟩
   simp only [getZ'] at e1 e2 hv
-  simp only [bfly, getZ', Fips203.nttButterfly, Function.update, Array.getD_eq_getD_getElem?,
+  simp only [LatticeCrypto.NTTCert.fwdBfly, Array.set!_eq_setIfInBounds, getZ',
+    Fips203.nttButterfly, Function.update, Array.getD_eq_getD_getElem?,
     Array.getElem?_setIfInBounds, Array.size_setIfInBounds, hs] at e1 e2 ⊢
   by_cases hij : i.val = j
   · have : i = ⟨j, hj⟩ := Fin.ext hij

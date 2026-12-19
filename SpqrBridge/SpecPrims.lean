@@ -81,7 +81,7 @@ noncomputable def specHEk (tHatEnc : enc768.EncodedTHat) (rho : Seed32) : Public
   toBytes (Fips203.stdPrimitives.H (List.ofFn
     (Fips203.encodeEk (p := Fips203.mlkem768) (fun i => ofTq tHat[i]) (ofBytes rho))))
 
-/-- The primitives of ML-KEM-768 that the extracted code uses, as a VCVio primitive record.
+/-- A VCVio primitive record whose K-PKE primitives are those that the extracted code uses.
 
 * `gKeygen d = (ρ, σ)` with `G(d ‖ 3)` (`Fips203.rho`, `Fips203.sigma`);
 * `sampleNTT ρ j i = SampleNTT(ρ ‖ j ‖ i)`, so `publicMatrix ρ` is spqr-verify's
@@ -89,7 +89,8 @@ noncomputable def specHEk (tHatEnc : enc768.EncodedTHat) (rho : Seed32) : Public
 * `prfEta1 σ N` and `prfEta2 σ N` are `SamplePolyCBD_η(PRF_η(σ, N))` with `η = 2`;
 * `gEncaps m h = (K, r)` with `G(m ‖ h)` (`Fips203.sharedKey`, `Fips203.encRandomness`);
 * `hEncapsulationKey` is `specHEk`;
-* `jReject` is the zero string. -/
+* `jReject` is the zero string, not the code's `J`. The K-PKE recovery experiment does not read
+  it. -/
 noncomputable def specPrims : Primitives p768 enc768 where
   gKeygen d :=
     (toBytes (Fips203.rho Fips203.stdPrimitives (ofBytes d) Fips203.mlkem768),
