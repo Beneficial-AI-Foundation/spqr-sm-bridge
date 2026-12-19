@@ -68,7 +68,7 @@
       \code{codeSendA s := do}\\
       \code{\ \ let p ← simulateQ}\\
       \code{\ \ \ \ unifImpl (sendProg s)}\\
-      \code{\ \ pure (stepOf p.2)}\\[3pt]
+      \code{\ \ return stepOf p.2}\\[3pt]
       The oracle answers with uniform bytes.};
     \draw[proved] (a) -- node[above, label, text=proofc] {equal} (b);
     \draw[flow] (b) -- node[above, label] {uniform\\oracle} (c);
