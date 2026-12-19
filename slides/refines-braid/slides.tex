@@ -35,12 +35,13 @@
     \item \code{Braid} (Lean namespace \code{BraidModel}) is the state machine of ML-KEM Braid
       §2.5, written by hand in Lean. It has no \code{Result} and no RNG state, and its epochs
       are natural numbers. \code{send} takes the random bytes as an argument.
-    \item \code{Braid} does not fix the cryptography. It takes a record \code{Prims}.
-      \code{CodeAgrees P} says that each primitive of $P$ returns what the extracted function
-      returns where that function succeeds, for \code{KeyGen} and \code{Encaps1} on some random
-      bytes. \code{codeAgrees\_exists} proves that such a $P$ exists.
-    \item The theorems (spqr-verify, \code{Spqr/Specs/Braid/StateMachine}) hold for every $P$
-      with \code{CodeAgrees P}. They say nothing about what the primitives compute.
+    \item \code{Braid} takes its cryptography as a record \code{Prims}. \code{CodeAgrees P}: each
+      primitive of $P$ returns what the extracted function returns where it succeeds
+      (\code{KeyGen}, \code{Encaps1}: on some random bytes). \code{codeAgrees\_exists} gives such a $P$.
+    \item The refinement theorems (spqr-verify, \code{Spqr/Specs/Braid/StateMachine}) hold for
+      every $P$ with \code{CodeAgrees P}. \code{send\_ok}, which names the random bytes, needs the
+      stronger \code{SeededAgrees P}. Beyond the HMAC and HKDF axioms, the theorems say nothing
+      about what the primitives compute.
   \end{itemize}
 \end{frame}
 
@@ -129,7 +130,7 @@
   \begin{itemize}\footnotesize
     \item \code{Refines s σ} has one case for each of the eleven states. A pair of different
       states is \code{False}. The model uses the code's own encoder and decoder types.
-    \item Four cases also fix sizes, five in total. Examples: the \code{ct2} decoder needs 80 points, and a
+    \item Four cases impose five size constraints. Examples: the \code{ct2} decoder needs 80 points, and a
       received \code{ct1} has 960 bytes.
     \item The sizes are necessary. A \code{ct2} decoder that needs 65 points completes with a
       130-byte message, and the code can accept its 2-byte MAC. The model refuses it.
@@ -221,24 +222,23 @@
       Direction: the code succeeds $\Rightarrow$ the model steps.};
     \node[proof, text width=6.3cm, align=left, font=\scriptsize, anchor=north] (o) at (7.4, 0) {%
       \textbf{proved in this repository, from spqr-verify}\\[3pt]
-      On a reachable state with epoch $+ 1 < 2^{64}$:\\
-      \code{send\_total}: a send with a buffer of\\\quad length \code{sendLen s} succeeds\\
-      \code{recv\_complete}: for a message of the other\\\quad party in the run, the model accepts\\\quad $\Rightarrow$ the code accepts, with the same result\\
-      \code{send\_refines\_bytes}: $r$ is that buffer};
+      On a reachable state $s$:\\
+      \code{send\_total}: if $s$ has epoch $+ 1 < 2^{64}$, a send\\\quad with a buffer of length \code{sendLen s} succeeds\\
+      \code{recv\_complete}: for a message of the other\\\quad party in the run with epoch $+ 1 < 2^{64}$, the\\\quad model accepts $\Rightarrow$ the code accepts, with\\\quad the same result\\
+      \code{send\_refines\_bytes}: $r$ is that buffer,\\\quad for $P = \code{codePrims}$};
   \end{tikzpicture}
-  \vspace{0.4em}
+  \vspace{0.1em}
 
   \raggedright
   \begin{itemize}\footnotesize
     \item The bridge composes \code{Refines} with its relation from \code{Braid} to
       \code{SPQR.Chunked}: $RA\ s\ t \iff \exists \sigma,\ \code{Refines}\ s\ \sigma \wedge
-      \code{ChunkedRel}\ \sigma\ t$ (main deck, ``The chain of relations'').
+      \code{ChunkedRel}\ \sigma\ t$.
     \item The bound needs both directions. If the model accepts a message and the code refuses
       it, the code's game fails where SM's game continues.
-    \item \code{send\_refines\_bytes} names $r$. With uniform answers to \code{fill\_bytes}, $r$
-      is uniform (probability deck).
-    \item The three facts are the fields of \code{BridgeObligations}. \code{bridgeObligations}
-      proves them from \code{send\_ok}, \code{recv\_ok} and \code{ShapeInv} (\#831, \#847).
+    \item With uniform answers to \code{fill\_bytes}, the named $r$ is uniform (probability deck).
+    \item The three facts are the fields of \code{BridgeObligations}, proved from \code{send\_ok},
+      \code{recv\_ok} and \code{ShapeInv} (\#831, \#847).
   \end{itemize}
 \end{frame}
 
