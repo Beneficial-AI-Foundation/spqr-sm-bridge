@@ -103,6 +103,68 @@ By {uses "bridge_real_scheme_exp"}[], the game of `realScheme` has the distribut
 of `codeScheme`. Then apply {uses "bridge_code_correctness"}[].
 :::
 
+# The FIPS 203 failure rate
+
+secure-messaging bounds the K-PKE recovery error of its ML-KEM by the FIPS 203 Table 1 rate
+$`2^{-164.8}` (`underlyingCorrectnessError_le_fips203`). Its ML-KEM takes the hash functions and
+samplers as a parameter `prims`. `specPrims` fills this parameter with the FIPS 203 models of
+SparsePostQuantumRatchet-verify, which are the functions that the code calls. So no premise says
+that the hash functions of the two projects agree.
+
+:::defTitle "bridge_codekem_bound" "The error of the code's ML-KEM"
+:::
+
+::::theorem "bridge_codekem_bound" (parent := "bridge_result") (lean := "SpqrBridge.specPrims, SpqrBridge.codeKem_correctnessError_le, SpqrBridge.codeKem_correctnessError_le_fips203") (uses := "bridge_code_params")
+The correctness error $`\varepsilon` of `codeKem` is at most the probability that K-PKE
+decryption with `specPrims` fails to recover the message, in an honest run on uniform seeds
+$`d`, $`z` and a uniform message $`m`. If `CoefficientFailureBound .MLKEM768
+concreteNTTRingOps specPrims` holds, then $`\varepsilon \le 2^{-164.8}`.
+::::
+
+:::proof "bridge_codekem_bound"
+Both experiments draw three independent uniform 32-byte strings: the code splits its 64
+key-generation bytes into $`d` and $`z`. On each draw, if K-PKE recovers $`m`, then the code's
+decapsulation returns the key of the first encapsulation stage. The proof compares the two FIPS
+203 models of K-PKE as polynomials: the NTT, the secret, the noise, $`u`, $`v` and the message
+decoding. It reuses the round trip of SparsePostQuantumRatchet-verify with the recovery as
+premise. The second claim follows from `underlyingCorrectnessError_le_fips203` of
+secure-messaging, with the ring laws `concreteNTTRingLaws` of VCVio.
+:::
+
+:::defTitle "bridge_fips203_correctness" "Correctness with the FIPS 203 rate"
+:::
+
+::::theorem "bridge_fips203_correctness" (parent := "bridge_result") (lean := "SpqrBridge.code_correctness_error_le_fips203, SpqrBridge.real_correctness_error_le_fips203") (uses := "bridge_code_correctness, bridge_real_correctness, bridge_codekem_bound")
+Let `sampleInitKey`, $`\adv` and $`q` be as in {bpref "bridge_code_correctness"}[]. If
+`CoefficientFailureBound .MLKEM768 concreteNTTRingOps specPrims` holds, then
+$$`1 - \Pr\bigl[\Exp{\textsf{cor}}{\mathsf{codeScheme}}(\adv) = 1\bigr] \le q \cdot 2^{-164.8}.`
+The same bound holds for `realScheme` under `IdealRng`.
+
+:::leanPillCaption "Correctness error bound with the FIPS 203 rate"
+:::
+
+```anchor code_correctness_error_le_fips203 (project := ".") (module := SpqrBridge.Fips203Bound)
+theorem code_correctness_error_le_fips203
+    (hModel : MLKEM.CoefficientFailureBound .MLKEM768 MLKEM.Concrete.concreteNTTRingOps
+      specPrims)
+    (sampleInitKey : ProbComp InitKey) (adv : SCKACorrectnessAdversary Message) (q : ℕ)
+    (hq : SendQueryBound adv q) (hq64 : q + 2 < 2 ^ 64) :
+    1 - Pr{let x ← correctnessExp (codeScheme sampleInitKey) adv}[x = true] ≤
+      (q : ℝ≥0∞) * MLKEM.fips203DecapsulationFailureBound .MLKEM768
+```
+::::
+
+:::proof "bridge_fips203_correctness"
+Combine {uses "bridge_code_correctness"}[] and {uses "bridge_real_correctness"}[] with
+{uses "bridge_codekem_bound"}[].
+:::
+
+`CoefficientFailureBound` is a premise, not an axiom. It bounds, for each coefficient, the
+probability of each pair of message bit and decryption noise in the honest run by the
+independent-coefficient model of FIPS 203. secure-messaging needs the same premise for its own
+ML-KEM-768. No proof of it exists for either set of primitives, because the hash functions are
+opaque.
+
 # Scope
 
 * The game is the correctness experiment of {Informal.citet SCKA25}[], §3.1: monotonic,
@@ -113,9 +175,9 @@ of `codeScheme`. Then apply {uses "bridge_code_correctness"}[].
   receives and replays.
 * The theorems cover the chunked `States` machine, not the rest of the library, for example
   serialization or the public API.
-* The proof gives no number for $`\varepsilon`, so the bound gives no number either. If
-  $`q\varepsilon \ge 1`, the bound gives no information. {ref "open-work"}[Open work] describes
-  the steps toward a number.
+* The number $`2^{-164.8}` for $`\varepsilon` holds under the premise
+  `CoefficientFailureBound`. Without it, the bound is $`q\varepsilon` and gives no number. If
+  the bound on the right side is at least 1, it gives no information.
 * A refused send leaves the game unchanged, so the bound alone does not exclude a code that
   refuses every send. {bpref "bridge_send_total"}[] excludes it for a reachable state whose epoch
   plus one is less than $`2^{64}`.

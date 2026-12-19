@@ -31,8 +31,20 @@ The theorem has no premise about the code. It rests on:
 - Lean models of libcrux ML-KEM that follow FIPS 203, and opaque SHA3, SHAKE and HMAC,
 - the correctness of Charon, Aeneas, VCVio and Lean.
 
-`ε` has no numerical bound yet, so the result gives no number. The result covers the correctness
-game only, not security, liveness, serialization or the public API.
+`code_correctness_error_le_fips203` in `SpqrBridge/Fips203Bound.lean` gives a number. If the
+premise `CoefficientFailureBound .MLKEM768 concreteNTTRingOps specPrims` holds, then
+
+```text
+1 - Pr[ correctnessExp (codeScheme sampleInitKey) adv = true ]  ≤  q · 2^(-164.8)
+```
+
+`2^(-164.8)` is the FIPS 203 Table 1 decapsulation-failure rate of ML-KEM-768.
+`CoefficientFailureBound` is a premise of secure-messaging about the decryption noise of the
+honest run. secure-messaging needs it for its own ML-KEM-768 too, and no proof of it exists yet.
+`real_correctness_error_le_fips203` gives the same number for a real generator.
+
+The result covers the correctness game only, not security, liveness, serialization or the public
+API.
 
 ## Documentation
 
@@ -46,7 +58,7 @@ to build the manual, `lake comparator`, the figures and the source files.
 | Package | Repository | Branch | Commit |
 |---|---|---|---|
 | `Spqr` | SparsePostQuantumRatchet-verify | PR #855 | `f9dea52` |
-| `SecureMessaging` | secure-messaging | `main` | `5e688c6` |
+| `SecureMessaging` | secure-messaging | `main` | `5cc3869` |
 
 Both packages use Lean `v4.36.0` and Mathlib `fc4f59e5`. `lakefile.toml` pins both commits.
 Install Lean through [elan](https://github.com/leanprover/elan). Then, from the repository root,
