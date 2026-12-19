@@ -70,8 +70,8 @@ The extraction is deterministic: a theorem about it holds for every value of `rn
 :::
 
 ::::definition "bridge_braid_model" (parent := "bridge_models") (lean := "BraidModel.State, BraidModel.send, BraidModel.receive, BraidModel.Deviation")
-`BraidModel` is the state machine of ML-KEM Braid §2.5 ({Informal.citet MLKEM_Braid}[]),
-written by hand in Lean in SparsePostQuantumRatchet-verify (`Spqr/Specs/Braid/StateMachine`).
+`BraidModel` is the state machine of ML-KEM Braid §2.5 ({Informal.citet MLKEM_Braid}[]).
+SparsePostQuantumRatchet-verify writes it by hand in Lean (`Spqr/Specs/Braid/StateMachine`).
 
 * It has the eleven states and thirteen transitions of §2.5. Two sends read random bytes: key
   generation reads 64 bytes, and the first encapsulation stage reads 32 bytes.

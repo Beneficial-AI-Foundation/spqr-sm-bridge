@@ -16,7 +16,8 @@ the theorems that prove `BridgeObligations`:
 - `send_ok` and `recv_ok`
   ([#847](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/pull/847)).
 
-`lake exe cache get` fetches Mathlib only.
+`lake exe cache get` fetches the build cache of Mathlib and its dependencies, not of `Spqr`,
+`SecureMessaging` or this repository.
 
 ## The comparator
 

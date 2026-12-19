@@ -185,9 +185,9 @@ with `i` from a state that `seed` samples has the same distribution as running `
 joint distribution of the answers. A failure of `fill_bytes` within the budget is an observable
 result, and `unifImpl` never fails.
 
-The assumption is satisfiable: for every $`n`, `IdealRng tapeRng (tapeSeed n) n`
-(`idealRng_tape`), where `tapeSeed n` samples $`n` uniform bytes and `tapeRng` answers each call
-of `fill_bytes` with the next bytes of that tape.
+The assumption is satisfiable. Let $`n` be a natural number. Then
+`IdealRng tapeRng (tapeSeed n) n` holds (`idealRng_tape`), where `tapeSeed n` samples $`n`
+uniform bytes and `tapeRng` answers each call of `fill_bytes` with the next bytes of that tape.
 
 :::leanPillCaption "bounded byte budget"
 :::

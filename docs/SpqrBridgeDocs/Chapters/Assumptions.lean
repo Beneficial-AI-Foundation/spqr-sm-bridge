@@ -92,7 +92,8 @@ can be larger than $`\varepsilon`. The adequacy of the models is a separate clai
   states that libcrux persisted on AVX2 before the fix of
   [cryspen/libcrux#1275](https://github.com/cryspen/libcrux/issues/1275). SPQR repairs such a
   state, except when every word of $`e_2` is 0 or $`-1`: probability
-  $`(10/16)^{256} \approx 2^{-173.6}` for an honestly sampled $`e_2`.
+  $`(10/16)^{256} \approx 2^{-173.6}` if the sampler of $`e_2` reads uniform bits. No theorem
+  proves this probability.
 * The model writes each coefficient of the 2080-byte encapsulation state in $`[0, q)`, but libcrux
   writes signed 16-bit values
   ([#800](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/issues/800)).

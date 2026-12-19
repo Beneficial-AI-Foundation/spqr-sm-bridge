@@ -84,7 +84,7 @@ first stage of the encapsulation that the run sampled.
 
 * Both party states agree with $`T`: each holds the parts of the key pair and of the
   ciphertext that its state names.
-* The recorded messages carry chunks of the payloads that $`T` defines.
+* Every chunk in a recorded message belongs to a payload that $`T` defines.
 * Both key tables agree with $`T`, so the keys of a completed epoch are equal.
 
 $`T` exists only in the proof. Through $`T`, the invariant says that each party encapsulates to
