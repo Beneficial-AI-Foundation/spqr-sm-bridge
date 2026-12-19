@@ -107,20 +107,6 @@ def RecvRel {St₁ St₂ : Type} (R : St₁ → St₂ → Prop) :
 ```
 ::::
 
-:::defTitle "bridge_transfer_obligations" "Transfer obligations"
-:::
-
-::::definition "bridge_transfer_obligations" (parent := "bridge_transfer") (lean := "SpqrBridge.TransferObligations") (uses := "bridge_game_rel, bridge_step_rels")
-`TransferObligations S₁ S₂ Inv₂ RA RB RM` holds if:
-
-* *init*: every pair of initial states in the support of $`S_1` is related to a pair in the
-  support of $`S_2`.
-* *send*: on related game states $`s_1 \sim s_2` with the flag of $`s_1` true and
-  $`\mathit{Inv}_2\ s_2`, the sends are coupled on `SendRel`.
-* *recv*: on related game states and related recorded messages, the receives satisfy
-  `RecvRel`.
-::::
-
 :::defTitle "bridge_transfer_potential" "The transferred potential"
 :::
 
@@ -227,15 +213,18 @@ $`2^{64} - 2` of sends, which $`q + 2 < 2^{64}` ensures.
 :::defTitle "bridge_budgeted_obligations" "Budgeted transfer obligations"
 :::
 
-::::definition "bridge_budgeted_obligations" (parent := "bridge_transfer") (lean := "SpqrBridge.BudgetedTransferObligations") (uses := "bridge_transfer_obligations")
-`BudgetedTransferObligations S₁ S₂ Inv₂ Inv₁ RA RB RM Bud` is `TransferObligations` with two
-changes:
+::::definition "bridge_budgeted_obligations" (parent := "bridge_transfer") (lean := "SpqrBridge.BudgetedTransferObligations") (uses := "bridge_game_rel, bridge_step_rels")
+Let $`\mathit{Inv}_1` be an invariant on the game states of $`S_1`, and let $`\mathit{Bud}` be a
+budget of sends. `BudgetedTransferObligations S₁ S₂ Inv₂ Inv₁ RA RB RM Bud` holds if:
 
-* the initial game states of $`S_1` satisfy an invariant $`\mathit{Inv}_1`, and every query of
-  $`S_1` keeps it,
-* the send obligation is required only under $`\mathit{Inv}_1\ s_1` and
-  $`n_A + n_B < \mathit{Bud}`, and the receive obligation only under $`\mathit{Inv}_1\ s_1` and
-  $`n_A + n_B \le \mathit{Bud}`.
+* *init*: every initial game state of $`S_1` satisfies $`\mathit{Inv}_1`, and every pair of
+  initial states in the support of $`S_1` is related to a pair in the support of $`S_2`.
+* *pres*: every query of $`S_1` keeps $`\mathit{Inv}_1`.
+* *send*: on related game states $`s_1 \sim s_2` with the flag of $`s_1` true,
+  $`\mathit{Inv}_1\ s_1`, $`\mathit{Inv}_2\ s_2` and $`n_A + n_B < \mathit{Bud}`, the sends are
+  coupled on `SendRel`.
+* *recv*: under the same premises with $`n_A + n_B \le \mathit{Bud}`, on recorded messages with
+  the same index and send epoch, related by $`R_M`, the receives satisfy `RecvRel`.
 
 :::leanPillCaption "the budgeted obligations"
 :::

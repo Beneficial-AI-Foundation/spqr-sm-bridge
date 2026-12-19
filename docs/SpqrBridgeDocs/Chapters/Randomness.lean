@@ -172,7 +172,7 @@ generator behaves like `unifImpl`.
 :::defTitle "bridge_ideal_rng" "Ideal generator"
 :::
 
-::::definition "bridge_ideal_rng" (parent := "bridge_randomness") (lean := "SpqrBridge.ByteBound, SpqrBridge.IdealRng") (uses := "bridge_uniform_send")
+::::definition "bridge_ideal_rng" (parent := "bridge_randomness") (lean := "SpqrBridge.ByteBound, SpqrBridge.IdealRng, SpqrBridge.idealRng_tape, SpqrBridge.tapeRng, SpqrBridge.tapeSeed") (uses := "bridge_uniform_send")
 `ByteBound p n` holds if, on every path of the oracle program `p`, the queries ask for at most
 $`n` bytes in total.
 
@@ -184,6 +184,10 @@ with `i` from a state that `seed` samples has the same distribution as running `
 The state is sampled once and passes through all the queries of `p`, so `IdealRng` is about the
 joint distribution of the answers. A failure of `fill_bytes` within the budget is an observable
 result, and `unifImpl` never fails.
+
+The assumption is satisfiable: for every $`n`, `IdealRng tapeRng (tapeSeed n) n`
+(`idealRng_tape`), where `tapeSeed n` samples $`n` uniform bytes and `tapeRng` answers each call
+of `fill_bytes` with the next bytes of that tape.
 
 :::leanPillCaption "bounded byte budget"
 :::
@@ -204,23 +208,6 @@ def IdealRng {R : Type} (i : rand_1.rng.Rng R) (seed : ProbComp R) (n : ℕ) : P
     simulateQ unifImpl p
 ```
 ::::
-
-:::defTitle "bridge_ideal_rng_tape" "A uniform tape is an ideal generator"
-:::
-
-::::theorem "bridge_ideal_rng_tape" (parent := "bridge_randomness") (lean := "SpqrBridge.idealRng_tape, SpqrBridge.tapeRng, SpqrBridge.tapeSeed") (uses := "bridge_ideal_rng")
-For every $`n`, `IdealRng tapeRng (tapeSeed n) n`, where `tapeSeed n` samples $`n` uniform bytes
-and `tapeRng` answers each call of `fill_bytes` with the next bytes. So `IdealRng` is
-satisfiable.
-::::
-
-:::proof "bridge_ideal_rng_tape"
-By induction on the program (`tape_sim`). A query for $`m` bytes takes the first $`m` bytes of
-the tape and passes the rest on (`run_tape_query_bind`). A uniform list of $`n` bytes is a
-uniform list of $`m` bytes followed by an independent uniform list of $`n - m` bytes
-(`sampleB_split`). So the answer has the distribution of `unifImpl`, and the rest of the tape is
-uniform for the remaining program.
-:::
 
 *Remark* (not proved in Lean). If $`n \ge 1` and `seed` has fewer than $`256^n` values, no
 generator meets `IdealRng i seed n`.

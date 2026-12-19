@@ -144,23 +144,6 @@ decoder that decodes holds $`K` points with distinct $`x` in each slot, which fi
 by Lagrange interpolation. So the decoded value is $`p`. `StreamDecoder.Sound.of_inv` concludes.
 :::
 
-:::defTitle "bridge_next_chunk_wrap" "The encoder counter wraps"
-:::
-
-::::theorem "bridge_next_chunk_wrap" (parent := "bridge_relation") (lean := "SpqrBridge.next_chunk_wrap") (uses := "bridge_decoder_def")
-Let $`K \in \{3, 5, 30, 36\}`. Let the code encoder `enc` hold the chunks of the payload $`p`,
-with stored counter $`n \bmod 2^{32}`. Then `next_chunk enc` succeeds, it emits the chunk that
-`ecp K cd` assigns to $`p` at index $`n`, the encoder still holds $`p`, and its counter is
-$`(n + 1) \bmod 2^{32}`.
-::::
-
-:::proof "bridge_next_chunk_wrap"
-`next_chunk` emits the chunk of index $`\mathit{idx} \bmod 2^{16}` and stores
-$`(\mathit{idx} + 1) \bmod 2^{32}` (`next_chunk_inv_wrap`). `ecp` uses the same index modulo
-$`2^{16}`, so the code's `u32` counter and the natural-number counter of `SPQR.Chunked` emit the
-same chunks. No bound on the counter is needed.
-:::
-
 # The relations
 
 :::defTitle "bridge_chunked_rel" "Relation `ChunkedRel`"
@@ -265,7 +248,7 @@ theorem ra_initB (k : InitKey) :
 :::defTitle "bridge_send_chunked" "The sends are coupled"
 :::
 
-::::theorem "bridge_send_chunked" (parent := "bridge_relation") (lean := "SpqrBridge.send_chunked") (uses := "bridge_ra, bridge_rm, bridge_uniform_send, bridge_code_params, bridge_obligations, bridge_send_total, bridge_send_refines_bytes, bridge_next_chunk_wrap, bridge_reach")
+::::theorem "bridge_send_chunked" (parent := "bridge_relation") (lean := "SpqrBridge.send_chunked, SpqrBridge.next_chunk_wrap") (uses := "bridge_ra, bridge_rm, bridge_uniform_send, bridge_code_params, bridge_obligations, bridge_send_total, bridge_send_refines_bytes, bridge_reach")
 Assume `BridgeObligations`. Let `ReachParty s n`, let the epoch of `s` plus one be less than
 $`2^{64}`, and let `RA s st`. Then
 $$`\mathsf{RelTriple}\ (\mathsf{codeSendA}\ s)\ (\mathsf{smScheme.sendA}\ \mathit{st})\ (\mathsf{SendRel}\ RA\ RM).`
@@ -290,7 +273,10 @@ Let $`\sigma` be the `BraidModel` state between `s` and `st`. All three read `se
 * If `sendLen s` is 64 or 32, couple the two samples as the same bytes $`t`. On $`t`, the code
   succeeds (`send_total`) with the `BraidModel` step (`send_refines_bytes`), which agrees with the
   `SPQR.Chunked` step (`keysUnsampled_agree`, `headerReceived_agree`).
-* If it is 0, both results are fixed, and `next_chunk_wrap` relates the emitted chunks.
+* If it is 0, both results are fixed. The encoder counter of the code is a `u32`, and that of
+  `SPQR.Chunked` is a natural number. Both machines emit the chunk whose index is the counter
+  modulo $`2^{16}`, so they emit the same chunk (`next_chunk_wrap`). No bound on the counter is
+  needed.
 :::
 
 :::defTitle "bridge_receive_chunked" "The receives agree"
