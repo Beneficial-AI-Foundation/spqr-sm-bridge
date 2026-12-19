@@ -164,7 +164,7 @@ theorem getZ'_zetaArray (k : ℕ) (hk : k < 128) :
   simp [getZ', zetaArray, Fips203.zetaTable, bitRev7Table_val, hk, Array.getD_eq_getD_getElem?,
     map_pow, zqEquiv_ζ]
 
-/-- Let `Sim a f`, `0 < len`, `startOff = 2·b·len`, and for every `i < c` let block `i` fit in
+/-- Let `Sim a f`, `0 < len`, `startOff = 2·b·len`, and for every `i < c` let block `b + i` fit in
 256 coefficients and `k + i < 128`. Then the `c` blocks of one layer, from block `b` and twiddle
 index `k`, simulate `Fips203.nttMiddleLoop`, and the twiddle index ends at `k + c`. -/
 theorem sim_middle (c : ℕ) : ∀ (b : ℕ) (a : Array Coeff) (f : Fin Fips203.n → Fips203.Zq)
@@ -354,7 +354,7 @@ theorem sim_iinner (c : ℕ) : ∀ (t : ℕ) (a : Array Coeff) (f : Fin Fips203.
     exact this
 
 /-- Let `Sim a f`, `0 < len`, `startOff = 2·b·len`, `c ≤ k + 1`, and for every `i < c` let block
-`i` fit in 256 coefficients and `k - i < 128`. Then the `c` blocks of one inverse layer, from
+`b + i` fit in 256 coefficients and `k - i < 128`. Then the `c` blocks of one inverse layer, from
 block `b` and twiddle index `k`, simulate `Fips203.invNttMiddleLoop`, and the twiddle index ends
 at `k - c`. -/
 theorem sim_imiddle (c : ℕ) : ∀ (b : ℕ) (a : Array Coeff) (f : Fin Fips203.n → Fips203.Zq)
