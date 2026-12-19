@@ -39,7 +39,7 @@ Beyond the three standard axioms of Lean, the theorems use two axioms of the tru
 SparsePostQuantumRatchet-verify. Each axiom states a contract of an external Rust function.
 
 * `libcrux_hmac.hmac_sha256_tag32_spec`: if the key and the data fit in a `u32` length,
-  `libcrux_hmac.hmac` with SHA-256 returns 32 bytes. The axiom fixes the length of the tag, not its
+  `libcrux_hmac.hmac` with SHA-256 and a requested tag length of 32 returns 32 bytes. The axiom fixes the length of the tag, not its
   value.
 * `spqr.kdf.hkdf_to_slice_spec`: if the output length is at most $`255 \cdot 32`,
   `spqr::kdf::hkdf_to_slice` returns the bytes of the Lean model `hkdf` (RFC 5869 with
@@ -59,9 +59,11 @@ differs from the trusted copy in `comparator/ComparatorChallenge.lean`.
 The theorems are about the Lean model of the code. The following steps from the Rust code to
 that model are trusted.
 
-* *ML-KEM.* In SparsePostQuantumRatchet-verify, `from_seed`, `encapsulate1`, `encapsulate2` and
-  `decapsulate_compressed_key` are Lean definitions that follow FIPS 203
-  ({Informal.citet FIPS203}[]), not extractions of libcrux. FIPS 203 does not standardize the
+* *ML-KEM.* In SparsePostQuantumRatchet-verify, the functions of the incremental ML-KEM-768 API
+  of libcrux that the code calls are Lean definitions that follow FIPS 203
+  ({Informal.citet FIPS203}[]), not extractions of libcrux. They are `from_seed`, `pk1`, `pk2`,
+  `sk`, `validate_pk_bytes`, `encapsulate1`, `encapsulate2`, `decapsulate_compressed_key` and
+  the length constants. FIPS 203 does not standardize the
   incremental API. The model ties it to FIPS 203 through one law: the two stages together give
   ML-KEM encapsulation.
 * *Opaque functions.* `Fips203.stdPrimitives` (SHA3 and SHAKE), `crypto.HMAC_SHA256` and
@@ -74,9 +76,10 @@ that model are trusted.
   {ref "randomness"}[Randomness] lists what stays outside Lean.
 * *The tools.* Charon, Aeneas and its library, VCVio and Lean.
 
-*Remark.* A wrong model need not break a premise, because both sides of the proof can agree on
-it. The adequacy of the models is a separate claim. Since $`\varepsilon` is built from the
-models, a wrong primitive makes the bound weak, not false.
+*Remark.* The bound is a statement about the models. A wrong model breaks no premise, because
+both sides of the proof use the same model. $`\varepsilon` is the error of the model of ML-KEM.
+If that model differs from libcrux, the theorems say nothing about the error of libcrux, which
+can be larger than $`\varepsilon`. The adequacy of the models is a separate claim.
 
 # Limits
 

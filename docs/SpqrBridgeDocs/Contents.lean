@@ -132,8 +132,8 @@ The chapters {ref "result"}[The result] and {ref "assumptions"}[Assumptions and 
 is proved and on what it rests. They are enough for a first reading. The next six chapters give the
 proof in the order of the outline. The appendices discuss the design and the open work.
 
-Each definition and theorem is a blueprint node. A node links to its Lean declarations and quotes
-their statements from the source. Every node of the proof has a Lean proof.
+Each definition and theorem is a blueprint node. A node links to its Lean declarations. Most
+nodes also quote the Lean statements, and the build fails if a quote differs from the source. Every node of the proof has a Lean proof.
 
 {blueprint_graph}
 

@@ -84,7 +84,7 @@ extracted `send`.
 :::
 
 ::::theorem "bridge_send_eq_prog" (parent := "bridge_randomness") (lean := "SpqrBridge.send_eq_prog") (uses := "bridge_send_program")
-For every RNG type `R` with instances `i₁` and `i₂`, every state `s` and every `rng : R`,
+Let `R` be an RNG type with instances `i₁` and `i₂`, let `s` be a state, and let `rng : R`. Then
 `States.send i₁ i₂ s rng = runProg i₁ (sendResult s) rng`, where `sendResult s` is the second
 component of `sendProg s`.
 
@@ -181,7 +181,7 @@ number. `IdealRng i seed n` holds if, for every program `p` with `ByteBound p n`
 with `i` from a state that `seed` samples has the same distribution as running `p` with
 `unifImpl`.
 
-The state is sampled once and passes through all the queries of `p`, so `IdealRng` is about the
+`seed` samples the state once, and the state passes through all the queries of `p`, so `IdealRng` is about the
 joint distribution of the answers. A failure of `fill_bytes` within the budget is an observable
 result, and `unifImpl` never fails.
 
@@ -277,8 +277,9 @@ theorem realScheme_correctnessExp (sampleInitKey : ProbComp InitKey) {R : Type}
   theorem. One generator over a whole run is not covered.
 * libsignal passes `rand::rngs::OsRng`, which calls `getrandom`. No theorem connects `IdealRng` to
   the kernel source.
-* `send_total` ({bpref "bridge_send_total"}[]) excludes a refused send on a reachable state for a
-  buffer of length `sendLen s`. It does not say that `fill_bytes` succeeds.
+* `send_total` ({bpref "bridge_send_total"}[]) excludes a refused send on a reachable state with
+  an epoch below $`2^{64} - 1`, for a buffer of length `sendLen s`. It does not say that
+  `fill_bytes` succeeds.
 * The coupling of the sends ignores the leaked randomness. A security proof needs its joint
   distribution with the message, the key and the next state.
 

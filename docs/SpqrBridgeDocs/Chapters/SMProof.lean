@@ -95,9 +95,16 @@ the key pair in the other party's state.
 :::
 
 ::::definition "sm_failure_potential" (parent := "sm_results") (lean := "Braid.failurePotential") (uses := "sm_braid_invariant")
-`failurePotential s` is 1 if the flag of $`s` is `false`. Otherwise it is the probability that
-the epochs that the two party states carry fail to decapsulate. A send raises the expected
-potential by at most $`\varepsilon`, the correctness error of the KEM.
+`failurePotential s` is 1 if the flag of $`s` is `false`. Otherwise it is 0 if the two parties
+are in different epochs. In the same epoch, it depends on the progress of the epoch:
+
+* before the encapsulation, it is the probability that the key pair of the generator fails to
+  decapsulate,
+* after it, it is 0 if decapsulation of the ciphertext gives the key that the encapsulator
+  recorded, and 1 otherwise.
+
+On a state that satisfies `CorrectnessInv`, a send raises the expected potential by at most
+$`\varepsilon`, the correctness error of the KEM.
 ::::
 
 A stream decoder is *sound*

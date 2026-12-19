@@ -29,8 +29,8 @@ need a reachability invariant (`CodeReach`), because they fail or are not claime
 states:
 
 * at the epoch $`2^{64} - 1`, the code refuses and secure-messaging continues,
-* for a state that no run produces, or a message that the other party never sent, the theorems of
-  SparsePostQuantumRatchet-verify make no claim,
+* for a state that no run produces, or a message that the other party never sent, no theorem
+  says that a step of the code succeeds (`send_total` and `recv_complete` need a run),
 * if secure-messaging refuses a message, the code can do anything, because the game of
   secure-messaging has already failed.
 
@@ -54,7 +54,7 @@ A step of route A mixes two kinds of facts:
   * Epochs: `u64` against natural numbers
 *
   * Bytes, slices, serialization
-  * Streaming decoder against set decoder
+  * Soundness of the Rust stream decoder
 *
   * Calls to ML-KEM, HKDF, HMAC
   * Encoder counter modulo $`2^{32}`
@@ -64,9 +64,10 @@ A step of route A mixes two kinds of facts:
 :::
 
 Route B proves the left column once, against `BraidModel`, in SparsePostQuantumRatchet-verify,
-and the right column in this repository. So each repository proves facts about what it owns, a
-new version of the code redoes only `Refines`, and `BraidModel` reads like the specification with
-each deviation named. The cost is one more model to maintain.
+and the right column in this repository. So each repository proves facts about what it owns, and `BraidModel` reads like the
+specification with each deviation named. A new version of the code redoes `Refines` and its
+theorems, and the proofs of this repository that unfold extracted functions, for example
+`send_eq_prog`, `next_chunk_wrap` and the soundness of the decoder. The cost is one more model to maintain.
 
 # How to model the RNG
 

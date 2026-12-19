@@ -28,7 +28,9 @@ tag := "transfer"
 %%%
 
 This chapter builds a potential $`V_1` for the game of the code from the potential $`V_2` of
-`SPQR.Chunked`, and proves that $`V_1` meets the premises of {bpref "sm_potential_method"}[].
+`SPQR.Chunked`. $`V_1` meets the premises of {bpref "sm_potential_method"}[] in a budgeted form:
+the step premise holds only on states that satisfy an invariant of the code and stay within a
+budget of sends. This form gives the same bound for adversaries with fewer sends than the budget.
 
 ::: bridgeTransferStepFigure
 :::
@@ -128,8 +130,9 @@ noncomputable def transferPotential (s₁ : GameState StA₁ StB₁ I Rho₁) : 
 ```
 ::::
 
-*Remark.* Fix a query and a state $`s_1` with flag true. For every $`s_2 \sim s_1` with
-$`\mathit{Inv}_2\ s_2`,
+*Remark.* Fix a query and a state $`s_1` with flag true, and assume that the obligation of the
+query holds at $`s_1` ({bpref "bridge_budgeted_obligations"}[]). For every $`s_2` with
+$`s_1 \sim s_2` and $`\mathit{Inv}_2\ s_2`,
 $$`\mathbb{E}[V_1(s_1')] \le \mathbb{E}[V_2(s_2')] \le V_2(s_2) + c,`
 with $`c = \varepsilon` for a send and $`c = 0` otherwise. The first inequality holds because,
 after the coupled step, the states are related again or the game of $`S_2` failed, and then
