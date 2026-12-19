@@ -37,7 +37,7 @@
   {\footnotesize\textcolor{trustc}{Aeneas code is deterministic. VCVio proofs need
   distributions. Where does randomness enter?}}\\[1em]
   {\scriptsize Record of a design decision, November 2026. The bridge chose approach 3 in PR
-  \#10. The manual, chapter ``Design'', gives the current state.}
+  \#10. The manual, ``Appendix A. Design notes'', gives the current state.}
 \end{frame}
 
 % ---------------------------------------------------------------------------
@@ -235,13 +235,13 @@
     \draw[proved, line width=2pt] (l.south) -- ++(0,-0.45) -| (r.south);
     \node[label, text=proofc, above] at (0, -2.05) {\textbf{one theorem}};
     \node[trust, text width=11.5cm] (h) at (0, -2.85) {\code{IdealRng}: from a sampled state, every program within a byte budget gets jointly
-      uniform answers, and no failure};
+      uniform answers, and \code{fill\_bytes} does not fail};
     \draw[flow, trustc] (h.north) -- (0, -2.05);
   \end{tikzpicture}
 
   \slidenote{\code{maskRest v b}: the unchanged extracted \code{mask}, with a generator that returns \code{b}.\\
     So the bytes are an argument (\code{sendRest} in \#10).}
-  \vspace{-0.7em}
+  \vspace{-0.9em}
   \proscons{%
     \scriptsize
     \pro\ No change to Aeneas\\[0.1em]

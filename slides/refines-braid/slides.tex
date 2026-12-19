@@ -97,7 +97,7 @@
   \vspace{0.5em}
 
   \raggedright\scriptsize
-  ack: \code{ct1} is acknowledged. 9--11: the complete \code{ek} must match the header. 13: a
+  ack: an \code{EkCt1Ack} chunk, which acknowledges \code{ct1}. 12 also takes \code{Ct1Ack}. 9--11: the complete \code{ek} must match the header. 13: a
   message of epoch $e + 1$. Not drawn: steps that keep the kind of state. Such a \code{send} sends
   the next chunk, or a message without a chunk in \code{ekSentCt1Received},
   \code{noHeaderReceived} and \code{ct1Acknowledged}. Such a \code{receive} can update a decoder.
@@ -213,26 +213,25 @@
   \vspace{0.1em}
   \centering
   \begin{tikzpicture}[every node/.append style={font=\scriptsize}]
-    \node[proof, text width=6.3cm, align=left, font=\scriptsize, anchor=north] (p) at (0, 0) {%
+    \node[proof, text width=5.0cm, align=left, font=\scriptsize, anchor=north] (p) at (0, 0) {%
       \textbf{proved in spqr-verify}\\[3pt]
       \code{init\_refines}\\
       \code{send\_refines}: for some bytes $r$\\
       \code{recv\_refines}\\
       \code{run\_refines}\\[3pt]
       Direction: the code succeeds $\Rightarrow$ the model steps.};
-    \node[proof, text width=6.3cm, align=left, font=\scriptsize, anchor=north] (o) at (7.4, 0) {%
+    \node[proof, text width=7.8cm, align=left, font=\scriptsize, anchor=north] (o) at (7.3, 0) {%
       \textbf{proved in this repository, from spqr-verify}\\[3pt]
-      On a reachable state $s$:\\
-      \code{send\_total}: if $s$ has epoch $+ 1 < 2^{64}$, a send\\\quad with a buffer of length \code{sendLen s} succeeds\\
-      \code{recv\_complete}: for a message of the other\\\quad party in the run with epoch $+ 1 < 2^{64}$, the\\\quad model accepts $\Rightarrow$ the code accepts, with\\\quad the same result\\
-      \code{send\_refines\_bytes}: $r$ is that buffer,\\\quad for $P = \code{codePrims}$};
+      On a reachable $s$ with \code{Refines s σ}:\\
+      \code{send\_total}: if $s$ has epoch $+ 1 < 2^{64}$, a send with a\\\quad buffer of length \code{sendLen s} succeeds\\
+      \code{recv\_complete}: for a message of the other party in\\\quad the run with epoch $+ 1 < 2^{64}$, if the model with\\\quad \code{codePrims} accepts, so does the code, with the same result\\
+      \code{send\_refines\_bytes}: $r$ is that buffer, $P = \code{codePrims}$};
   \end{tikzpicture}
   \vspace{0.1em}
 
   \raggedright
   \begin{itemize}\footnotesize
-    \item The bridge composes \code{Refines} with its relation from \code{Braid} to
-      \code{SPQR.Chunked}: $RA\ s\ t \iff \exists \sigma,\ \code{Refines}\ s\ \sigma \wedge
+    \item The bridge composes \code{Refines} with \code{ChunkedRel}: $RA\ s\ t \iff \exists \sigma,\ \code{Refines}\ s\ \sigma \wedge
       \code{ChunkedRel}\ \sigma\ t$.
     \item The bound needs both directions. If the model accepts a message and the code refuses
       it, the code's game fails where SM's game continues.
