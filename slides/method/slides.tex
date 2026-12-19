@@ -96,8 +96,7 @@
 theorem code_correctness_error_le (sampleInitKey : ProbComp InitKey)
     (adv : SCKACorrectnessAdversary Message) (q : ℕ)
     (hq : SendQueryBound adv q) (hq64 : q + 2 < 2 ^ 64) :
-    1 - Pr{let x ← correctnessExp (codeScheme sampleInitKey) adv}
-          [x = true] ≤
+    1 - Pr{let x ← correctnessExp (codeScheme sampleInitKey) adv}[x = true] ≤
       (q : ℝ≥0∞) * codeKem.correctnessError ProbCompRuntime.probComp
 \end{verbatim}}
   \begin{itemize}\footnotesize
@@ -134,8 +133,8 @@ theorem code_correctness_error_le (sampleInitKey : ProbComp InitKey)
       (\code{ChunkedRel}). Both parties use it.
     \item \code{ChunkedRel}: the same of the eleven states, equal epochs and authenticators, a
       32-byte MAC key, byte fields as typed values, equal well-formed decoders, and each code
-      encoder's \code{u32} counter is SM's counter modulo $2^{32}$. The header that
-      \code{Refines} leaves free is taken from the SM state.
+      encoder's \code{u32} counter is SM's counter modulo $2^{32}$. The SM state
+      supplies the header that \code{Refines} leaves free.
     \item $RM$: \code{Braid}'s message map \code{absMsg}, followed by the chunk map
       $c \mapsto (c.\code{index}, c.\code{data})$ into SM.
     \item \code{send\_chunked} and \code{receive\_chunked} cover every arm of both machines.
@@ -168,7 +167,7 @@ theorem code_correctness_error_le (sampleInitKey : ProbComp InitKey)
     \item The payload $p$ gives 16 slot polynomials over $\mathrm{GF}(2^{16})$, each of degree
       $< K$.
     \item Honest state: every stored point lies on the slot polynomial of $p$. An honest chunk
-      adds a point of the same polynomial, or is skipped.
+      carries one point of each slot polynomial. The decoder stores each point or skips it.
     \item $K$ points with distinct $x$ fix a polynomial of degree $< K$, so a decoded value is $p$.
     \item \code{polyStreamDecoder\_sound}: one theorem for the four streams, $K \in \{3, 36, 30, 5\}$.
     \item The law is safety only: a decoder that never decodes meets it too.
@@ -208,8 +207,8 @@ theorem code_correctness_error_le (sampleInitKey : ProbComp InitKey)
       $\ \mathbb{E}[V_1(s_1')] \le \mathbb{E}[V_2(s_2')] \le V_2(s_2) + c$, with $c = \varepsilon$
       for a send and $c = 0$ otherwise. First $\le$: the states are related again, or SM failed
       and $V_2 \ge 1 \ge V_1$ (slide \ref{fr:oblig}).
-    \item The bound survives the infimum and the cap. If no related $s_2$ exists, $V_1 = 1$. No witness
-      is chosen, and the games need not show the adversary equal values
+    \item The bound survives the infimum and the cap. If no related $s_2$ exists, $V_1 = 1$. The proof
+      chooses no witness, and the games need not show the adversary equal values
       (\code{correctness\_error\_le\_of\_budgeted\_transfer}).
   \end{itemize}
 \end{frame}
