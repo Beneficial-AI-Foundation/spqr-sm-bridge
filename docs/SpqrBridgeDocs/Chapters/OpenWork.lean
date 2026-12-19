@@ -13,7 +13,7 @@ open Informal
 set_option doc.verso true
 set_option pp.rawOnError true
 
-#doc (Manual) "Open work" =>
+#doc (Manual) "Appendix B. Open work" =>
 %%%
 tag := "open-work"
 %%%
@@ -59,81 +59,51 @@ tag := "open-work"
   * Open
 :::
 
-The next step is a number for $`\varepsilon`.
-
 # Toward a numerical bound
 
-secure-messaging proves a number for its own ML-KEM-768, `MLKEM.mlkem768Scheme`:
-`deltaCorrect_mlkem768` bounds its correctness error by $`2^{-164.8}`, under the hypothesis
-`CoefficientFailureBound`. The bridge bounds $`q \cdot \varepsilon` with $`\varepsilon` the
-error of `codeKem`. The two KEMs are different Lean models, and neither is libcrux. To get a
-number, relate them:
+secure-messaging bounds the correctness error of its own ML-KEM-768, `MLKEM.mlkem768Scheme`, by
+$`2^{-164.8}` (`deltaCorrect_mlkem768`, under the hypothesis `CoefficientFailureBound`). The
+error $`\varepsilon` of `codeKem` is the error of a different Lean model. To get a number, relate
+the two models:
 
-1. *The samplers.* Both models cap `SampleNTT`, as FIPS 203 Appendix B permits, and return the
-   zero polynomial when the cap is reached. VCVio's instance stops after 280 byte triples, and
-   SparsePostQuantumRatchet-verify after 1024 (#799). A run that succeeds within 280 triples
-   also succeeds within 1024, with the same polynomial. So the two samplers agree outside the
-   event that a run of 280 triples fails.
-2. *The primitives.* Both models use opaque hash functions: `Fips203.stdPrimitives`, and VCVio's
-   SHA3 and SHAKE. A hypothesis that they compute the same functions is necessary.
-3. *The rest of ML-KEM.* Prove that the two FIPS 203 models agree on key generation,
-   encapsulation and decapsulation, given 1 and 2.
-4. *The workaround for #788.* `codeKem` applies it only to states that the model wrote. There,
-   the words of $`e_2` are 0, 1, 2, 3327 and 3328, and the Rust body returns `None`.
-   SparsePostQuantumRatchet-verify proves this as `encaps2EffectiveState_stateOut`.
+1. *Samplers.* Both models cap `SampleNTT` (FIPS 203, Appendix B): VCVio after 280 byte triples,
+   SparsePostQuantumRatchet-verify after 1024 (#799). They agree unless a run of 280 triples
+   fails.
+2. *Primitives.* Both use opaque hash functions. A hypothesis that they compute the same
+   functions is necessary.
+3. *ML-KEM.* Prove that the two FIPS 203 models agree on key generation, encapsulation and
+   decapsulation, given 1 and 2.
+4. *The workaround for #788.* On states that the model wrote, the Rust body returns `None`
+   (`encaps2EffectiveState_stateOut`).
 
-Then $`\varepsilon \le \varepsilon_{\mathrm{SM}} + \delta`, where $`\varepsilon_{\mathrm{SM}}` is
-the error of `mlkem768Scheme` and $`\delta` bounds the probability that one of the nine
-`SampleNTT` runs for the matrix fails within 280 triples. Key generation samples the 3×3 matrix
-from the seed $`\rho`. Encapsulation and the re-encryption in decapsulation rebuild the same
-matrix from the same $`\rho`, so these are the only runs. If one run fails with probability at
-most $`\delta_1`, then $`\delta \le 9\,\delta_1`. A bound on $`\delta_1` needs a hypothesis on
-SHAKE128, because it is opaque in both models.
+Then $`\varepsilon \le \varepsilon_{\mathrm{SM}} + \delta`, where $`\delta` bounds the
+probability that one of the nine `SampleNTT` runs for the $`3 \times 3` matrix fails within 280
+triples. If one run fails with probability at most $`\delta_1`, then $`\delta \le 9\,\delta_1`.
+A bound on $`\delta_1` needs a hypothesis on SHAKE128.
 
-The step from these models to libcrux stays trusted. libcrux has no cap, so it agrees with each
-model outside the event that the model reaches its cap. Its incremental API has no standard. The
-evidence for both is testing, not proof.
+The step from these models to libcrux stays trusted, with testing as evidence.
 
 # Transfer of other properties
 
-The method transfers a bound that secure-messaging proves with
-`correctness_error_le_of_potential`. A new theorem of secure-messaging, for example key secrecy,
-authentication or security against injected messages, needs more than this repository gives.
+The method transfers a bound proved by `correctness_error_le_of_potential`. Key secrecy,
+authentication or security against injected messages need more.
 
-These parts can be reused:
+The relations `ChunkedRel`, `RA` and `RM`, the facts about the Rust erasure code, the adapter
+`codeScheme`, the epoch bound and `bridgeObligations` can be reused. The following parts hold
+only for correctness:
 
-* the relations `ChunkedRel`, `RA` and `RM`, with the proofs for every arm,
-* the facts about the Rust erasure code: `polyStreamDecoder_sound`, `PolyEncoderChunk` and
-  `next_chunk_wrap`,
-* the adapter `codeScheme`, the epoch bound and the proof of the three obligations
-  (`bridgeObligations`).
+* `RecvRel` lets the code do anything when secure-messaging refuses. For authentication, refusing
+  a forged message is the wanted behavior.
+* The *init* obligation compares supports, not distributions.
+* `CodeGameInv` and the epoch bound assume that the other party sent every delivered message.
+* `GameRel` relates only the fields of the correctness game.
 
-These parts hold only for correctness:
-
-* If secure-messaging refuses, `RecvRel` lets the code do anything. For authentication, the
-  refusal of a forged message is the wanted behavior, so it cannot pay for an acceptance by the
-  code.
-* The *init* obligation compares supports only, not distributions.
-* The invariant `CodeGameInv` and the epoch bound assume that the other party sent every
-  delivered message.
-* `GameRel` relates the fields of the correctness game only.
-
-A security property needs a transfer theorem of the form
+A security property needs a transfer of the form
 $$`\mathrm{Adv}_{\mathrm{code}}(\adv) \le \mathrm{Adv}_{\mathrm{SM}}(\adv') + \delta,`
-where $`\adv'` is an adversary against secure-messaging built from $`\adv`. Its premises must
-show:
+with $`\adv'` built from $`\adv`. Its premises must show that the adversary sees the same outputs
+in both games, that the initial distributions are related, that both machines accept or refuse
+the same injected messages, that the exposure oracles correspond (including the leaked
+randomness, which the current coupling ignores), and that the assumptions on the primitives hold
+for the code's primitives.
 
-* The adversary sees the same outputs in both games, at every query, and in both worlds of a
-  distinguishing game.
-* The distributions of the initial states are related, not only their supports.
-* On an injected message, the code and secure-messaging both accept or both refuse. The parsers
-  and the serializers agree.
-* The exposure oracles correspond: corrupted states, leaked randomness and challenge keys. The
-  current coupling of the sends ignores the leaked randomness. The code leaks the buffer that
-  `fill_bytes` returned. In the two sampling states it has the same bytes as the leak of
-  secure-messaging, but nothing proves this yet.
-* The assumptions on the primitives hold for the primitives of the code, for example that HMAC
-  is a PRF. Today these primitives are opaque.
-
-The relation does not need to be a bijection. The information that it drops must not be visible
-to the adversary. Liveness needs progress laws for the decoder and assumptions about delivery.
+Liveness needs progress laws for the decoders and assumptions about delivery.

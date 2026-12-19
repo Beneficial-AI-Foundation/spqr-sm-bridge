@@ -31,9 +31,9 @@ tag := "sm-proof"
 - {Informal.citet SCKA25}[]
 - {Informal.citet MLKEM_Braid}[]
 
-This chapter states the result of secure-messaging that the bridge moves to the code, and the
-method of its proof. The bridge reuses the invariant and the one-step bounds of that proof. It
-does not prove them again. The full statements are in the
+This chapter states the result of secure-messaging that SpqrBridge transfers, and the method of
+its proof. SpqrBridge reuses the invariant and the one-step bounds of that proof. The full
+statements are in the
 [secure-messaging blueprint](https://beneficial-ai-foundation.github.io/secure-messaging/Sparse-Continuous-Key-Agreement/).
 
 :::group "sm_results"
@@ -50,10 +50,9 @@ scheme $`S` against $`\adv` is $`1 - \Pr\bigl[\Exp{\textsf{cor}}{S}(\adv) = 1\bi
 
 # The potential method
 
-ML-KEM Braid correctness is a property of a run, not of one call. The two keys of an epoch come
-from calls of different parties, with any number of queries between them. Only the party states
-carry the secret key and the ciphertext from one call to the next. So the proof needs a fact
-about both states that every query keeps: an invariant.
+Correctness is a property of a run: the two keys of an epoch come from calls of different
+parties, with any number of queries between them. So the proof needs an invariant on both party
+states.
 
 :::defTitle "sm_potential_method" "Correctness from an invariant and a potential"
 :::
@@ -94,44 +93,35 @@ first stage of the encapsulation that the run sampled.
 * The recorded messages carry chunks of the payloads that $`T` defines.
 * Both key tables are read from $`T`, so the keys of a completed epoch are equal.
 
-$`T` exists only in the proof. A fact about one call cannot say "this ciphertext was made for
-the key pair in the other party's state". The invariant says it, through $`T`.
+$`T` exists only in the proof. Through $`T`, the invariant says that a ciphertext was made for
+the key pair in the other party's state.
 ::::
 
 :::defTitle "sm_failure_potential" "The failure potential of ML-KEM Braid"
 :::
 
 ::::definition "sm_failure_potential" (parent := "sm_results") (lean := "Braid.failurePotential") (uses := "sm_braid_invariant")
-`failurePotential s` is 1 if the flag of $`s` is `false`. If not, it is the probability that
-the epochs that the two states already carry fail to decapsulate. It reads both party states,
-because no single call holds the secret key and the ciphertext together. A send raises the
-expected potential by at most $`\varepsilon`, the correctness error of the KEM.
+`failurePotential s` is 1 if the flag of $`s` is `false`. Otherwise it is the probability that
+the epochs that the two party states carry fail to decapsulate. A send raises the expected
+potential by at most $`\varepsilon`, the correctness error of the KEM.
 ::::
 
-The stream decoders of the model satisfy the law `StreamDecoder.Sound` of the node
-[`erasure_code_streaming`](https://beneficial-ai-foundation.github.io/secure-messaging/Erasure-Codes/Erasure-Code-Payloads-and-Streaming/#--informal-preview-erasure_code_streaming--statement)
-of secure-messaging: a decoder that receives chunks of a payload $`p` decodes nothing or $`p`. The
-law is a safety property only. A decoder that never decodes satisfies it.
+A stream decoder is *sound*
+([`erasure_code_streaming`](https://beneficial-ai-foundation.github.io/secure-messaging/Erasure-Codes/Erasure-Code-Payloads-and-Streaming/#--informal-preview-erasure_code_streaming--statement),
+`StreamDecoder.Sound`) if, on chunks of a payload $`p`, it decodes nothing or $`p`. This is a
+safety property: a decoder that never decodes is sound.
 
-The node
 [`mlkem_braid_correctness`](https://beneficial-ai-foundation.github.io/secure-messaging/Sparse-Continuous-Key-Agreement/ML-KEM-Braid/#--informal-preview-mlkem_braid_correctness--statement)
-of secure-messaging (`Braid.correctness_error_le`) proves the bound $`q\varepsilon` for ML-KEM
-Braid, if the KEM has correctness error at most $`\varepsilon` and the four stream decoders are
-sound. The proof applies {bpref "sm_potential_method"}[] with the invariant `CorrectnessInv` and the
-potential `failurePotential`.
+(`Braid.correctness_error_le`) proves the bound $`q\varepsilon` for ML-KEM Braid with sound
+stream decoders, by {bpref "sm_potential_method"}[] with `CorrectnessInv` and `failurePotential`.
 
 # SPQR
 
-The node
 [`spqr_protocol_correctness`](https://beneficial-ai-foundation.github.io/secure-messaging/Sparse-Continuous-Key-Agreement/SPQR/#--informal-preview-spqr_protocol_correctness--statement)
-of secure-messaging (`SPQR.correctness_error_le`) proves the same bound for
-`SPQR.scheme P auth sampleInitKey`. Its proof translates each `SPQR.Chunked` game state to an
-ML-KEM Braid game state and reuses the invariant and the potential. One query differs: a plain
-vector chunk that arrives at a party in `ct1Acknowledged` (the deviation `lateEkChunk`). The
-translation relabels it as an acknowledging chunk, and the proof adds the invariant `Ct1AckInv`
-for this case.
+(`SPQR.correctness_error_le`) proves the same bound for `SPQR.scheme P auth sampleInitKey`. It
+translates each game state to an ML-KEM Braid game state and reuses the invariant and the
+potential. For the deviation `lateEkChunk`, it adds the invariant `Ct1AckInv`.
 
-The bridge does not use `SPQR.correctness_error_le` itself. It uses the parts of its proof: the
-invariant `CorrectnessInv` together with `Ct1AckInv`, the potential `failurePotential`, and the
-facts that each query keeps the invariant and that a send adds at most $`\varepsilon`. The
-chapter {ref "transfer"}[Transfer of the bound] applies these parts to the game of the code.
+SpqrBridge uses the parts of this proof, not the theorem: the invariant `CorrectnessInv` with
+`Ct1AckInv`, the potential `failurePotential`, and the one-step facts. The chapter
+{ref "transfer"}[Transfer of the bound] applies them to the game of the code.

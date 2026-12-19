@@ -27,14 +27,10 @@ set_option pp.rawOnError true
 tag := "randomness"
 %%%
 
-SparsePostQuantumRatchet-verify has no probabilities: a theorem about `States.send` holds for
-every RNG state. secure-messaging bounds a probability: each send of `SPQR.Chunked` samples its
-coins. A bound for the code needs a distribution on the bytes that the code reads.
-
-The bridge models the RNG as an *oracle*: a send calls `fill_bytes`, and the game answers each
-call with uniform bytes. Only `send` reads random bytes. `recv` is a function. This chapter
-builds the probabilistic send of the code in three layers, and it states the assumption that
-connects the oracle to a real generator.
+The extracted `send` is deterministic in its RNG state, but the bound of secure-messaging is about
+a probabilistic `send`. SpqrBridge treats `fill_bytes` as an *oracle*: the game answers each call
+with uniform bytes. This chapter builds the probabilistic send of the code in layers, and states
+the assumption `IdealRng` that connects the oracle to a real generator.
 
 ::: bridgeSendLayersFigure
 :::
@@ -56,12 +52,11 @@ answer is a slice of bytes. `sendLen s` is the number of bytes that a send from 
 * 32 in `HeaderReceived` (the first encapsulation stage),
 * 0 in every other state.
 
-`sendBuf s` queries `fill_bytes` once with a buffer of `sendLen s` bytes, or not at all if
-`sendLen s = 0`. `sendRest s b` is the extracted `send`, run with the constant generator
-`constRng b`, whose `fill_bytes` returns `b`. SparsePostQuantumRatchet-verify defines `sendLen`,
-`constRng` and `sendRest`. `sendProg s` runs `sendBuf s`, and for its answer `b` it returns `b` and
-`sendRest s b`. `runProg i p rng` runs an oracle program `p` with the `fill_bytes` of a real RNG
-`i`, from the state `rng`.
+`sendBuf s` queries `fill_bytes` once for `sendLen s` bytes, or not at all if `sendLen s = 0`.
+`sendRest s b` is the extracted `send` with a generator whose `fill_bytes` returns `b`.
+`sendProg s` runs `sendBuf s` and, on the answer `b`, returns `b` and `sendRest s b`.
+`runProg i p rng` runs an oracle program `p` with the `fill_bytes` of an RNG `i` from the state
+`rng`.
 
 :::leanPillCaption "the calls of fill_bytes"
 :::
@@ -85,8 +80,8 @@ noncomputable def sendProg (s : States) :
 ```
 ::::
 
-In `sendProg`, only the calls to `fill_bytes` are written by hand. The rest is the extracted
-code. The next theorem proves that the hand-written calls are those of the extracted `send`.
+Only `sendBuf` is written by hand. The next theorem proves that it makes the calls of the
+extracted `send`.
 
 :::defTitle "bridge_send_eq_prog" "The program is the extracted send"
 :::
@@ -108,9 +103,8 @@ theorem send_eq_prog {R : Type} (i₁ : rand_1.rng.Rng R) (i₂ : rand_core_1.Cr
 
 :::proof "bridge_send_eq_prog"
 By cases on the state. In `KeysUnsampled` and `HeaderReceived`, the extracted `send` calls
-`fill_bytes` once, with a buffer of 64 or 32 zero bytes, and then runs a function of the answer.
-In the other states it does not call `fill_bytes`. The proof unfolds the extracted code to this
-shape, and the result holds for an RNG of any type.
+`fill_bytes` once, with 64 or 32 bytes, and then runs a function of the answer. In the other
+states it does not call `fill_bytes`.
 :::
 
 # Layer 3: uniform answers
@@ -119,14 +113,11 @@ shape, and the result holds for an RNG of any type.
 :::
 
 ::::definition "bridge_uniform_send" (parent := "bridge_randomness") (lean := "SpqrBridge.unifImpl, SpqrBridge.sampleB, SpqrBridge.codeSendA, SpqrBridge.codeSendRleak, SpqrBridge.sampleBuf") (uses := "bridge_send_program")
-`unifImpl` answers a query $`s` with $`|s|` uniform bytes (`sampleB`). The answer does not depend
-on the content of $`s`. `codeSendA s` runs `sendProg s` with `unifImpl`, and it returns
-`stepOf` of the result: the key, the message, the epoch and the next state if the send succeeds,
-and `none` if it fails. `codeSendRleak s` also returns the buffer, which is the randomness that a
-send leaks.
-
-Equivalently, `codeSendA s` samples a buffer $`b` and returns the deterministic `sendStep s b`.
-Only the sample is random.
+`unifImpl` answers a query $`s` with $`|s|` uniform bytes (`sampleB`). `codeSendA s` runs
+`sendProg s` with `unifImpl` and returns the key, the message, the epoch and the next state, or
+`none` if the send fails. `codeSendRleak s` also returns the buffer, which is the leaked
+randomness. Equivalently, `codeSendA s` samples a buffer $`b` and returns the deterministic
+`sendStep s b`.
 
 :::leanPillCaption "uniform answers to fill_bytes"
 :::
@@ -152,15 +143,13 @@ noncomputable def codeSendA (s : States) :
 :::
 
 ::::definition "bridge_code_scheme" (parent := "bridge_randomness") (lean := "SpqrBridge.InitKey, SpqrBridge.initAState, SpqrBridge.initBState, SpqrBridge.codeScheme") (uses := "bridge_uniform_send")
-`InitKey` is the type of initial keys `k` with $`|k| + 32 \le` `Usize.max`. `init_a` and
-`init_b` succeed on `k` if and only if `k` has this bound. `initAState k` and `initBState k`
-are their results.
+`InitKey` is the type of initial keys `k` with $`|k| + 32 \le` `Usize.max`, the keys on which
+`init_a` and `init_b` succeed. `codeScheme sampleInitKey` is the SCKA scheme with initial keys
+from `sampleInitKey`, initial states `initAState k` and `initBState k`, the send `codeSendA` and
+the receive `recvStep` for both parties.
 
-`codeScheme sampleInitKey` is the SCKA scheme with initial keys from `sampleInitKey`, initial
-states `initAState k` and `initBState k`, the send `codeSendA` for both parties, and the receive
-`recvStep`. A panic, a divergence or a Rust `Err` of the code is a refused call (`none`). A
-refused send leaves the game state unchanged. A refused receive of a recorded message sets the
-flag `correct` to false, so it counts as a correctness failure.
+A panic, a divergence or a Rust `Err` is a refused call (`none`). A refused send leaves the game
+state unchanged. A refused receive of a recorded message sets the flag `correct` to false.
 
 :::leanPillCaption "the code as an SCKA scheme"
 :::
@@ -186,9 +175,8 @@ def InitKey : Type := {k : Slice Std.U8 // k.length + 32 ≤ Std.Usize.max}
 
 # A real generator
 
-`codeScheme` answers `fill_bytes` with `unifImpl`. A real RNG is a value of a type `R` with a
-`fill_bytes` function. The next definition states, in Lean, when such a generator behaves like
-`unifImpl`.
+A real RNG is a type `R` with a `fill_bytes` function. The next definition states when such a
+generator behaves like `unifImpl`.
 
 :::defTitle "bridge_ideal_rng" "Ideal generator"
 :::
@@ -202,9 +190,9 @@ number. `IdealRng i seed n` holds if, for every program `p` with `ByteBound p n`
 with `i` from a state that `seed` samples has the same distribution as running `p` with
 `unifImpl`.
 
-The state is sampled once and passes through all the queries of `p`. So the statement is about
-the joint distribution of the answers. A failure of `fill_bytes` within the budget is an
-observable result, and `unifImpl` never fails.
+The state is sampled once and passes through all the queries of `p`, so `IdealRng` is about the
+joint distribution of the answers. A failure of `fill_bytes` within the budget is an observable
+result, and `unifImpl` never fails.
 
 :::leanPillCaption "bounded byte budget"
 :::
@@ -230,9 +218,9 @@ def IdealRng {R : Type} (i : rand_1.rng.Rng R) (seed : ProbComp R) (n : ℕ) : P
 :::
 
 ::::theorem "bridge_ideal_rng_tape" (parent := "bridge_randomness") (lean := "SpqrBridge.idealRng_tape, SpqrBridge.tapeRng, SpqrBridge.tapeSeed") (uses := "bridge_ideal_rng")
-For every $`n`, `IdealRng tapeRng (tapeSeed n) n`. Here `tapeSeed n` samples a list of $`n`
-uniform bytes, and `tapeRng` answers each call of `fill_bytes` with the next bytes of the list.
-So `IdealRng` is not empty.
+For every $`n`, `IdealRng tapeRng (tapeSeed n) n`, where `tapeSeed n` samples $`n` uniform bytes
+and `tapeRng` answers each call of `fill_bytes` with the next bytes. So `IdealRng` is
+satisfiable.
 
 :::leanPillCaption "uniform tape"
 :::
@@ -250,19 +238,16 @@ uniform list of $`m` bytes followed by an independent uniform list of $`n - m` b
 uniform for the remaining program.
 :::
 
-If $`n \ge 1` and `seed` has fewer than $`256^n` values, then no generator meets
-`IdealRng i seed n`. A program that asks for $`n` bytes has $`256^n` results under `unifImpl`,
-and fewer from `seed`. This remark is not proved in Lean.
+*Remark* (not proved in Lean). If $`n \ge 1` and `seed` has fewer than $`256^n` values, no
+generator meets `IdealRng i seed n`.
 
 :::defTitle "bridge_send_bridge" "One extracted send from an ideal generator"
 :::
 
 ::::theorem "bridge_send_bridge" (parent := "bridge_randomness") (lean := "SpqrBridge.realSendA, SpqrBridge.send_bridge") (uses := "bridge_ideal_rng, bridge_send_eq_prog, bridge_uniform_send")
-`realSendA i₁ i₂ seed s` samples a state `rng` from `seed`, runs the extracted
-`States.send i₁ i₂ s rng`, drops the final state, and returns `stepOf` of the result.
-
-Let `IdealRng i₁ seed 64`. Then, for every state `s`, `realSendA i₁ i₂ seed s` and `codeSendA s`
-have the same distribution.
+`realSendA i₁ i₂ seed s` samples `rng` from `seed`, runs `States.send i₁ i₂ s rng` and drops the
+final RNG state. Let `IdealRng i₁ seed 64`. Then, for every state `s`, `realSendA i₁ i₂ seed s`
+and `codeSendA s` have the same distribution.
 
 :::leanPillCaption "extracted send under an ideal generator"
 :::
@@ -275,10 +260,8 @@ theorem send_bridge {R : Type} (i₁ : rand_1.rng.Rng R) (i₂ : rand_core_1.Cry
 ::::
 
 :::proof "bridge_send_bridge"
-By {uses "bridge_send_eq_prog"}[], `States.send` is `runProg` of the oracle program
-`sendResult s`. That program asks for at most 64 bytes (`sendResult_byteBound`). So
-`IdealRng i₁ seed 64` applies to it, and its distribution is that of the program under
-`unifImpl`, which is `codeSendA s`.
+By {uses "bridge_send_eq_prog"}[], `States.send` is `runProg` of `sendResult s`, which asks for
+at most 64 bytes (`sendResult_byteBound`). Apply `IdealRng i₁ seed 64`.
 :::
 
 :::defTitle "bridge_real_scheme" "The scheme with a real generator"
@@ -286,9 +269,8 @@ By {uses "bridge_send_eq_prog"}[], `States.send` is `runProg` of the oracle prog
 
 ::::definition "bridge_real_scheme" (parent := "bridge_randomness") (lean := "SpqrBridge.realScheme") (uses := "bridge_code_scheme, bridge_send_bridge")
 `realScheme sampleInitKey i₁ i₂ seed` is `codeScheme sampleInitKey` with the send
-`realSendA i₁ i₂ seed` for both parties. Each send samples a new generator state from `seed`
-and drops the final state. No state passes from one send to the next. The leaking sends are
-those of `codeScheme`.
+`realSendA i₁ i₂ seed` for both parties. No RNG state passes from one send to the next. The
+leaking sends are those of `codeScheme`.
 
 :::leanPillCaption "the scheme with a real generator"
 :::
@@ -324,23 +306,19 @@ theorem realScheme_correctnessExp (sampleInitKey : ProbComp InitKey) {R : Type}
 ::::
 
 :::proof "bridge_real_scheme_exp"
-The two schemes differ only in their sends, and by {uses "bridge_send_bridge"}[] the sends have
-the same distribution from every state. `correctnessExp_evalDistEq` lifts this equality of the
-send oracles to the whole experiment.
+The schemes differ only in their sends, which have the same distribution by
+{uses "bridge_send_bridge"}[]. `correctnessExp_evalDistEq` lifts this to the experiment.
 :::
 
 # What stays outside Lean
 
-* `realScheme` samples a new generator state for each send. This choice is part of the scheme.
-  It is not a theorem. A tape of 64 bytes cannot answer two sends of 64 bytes, so the result does
-  not cover one generator over a whole run.
-* libsignal passes `rand::rngs::OsRng`, which calls `getrandom`. `IdealRng` is an exact equality
-  of distributions, and no theorem connects it to the kernel source. A new `OsRng` handle does
-  not reset the kernel source.
-* `send_total` ({bpref "bridge_send_total"}[]) rules out a refused send on a reachable state,
-  for a buffer of length `sendLen s`. It does not say that `fill_bytes` succeeds.
-* The coupling of the sends ignores the leaked randomness. A security proof needs the joint
-  distribution of the leak, the message, the key and the next state.
+* `realScheme` samples a new generator state for each send. This is a choice in the scheme, not a
+  theorem. One generator over a whole run is not covered.
+* libsignal passes `rand::rngs::OsRng`, which calls `getrandom`. No theorem connects `IdealRng` to
+  the kernel source.
+* `send_total` ({bpref "bridge_send_total"}[]) excludes a refused send on a reachable state for a
+  buffer of length `sendLen s`. It does not say that `fill_bytes` succeeds.
+* The coupling of the sends ignores the leaked randomness. A security proof needs its joint
+  distribution with the message, the key and the next state.
 
-The chapter {ref "design-notes"}[Design notes] compares this model of the RNG with three other
-models.
+The appendix {ref "design-notes"}[Design notes] compares this model of the RNG with three others.

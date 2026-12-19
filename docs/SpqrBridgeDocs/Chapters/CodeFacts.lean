@@ -31,13 +31,12 @@ tag := "code-facts"
 The facts about the extracted code that the transfer uses, and their proofs.
 :::
 
-`BridgeObligations` has three fields. Each field is a statement about the code, and theorems of
-SparsePostQuantumRatchet-verify prove it. The three nodes below quote the proofs in
-`SpqrBridge/Obligations.lean`.
-
-Each proof uses the shape invariant `ShapeInv` of SparsePostQuantumRatchet-verify. Every state of
-a run of the code satisfies it (`codeReach_shapeInv`): the initial states do (`init_a_ok`,
-`init_b_ok`), and each successful step keeps it (`shapeInv_send`, `shapeInv_recv`).
+`BridgeObligations` has three fields, each a statement about the code. They take the premises
+that the invariant `CodeGameInv` supplies: a reachable state, an epoch below $`2^{64} - 1`, a
+buffer of length `sendLen s`, and, for `recv`, a message that the other party sent in the same
+run. Theorems of SparsePostQuantumRatchet-verify prove them, with its shape invariant
+`ShapeInv`. Every state of a run satisfies `ShapeInv` (`codeReach_shapeInv`, from `init_a_ok`,
+`init_b_ok`, `shapeInv_send` and `shapeInv_recv`).
 
 :::defTitle "bridge_send_total" "A reachable send succeeds"
 :::
@@ -61,9 +60,8 @@ theorem send_total (s : States) (n : ℕ) (buf : Slice Std.U8) (hreach : ReachPa
 ::::
 
 :::proof "bridge_send_total"
-`ReachParty s n` gives a `BraidModel` state that `s` refines (`reachParty_refines`), and
-`ShapeInv s`. Then the upstream `send_ok` with `codePrims_seededAgrees` gives the result. The
-bound on the epoch is not used.
+`ReachParty s n` gives a `BraidModel` state that `s` refines (`reachParty_refines`) and
+`ShapeInv s`. Apply `send_ok` with `codePrims_seededAgrees`. The epoch bound is not used.
 :::
 
 :::defTitle "bridge_recv_complete" "A reachable receive is complete"
@@ -92,12 +90,10 @@ theorem recv_complete (s : States) (n : ℕ)
 ::::
 
 :::proof "bridge_recv_complete"
-The upstream `recv_ok` bounds the epoch of the state, not of the message. The two bounds differ
-only for a stale message, which has a lower epoch than the state. A stale message leaves the
-state unchanged and outputs no key (`codeRecv_stale`), and `recv_refines` gives the rest. For any
-other message, the bound on the message gives the bound on the state. This is
-`recv_complete_of_state_epoch`. The version with the bound on the state is `recv_ok` with
-`ShapeInv s`, which `ReachRecv s msg n` gives.
+`recv_ok` bounds the epoch of the state, not of the message. The bounds differ only for a stale
+message, which leaves the state unchanged and outputs no key (`codeRecv_stale`), and there
+`recv_refines` applies. For other messages, the bound on the message gives the bound on the state
+(`recv_complete_of_state_epoch`), and `recv_ok` applies with `ShapeInv s`.
 :::
 
 :::defTitle "bridge_send_refines_bytes" "A reachable send uses the bytes of the RNG"
@@ -111,8 +107,7 @@ Let `ReachParty s n`, let the epoch of `s` plus one be less than $`2^{64}`, let 
 
 This is the field `send_refines_bytes`, issue
 [#787](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/issues/787),
-statement 5. It names the bytes that `send_refines` leaves open: they are the buffer that
-`fill_bytes` returned.
+statement 5. It names the bytes that `send_refines` leaves open.
 
 :::leanPillCaption "A reachable send uses the bytes of the RNG"
 :::
@@ -130,16 +125,16 @@ theorem send_refines_bytes (s : States) (n : ℕ)
 ::::
 
 :::proof "bridge_send_refines_bytes"
-The upstream `send_ok` gives an `out'` with `codeSend s buf = some out'` and the three equations.
-`codeSend s buf = some out` gives `out = out'`. The bound on the epoch is not used.
+`send_ok` gives `out'` with `codeSend s buf = some out'` and the three equations, and
+`out = out'`. The epoch bound is not used.
 :::
 
 :::defTitle "bridge_obligations" "The facts `BridgeObligations`"
 :::
 
 ::::definition "bridge_obligations" (parent := "bridge_code_facts") (lean := "SpqrBridge.BridgeObligations")
-`BridgeObligations` is the proposition with the three fields `send_total`, `recv_complete` and
-`send_refines_bytes`. `send_chunked` and `receive_chunked` take it as a premise.
+`BridgeObligations` is the conjunction of `send_total`, `recv_complete` and
+`send_refines_bytes`. It is a premise of `send_chunked` and `receive_chunked`.
 
 :::leanPillCaption "the three facts"
 :::
@@ -192,17 +187,5 @@ The fields are {uses "bridge_send_total"}[], {uses "bridge_recv_complete"}[] and
 {uses "bridge_send_refines_bytes"}[].
 :::
 
-The fields take the premises that the proof can supply from the invariant `CodeGameInv` of the
-code's game:
-
-* the state is reachable (`ReachParty`): a run of the code's own sends, and of receives of sent
-  messages, ends in it,
-* the epoch leaves room for one more,
-* `send_total` and `send_refines_bytes` cover only buffers of length `sendLen s`: 64, 32 or 0
-  bytes,
-* `recv_complete` covers only messages that the other party sent in the same run (`ReachRecv`).
-
-The adapter maps a panic, a divergence and a Rust `Err` to a refused call. The game treats the
-two directions differently. A refused send leaves the game unchanged. A refused delivery of a
-recorded message sets the correctness flag to false. So the bound alone does not exclude a code
+*Remark.* A refused send leaves the game unchanged, so the bound alone does not exclude a code
 that refuses every send. `send_total` excludes it.
