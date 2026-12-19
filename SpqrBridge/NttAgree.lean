@@ -24,9 +24,9 @@ spqr-verify and VCVio both implement FIPS 203 Algorithms 9, 10 and 11 (`NTT`, `N
 
 The proofs of the first two are a simulation: an array `a` simulates a function `f`
 (`Sim a f`) when `a` has 256 entries and `a[i] = f i`. One butterfly, one block of
-butterflies, one layer and the whole transform keep `Sim`. For `MultiplyNTTs`, spqr-verify
-takes `γᵢ = ζ^(2·BitRev₇(i)+1)` and VCVio takes `±ζ^BitRev₇(64 + ⌊i/2⌋)`. They agree because
-`ζ^128 = -1` (`gammaForPair_eq`).
+butterflies, one layer and the whole transform keep `Sim`. For `MultiplyNTTs`, VCVio's
+`multiplyNTTs_pair` gives each coefficient pair as `BaseCaseMultiply` with `nttGamma i`, which
+is spqr-verify's `γᵢ = ζ^(2·BitRev₇(i)+1)` (`gammaForPair_eq`).
 
 VCVio's layer functions and its array read are private. The file restates them
 (`vNttLayer`, `vInvNttLayer`, `getZ'`, `nInv'`) and proves by `rfl` that VCVio's public
@@ -152,7 +152,7 @@ theorem sim_inner (c : ℕ) : ∀ (t : ℕ) (a : Array Coeff) (f : Fin Fips203.n
     simp only [innerF, List.range'_succ, List.foldl_cons, Fips203.nttInnerLoop] at this ⊢
     exact this
 
-/-- `ζ^BitRev₇(k)` is the same in both tables. -/
+/-- Let `i < 128`. Then spqr-verify's table `bitRev7Table` and VCVio's `bitRev7` agree at `i`. -/
 theorem bitRev7Table_val (i : Fin 128) : (Fips203.bitRev7Table i).val = bitRev7 i.val := by
   revert i; decide
 
@@ -174,7 +174,9 @@ theorem sim_middle (c : ℕ) : ∀ (b : ℕ) (a : Array Coeff) (f : Fin Fips203.
     Sim (layerF a len k b c).1 (Fips203.nttMiddleLoop f len startOff k c h_pos h_fit h_k).1 ∧
       (layerF a len k b c).2 = k + c := by
   induction c with
-  | zero => intro b a f len k startOff hst h_pos h_fit h_k h; simpa [layerF, Fips203.nttMiddleLoop] using h
+  | zero =>
+    intro b a f len k startOff hst h_pos h_fit h_k h
+    simpa [layerF, Fips203.nttMiddleLoop] using h
   | succ c ih =>
     intro b a f len k startOff hst h_pos h_fit h_k h
     subst hst
@@ -448,72 +450,41 @@ theorem toRq_invNtt (f : Fin Fips203.n → Fips203.Zq) :
 
 /-! ## `MultiplyNTTs` -/
 
-/-- VCVio's `multiplyNTTs`, with `getZ'` for the private `getZ`. -/
-def vMultiplyNTTs (fHat gHat : Tq) : Tq :=
-  let fa := fHat.toArray
-  let ga := gHat.toArray
-  ⟨Vector.ofFn fun idx =>
-    let pos := idx.val
-    let group := pos / 4
-    let z := getZ' zetaArray (64 + group)
-    let gamma := if (pos / 2) % 2 == 0 then z else -z
-    let base := (pos / 2) * 2
-    let a0 := getZ' fa base
-    let a1 := getZ' fa (base + 1)
-    let b0 := getZ' ga base
-    let b1 := getZ' ga (base + 1)
-    let c := baseCaseMultiply a0 a1 b0 b1 gamma
-    if pos % 2 == 0 then c.1 else c.2⟩
-
-/-- VCVio's `multiplyNTTs` is `vMultiplyNTTs`. -/
-theorem multiplyNTTs_eq_vMultiplyNTTs (fHat gHat : Tq) :
-    MLKEM.Concrete.multiplyNTTs fHat gHat = vMultiplyNTTs fHat gHat := rfl
-
-/-- `2 · BitRev₇(i) + 1` is `BitRev₇(64 + ⌊i/2⌋)` for even `i`, and that plus 128 for odd `i`. -/
-theorem two_bitRev7_add_one (i : Fin 128) :
-    2 * (Fips203.bitRev7Table i).val + 1 =
-      if i.val % 2 = 0 then bitRev7 (64 + i.val / 2) else bitRev7 (64 + i.val / 2) + 128 := by
-  revert i; decide
-
-/-- The twiddle `γᵢ` of spqr-verify is the signed table entry of VCVio. -/
-theorem gammaForPair_eq (m : ℕ) (hm : m < 128) :
-    zqEquiv (Fips203.gammaForPair ⟨m, hm⟩) =
-      if m % 2 = 0 then getZ' zetaArray (64 + m / 2) else -getZ' zetaArray (64 + m / 2) := by
-  have hk : 64 + m / 2 < 128 := by omega
-  rw [getZ'_zetaArray _ hk]
-  have h := two_bitRev7_add_one ⟨m, hm⟩
-  simp only [Fips203.gammaForPair, Fips203.zetaTable, map_pow, zqEquiv_ζ, bitRev7Table_val] at h ⊢
-  split_ifs at h ⊢ with hpar
-  · rw [h]
-  · have h128 : zeta ^ 128 = -1 := by
-      rw [← zqEquiv_ζ, ← map_pow, Fips203.ζ_pow_128, map_neg, map_one]
-    rw [h, pow_add, h128, mul_neg_one]
+/-- Let `i < 128`. Then spqr-verify's twiddle `γᵢ = ζ^(2·BitRev₇(i)+1)` is VCVio's `nttGamma i`. -/
+theorem gammaForPair_eq (i : Fin 128) : zqEquiv (Fips203.gammaForPair i) = nttGamma i := by
+  simp only [Fips203.gammaForPair, nttGamma, map_pow, zqEquiv_ζ, bitRev7Table_val]
 
 /-- spqr-verify's `MultiplyNTTs` and VCVio's `multiplyNTTs` give the same polynomial. -/
 theorem toTq_multiplyNTTs (f g : Fin Fips203.n → Fips203.Zq) :
     toTq (Fips203.multiplyNTTs f g) = MLKEM.Concrete.multiplyNTTs (toTq f) (toTq g) := by
-  rw [multiplyNTTs_eq_vMultiplyNTTs]
-  unfold vMultiplyNTTs
-  rw [toTq_toArray, toTq_toArray]
-  have hf := sim_toRq f
-  have hg := sim_toRq g
-  simp only [toTq, toRq]
-  refine congrArg (fun v => (⟨v⟩ : Tq)) (Vector.ext ?_)
-  intro i hi
-  have hi' : i < 256 := hi
-  have hm : i / 2 < 128 := by omega
-  have ha0 := hf.getZ (i / 2 * 2) (by omega)
-  have ha1 := hf.getZ (i / 2 * 2 + 1) (by omega)
-  have hb0 := hg.getZ (i / 2 * 2) (by omega)
-  have hb1 := hg.getZ (i / 2 * 2 + 1) (by omega)
-  have hγ := gammaForPair_eq (i / 2) hm
-  have h4 : i / 4 = i / 2 / 2 := by omega
-  simp only [Vector.getElem_ofFn, h4] at ⊢
-  simp only [toRq, Vector.toArray_ofFn] at ha0 ha1 hb0 hb1
-  simp only [Fips203.multiplyNTTs, Fips203.baseCaseMultiply, MLKEM.Concrete.baseCaseMultiply,
-    beq_iff_eq, ← hγ]
-  have e0 : 2 * (i / 2) = i / 2 * 2 := by ring
-  simp only [Fin.cast_mk, e0]
-  split_ifs <;> simp [map_add, map_mul, ha0, ha1, hb0, hb1]
+  have hc : ∀ (h : Fin Fips203.n → Fips203.Zq) (j : Fin polyBackend.degree),
+      polyBackend.coeff (toTq h).coeffs j = zqEquiv (h (Fin.cast ringDegree_eq j)) := by
+    intro h j; simp [toTq, toRq]
+  apply LatticeCrypto.TransformPoly.ext
+  apply LatticeCrypto.PolyBackend.ext_coeff
+  intro j
+  have hj : j.val < 256 := j.isLt
+  let p : Fin 128 := ⟨j.val / 2, by omega⟩
+  have hp := multiplyNTTs_pair (toTq f) (toTq g) p
+  rw [hc]
+  show _ = polyBackend.coeff (MLKEM.Concrete.multiplyNTTs (toTq f) (toTq g)).coeffs j
+  rw [hc f, hc f, hc g, hc g, ← gammaForPair_eq] at hp
+  rcases Nat.mod_two_eq_zero_or_one j.val with hpar | hpar
+  · have hj' : j = pairFst p := Fin.ext (by simp [p]; omega)
+    have := congrArg Prod.fst hp
+    rw [← hj'] at this
+    refine Eq.trans ?_ this.symm
+    have e : 2 * (j.val / 2) = j.val := by omega
+    simp only [Fips203.multiplyNTTs, Fips203.baseCaseMultiply, MLKEM.Concrete.baseCaseMultiply,
+      Fin.cast_mk, Fin.val_cast, hpar, ↓reduceIte, map_add, map_mul, p, pairSnd, e]
+    rfl
+  · have hj' : j = pairSnd p := Fin.ext (by simp [p]; omega)
+    have := congrArg Prod.snd hp
+    rw [← hj'] at this
+    refine Eq.trans ?_ this.symm
+    have e : 2 * (j.val / 2) + 1 = j.val := by omega
+    simp only [Fips203.multiplyNTTs, Fips203.baseCaseMultiply, MLKEM.Concrete.baseCaseMultiply,
+      Fin.cast_mk, Fin.val_cast, hpar, one_ne_zero, ↓reduceIte, map_add, map_mul, p, pairFst, e]
+    rfl
 
 end SpqrBridge
