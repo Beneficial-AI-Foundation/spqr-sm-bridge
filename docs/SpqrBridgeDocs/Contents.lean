@@ -71,7 +71,7 @@ error $`\varepsilon` has no numerical bound yet ({ref "open-work"}[Open work]).
 tag := "names"
 %%%
 
-The proof uses three state machines and two SCKA schemes. An *SCKA scheme* is the interface of
+The proof uses three state machines and three SCKA schemes. An *SCKA scheme* is the interface of
 secure-messaging for a continuous key agreement: an initial state for each party, a probabilistic
 `send` and a `recv`.
 

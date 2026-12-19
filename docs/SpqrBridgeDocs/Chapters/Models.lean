@@ -74,13 +74,14 @@ The extraction is deterministic: each result is a function of the arguments. A s
 `BraidModel` is the state machine of ML-KEM Braid §2.5 ({Informal.citet MLKEM_Braid}[]).
 SparsePostQuantumRatchet-verify writes it by hand in Lean (`Spqr/Specs/Braid/StateMachine`).
 
-* It has the eleven states and thirteen transitions of §2.5. Two sends read random bytes: key
-  generation reads 64 bytes, and the first encapsulation stage reads 32 bytes.
+* It has the eleven states and thirteen transitions of §2.5. Two sends take random bytes: key
+  generation and the first encapsulation stage. In the code, they read 64 and 32 bytes.
 * It has no Rust `Result`, no Aeneas failure and no RNG state. Epochs are natural numbers, and
   byte fields are lists of bytes.
   `BraidModel.send P σ r` takes the random bytes `r` as an argument.
-* It takes a record `P` of primitives. `CodeAgrees P` holds if `P` computes what the extracted
-  functions compute.
+* It takes a record `P` of primitives. `CodeAgrees P` holds if each successful result of an
+  extracted primitive is a result of `P`: on the same inputs, and for key generation and the first
+  encapsulation stage, on some random bytes.
 
 Where the code differs from §2.5, `BraidModel` follows the code. The code differs in two kinds of
 places. First, it uses other primitives: its `ek` check hashes `ek_vector ‖ ek_seed` and also

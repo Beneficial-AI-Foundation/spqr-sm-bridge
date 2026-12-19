@@ -279,8 +279,8 @@ Let $`\sigma` be the `BraidModel` state between `s` and `st`. All three read `se
   `SPQR.Chunked` step (`keysUnsampled_agree`, `headerReceived_agree`).
 * If it is 0, both results are fixed. Where the state sends a chunk, the encoder counter of the
   code is a `u32`, and that of `SPQR.Chunked` is a natural number. Both machines emit the chunk
-  whose index is the counter modulo $`2^{16}`, so they emit the same chunk (`next_chunk_wrap`). No bound on the counter is
-  needed.
+  whose index is the counter modulo $`2^{16}`, so they emit the same chunk (`next_chunk_wrap`).
+  The proof needs no bound on the counter.
 :::
 
 :::defTitle "bridge_receive_chunked" "The receives agree"

@@ -48,10 +48,13 @@ In this section, $`S_1` and $`S_2` are SCKA schemes with the same key type.
 
 ::::definition "bridge_game_rel" (parent := "bridge_transfer") (lean := "SpqrBridge.GameRel")
 Let $`R_A` and $`R_B` relate the party states of $`S_1` and $`S_2`, and let $`R_M` relate
-their messages. `GameRel RA RB RM s₁ s₂` holds if $`R_A` relates the states of party A in the
-game states $`s_1` and $`s_2`, $`R_B` relates the states of party B, $`R_M` relates the recorded
-messages and their send epochs are equal, and the key tables, the counters, the current epochs and
-the correctness flag are equal. We write $`s_1 \sim s_2`.
+their messages. `GameRel RA RB RM s₁ s₂` holds for game states $`s_1` and $`s_2` if:
+
+* $`R_A` relates the states of party A, and $`R_B` relates the states of party B,
+* $`R_M` relates the recorded messages, and their send epochs are equal,
+* the key tables, the counters, the current epochs and the correctness flag are equal.
+
+We write $`s_1 \sim s_2`.
 
 :::leanPillCaption "related game states"
 :::
