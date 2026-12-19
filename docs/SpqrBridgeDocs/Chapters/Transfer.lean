@@ -220,8 +220,8 @@ $`2^{64} - 2` sends happened, which $`q + 2 < 2^{64}` ensures.
 Let $`\mathit{Inv}_1` be an invariant on the game states of $`S_1`, and let $`\mathit{Bud}` be a
 budget of sends. `BudgetedTransferObligations S₁ S₂ Inv₂ Inv₁ RA RB RM Bud` holds if:
 
-* *init*: every initial game state of $`S_1` satisfies $`\mathit{Inv}_1`, and every pair of
-  initial states in the support of $`S_1` is related to a pair in the support of $`S_2`.
+* *init*: every initial game state of $`S_1` satisfies $`\mathit{Inv}_1`, and for every pair of
+  initial states in the support of $`S_1`, the support of $`S_2` has a related pair.
 * *pres*: every query of $`S_1` keeps $`\mathit{Inv}_1`.
 * *send*: on related game states $`s_1 \sim s_2` with the flag of $`s_1` true,
   $`\mathit{Inv}_1\ s_1`, $`\mathit{Inv}_2\ s_2` and $`n_A + n_B < \mathit{Bud}`, a coupling of

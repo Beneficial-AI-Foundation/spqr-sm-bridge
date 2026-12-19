@@ -160,8 +160,8 @@ by Lagrange interpolation. So the decoded value is $`p`. `StreamDecoder.Sound.of
 * $`\sigma` and `st` are the same of the eleven states, with equal epochs and authenticators,
 * each byte field of $`\sigma` is the byte list of the typed value in `st`,
 * the decoders are equal and well formed (`DecWF K`: $`16K` points needed, sorted slots),
-* each encoder of $`\sigma` holds the payload of the encoder of `st`, with the counter modulo
-  $`2^{32}` (`EncRel`).
+* the encoder of `st` uses the erasure code of `codeParams`, and each encoder of $`\sigma` holds
+  the payload of the encoder of `st`, with the counter modulo $`2^{32}` (`EncRel`).
 
 :::leanPillCaption "the relation"
 :::

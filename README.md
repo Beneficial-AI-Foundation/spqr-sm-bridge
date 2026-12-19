@@ -20,9 +20,9 @@ Let `adv` be an SCKA correctness adversary that makes at most `q` send queries, 
 
 This is `code_correctness_error_le` in `SpqrBridge/CodeCorrectness.lean`. Here `codeScheme` is
 the extracted code as an SCKA scheme whose random number generator returns uniform bytes. `ε` is
-the correctness error of the code's ML-KEM-768 model. The game is Def. 3.1 of
-[ADJKS25]. `real_correctness_error_le` gives the same bound for a real generator that meets the
-assumption `IdealRng`.
+the correctness error of the code's ML-KEM-768 model. The game is the correctness experiment of
+§3.1 of [ADJKS25]. `real_correctness_error_le` gives the same bound for a real generator that
+meets the assumption `IdealRng`.
 
 The theorem has no premise about the code. It rests on:
 

@@ -105,7 +105,7 @@ of `codeScheme`. Then apply {uses "bridge_code_correctness"}[].
 
 # Scope
 
-* The game is the correctness experiment of {Informal.citet SCKA25}[], Def. 3.1: monotonic,
+* The game is the correctness experiment of {Informal.citet SCKA25}[], §3.1: monotonic,
   matching and unique epochs, consistent keys, and a known prefix. The adversary delivers recorded
   messages in any order and with replay. It does not inject or modify messages.
 * `sampleInitKey` is arbitrary, for example a constant. The proof needs no entropy in the initial
@@ -113,4 +113,9 @@ of `codeScheme`. Then apply {uses "bridge_code_correctness"}[].
   receives and replays.
 * The theorems cover the chunked `States` machine, not the rest of the library, for example
   serialization or the public API.
-* If $`q\varepsilon \ge 1`, the bound gives no information.
+* The proof gives no number for $`\varepsilon`, so the bound gives no number either. If
+  $`q\varepsilon \ge 1`, the bound gives no information. {ref "open-work"}[Open work] describes
+  the steps toward a number.
+* A refused send leaves the game unchanged, so the bound alone does not exclude a code that
+  refuses every send. {bpref "bridge_send_total"}[] excludes it for a reachable state whose epoch
+  plus one is less than $`2^{64}`.

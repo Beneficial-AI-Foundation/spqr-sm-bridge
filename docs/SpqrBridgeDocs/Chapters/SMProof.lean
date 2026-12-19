@@ -44,7 +44,7 @@ The definitions and theorems of secure-messaging that the bridge uses.
 
 The correctness game `SCKAScheme.correctnessExp` is the node
 [`scka_correctness`](https://beneficial-ai-foundation.github.io/secure-messaging/Sparse-Continuous-Key-Agreement/SCKA-Definitions/#--informal-preview-scka_correctness--statement)
-of secure-messaging, Def. 3.1 of {Informal.citet SCKA25}[]. `SendQueryBound adv q` holds if the
+of secure-messaging, §3.1 of {Informal.citet SCKA25}[]. `SendQueryBound adv q` holds if the
 adversary makes at most $`q` send queries, counted over both parties. The *correctness error* of a
 scheme $`S` against $`\adv` is $`1 - \Pr\bigl[\Exp{\textsf{cor}}{S}(\adv) = 1\bigr]`.
 

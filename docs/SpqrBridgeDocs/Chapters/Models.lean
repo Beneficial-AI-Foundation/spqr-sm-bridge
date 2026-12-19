@@ -61,7 +61,8 @@ SparsePostQuantumRatchet v1.6.0, in `src/v1/chunked/states.rs`, and of its funct
 * `States.recv s msg` reads no random bytes. It returns `ok r` with a Rust `Result` `r`, or an
   Aeneas failure.
 
-The extraction is deterministic: a theorem about it holds for every value of `rng`.
+The extraction is deterministic: each result is a function of the arguments. A send fails if
+`fill_bytes` fails.
 ::::
 
 # The abstract machine `BraidModel`
