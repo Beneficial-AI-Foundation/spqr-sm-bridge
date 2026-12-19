@@ -23,8 +23,9 @@ This appendix records two design choices and their alternatives.
 
 # Why `BraidModel` is in the middle
 
-Any proof must relate code states to secure-messaging states by one relation `RA`, carried along
-a run, because `send` maps a state to a state and the two state types differ. The step facts also
+Any proof must relate code states to secure-messaging states by a relation carried along a run,
+because `send` maps a state to a state and the two state types differ. SpqrBridge uses one
+relation `RA` for both parties. The step facts also
 need a reachability invariant (`CodeReach`), because on other states they fail or no
 theorem states them:
 

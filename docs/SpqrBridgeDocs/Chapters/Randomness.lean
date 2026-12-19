@@ -77,8 +77,8 @@ noncomputable def sendProg (s : States) :
 ```
 ::::
 
-SpqrBridge writes only `sendBuf` by hand. The next theorem proves that it makes the calls of the
-extracted `send`.
+Of these definitions, only `sendBuf` restates what `send` does: it lists the states that call
+`fill_bytes`. The next theorem proves that it makes the calls of the extracted `send`.
 
 :::defTitle "bridge_send_eq_prog" "The program is the extracted send"
 :::

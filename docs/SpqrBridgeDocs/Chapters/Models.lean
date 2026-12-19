@@ -81,8 +81,10 @@ SparsePostQuantumRatchet-verify writes it by hand in Lean (`Spqr/Specs/Braid/Sta
 * It takes a record `P` of primitives. `CodeAgrees P` holds if `P` computes what the extracted
   functions compute.
 
-Where the code differs from §2.5, `BraidModel` follows the code. Each difference is a constructor
-of `BraidModel.Deviation`:
+Where the code differs from §2.5, `BraidModel` follows the code. The code differs in two kinds of
+places. First, it uses other primitives: its `ek` check hashes `ek_vector ‖ ek_seed` and also
+checks lengths and the encoding, and its `KDF_AUTH` and `PROTOCOL_INFO` differ from §2.2. Second,
+it takes other transitions. Each such difference is a constructor of `BraidModel.Deviation`:
 
 :::table +header (align := left)
 *

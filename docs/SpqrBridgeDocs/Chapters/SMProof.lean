@@ -122,7 +122,8 @@ stream decoders, by {bpref "sm_potential_method"}[] with `CorrectnessInv` and `f
 [`spqr_protocol_correctness`](https://beneficial-ai-foundation.github.io/secure-messaging/Sparse-Continuous-Key-Agreement/SPQR/#--informal-preview-spqr_protocol_correctness--statement)
 (`SPQR.correctness_error_le`) proves the same bound for `SPQR.scheme P auth sampleInitKey`. It
 translates each game state to an ML-KEM Braid game state and reuses the invariant and the
-potential. For the deviation `lateEkChunk`, it adds the invariant `Ct1AckInv`.
+potential. For the deviation `ct1AckAccepted`, it adds the invariant `Ct1AckInv`. For
+`lateEkChunk`, it treats a late `Ek` chunk as an acknowledging chunk.
 
 SpqrBridge uses the parts of this proof, not the theorem: the invariant `CorrectnessInv` with
 `Ct1AckInv`, the potential `failurePotential`, and the one-step facts. The chapter
