@@ -208,7 +208,7 @@ theorem epoch_budget {sA sB : States} {mA mB : List Message} {n q : ℕ}
 ::::
 
 *Remark.* The code's `u64` epochs and the natural-number epochs of `SPQR.Chunked` differ only at
-$`2^{64} - 1`. By the theorem above, the step obligations are needed only while at most
+$`2^{64} - 1`. By the theorem above, the transfer needs the step obligations only while at most
 $`2^{64} - 2` sends happened, which $`q + 2 < 2^{64}` ensures.
 
 # The budgeted transfer

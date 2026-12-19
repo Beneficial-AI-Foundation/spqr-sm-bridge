@@ -56,8 +56,8 @@ differs from the trusted copy in `comparator/ComparatorChallenge.lean`.
 
 # Models
 
-The theorems are about the Lean model of the code. The following steps from the Rust code to
-that model are trusted.
+The theorems are about the Lean model of the code. The proof trusts the following steps from
+the Rust code to that model.
 
 * *ML-KEM.* In SparsePostQuantumRatchet-verify, the functions of the incremental ML-KEM-768 API
   of libcrux that the code calls are Lean definitions that follow FIPS 203
@@ -65,7 +65,8 @@ that model are trusted.
   `sk`, `validate_pk_bytes`, `encapsulate1`, `encapsulate2`, `decapsulate_compressed_key` and
   the length constants. FIPS 203 does not standardize the
   incremental API. The model ties it to FIPS 203 through one law: the two stages together give
-  ML-KEM encapsulation.
+  ML-KEM encapsulation. Unlike FIPS 203, the model stops `SampleNTT` after 1024 byte triples and
+  then uses the zero polynomial.
 * *Opaque functions.* `Fips203.stdPrimitives` (SHA3 and SHAKE), `crypto.HMAC_SHA256` and
   `libcrux_hmac.hmac` have no definition. The theorems hold for every function of their type that
   meets the axioms.

@@ -29,8 +29,8 @@ need a reachability invariant (`CodeReach`), because they fail or are not claime
 states:
 
 * at the epoch $`2^{64} - 1`, the code can refuse a step that secure-messaging takes,
-* the facts that a step of the code succeeds, `send_total` and `recv_complete`, assume a state
-  of a run and a message that the other party sent in it,
+* the facts that a step of the code succeeds assume a state of a run (`send_total`), and also a
+  message that the other party sent in it (`recv_complete`),
 * if secure-messaging refuses a message, the code can do anything, because the game of
   secure-messaging has already failed.
 

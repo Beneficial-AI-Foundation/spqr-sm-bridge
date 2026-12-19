@@ -105,7 +105,8 @@ theorem send_eq_prog {R : Type} (i₁ : rand_1.rng.Rng R) (i₂ : rand_core_1.Cr
 
 ::::definition "bridge_uniform_send" (parent := "bridge_randomness") (lean := "SpqrBridge.unifImpl, SpqrBridge.sampleB, SpqrBridge.codeSendA, SpqrBridge.codeSendRleak, SpqrBridge.sampleBuf") (uses := "bridge_send_program")
 `unifImpl` answers a query $`s` with $`|s|` uniform bytes (`sampleB`). `codeSendA s` runs
-`sendProg s` with `unifImpl` and returns the key, the message, the epoch and the next state, or
+`sendProg s` with `unifImpl` and returns the key, the message, the send epoch (the epoch of the
+message minus one) and the next state, or
 `none` if the send fails. `codeSendRleak s` also returns the buffer, which is the leaked
 randomness. Equivalently, `codeSendA s` samples a buffer $`b` and returns the deterministic
 `sendStep s b`.
@@ -274,7 +275,7 @@ theorem realScheme_correctnessExp (sampleInitKey : ProbComp InitKey) {R : Type}
 # What stays outside Lean
 
 * `realScheme` samples a new generator state for each send. This is a choice in the scheme, not a
-  theorem. One generator over a whole run is not covered.
+  theorem. The theorems do not cover one generator over a whole run.
 * libsignal passes `rand::rngs::OsRng`, which calls `getrandom`. No theorem connects `IdealRng` to
   the kernel source.
 * `send_total` ({bpref "bridge_send_total"}[]) excludes a refused send on a reachable state with

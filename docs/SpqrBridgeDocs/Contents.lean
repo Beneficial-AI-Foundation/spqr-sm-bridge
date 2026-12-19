@@ -128,8 +128,8 @@ composed relation.
    builds a potential for the game of the code from that potential, and shows that it meets the
    same premises while the run stays within a budget of sends.
 
-The chapters {ref "result"}[The result] and {ref "assumptions"}[Assumptions and limits] state what
-is proved and on what it rests. They are enough for a first reading. The next six chapters give the
+The chapters {ref "result"}[The result] and {ref "assumptions"}[Assumptions and limits] state the
+theorems and their assumptions. They are enough for a first reading. The next six chapters give the
 proof in the order of the outline. The appendices discuss the design and the open work.
 
 Each definition and theorem is a blueprint node. A node links to its Lean declarations. Most

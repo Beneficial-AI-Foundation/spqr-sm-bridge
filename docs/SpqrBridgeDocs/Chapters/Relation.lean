@@ -27,8 +27,9 @@ set_option pp.rawOnError true
 tag := "relation"
 %%%
 
-This chapter defines the relations `RA` and `RM`, and proves that the code and `SPQR.Chunked`
-agree step by step.
+This chapter defines the relations `RA` and `RM`. On reachable states, it couples each send of
+the code with a send of `SPQR.Chunked`, and proves that the code accepts every message that
+`SPQR.Chunked` accepts.
 
 ::: bridgeRelationsFigure
 :::
