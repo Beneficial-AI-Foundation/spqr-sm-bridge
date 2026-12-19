@@ -29,7 +29,7 @@
     \node[impl, text width=5.4cm] (lean) at (0, 0.6) {Lean code (Aeneas extraction)};
     \node[spec, text width=5.4cm] (braid) at (0, -1.0) {\code{Braid} (\code{BraidModel}): ML-KEM Braid,\\with the code's deviations};
     \draw[flow] (rust) -- node[right, label] {Aeneas} (lean);
-    \draw[rel] (lean) -- node[right, label, text=proofc, align=left] {successful step $\Rightarrow$ \code{Braid} step\\for \emph{some} randomness} (braid);
+    \draw[rel] (lean) -- node[right, label, text=proofc, align=left] {from \code{Refines}: successful step $\Rightarrow$\\\code{Braid} step for \emph{some} randomness} (braid);
 
     \node[spec, text width=5.4cm] (chunked) at (10.5, 0.6) {\code{SPQR.Chunked}: SM model of the code};
     \node[proof, text width=5.4cm] (bound) at (10.5, -1.0) {correctness bound $1 - \Pr[\text{ok}] \le q\varepsilon$};
@@ -53,7 +53,7 @@
     \node[spec, text width=5.4cm] (braid) at (0, -1.4) {\code{Braid} (\code{BraidModel}): ML-KEM Braid,\\with the code's deviations};
     \draw[flow] (rust) -- node[right, label] {Aeneas} (lean);
     \draw[rel] ([xshift=-1.2cm]lean.south) -- node[left, label, text=proofc, align=right]
-      {proved: a successful step\\is a \code{Braid} step\\for \emph{some} randomness} ([xshift=-1.2cm]braid.north);
+      {proved, from \code{Refines}:\\a successful step\\is a \code{Braid} step\\for \emph{some} randomness} ([xshift=-1.2cm]braid.north);
     \draw[proofc, very thick] ([xshift=1.2cm]lean.south) -- node[right, label, text=proofc, align=left, font=\tiny]
       {proved (\code{bridgeObligations}), on reachable states,\\below the epoch limit: send with a buffer\\of the right length succeeds and uses it,\\recv accepts what \code{Braid} accepts\\from the other party in the run} ([xshift=1.2cm]braid.north);
 
@@ -103,7 +103,8 @@ theorem code_correctness_error_le (sampleInitKey : ProbComp InitKey)
     \item \code{codeScheme}: the extracted \code{States} machine as an SCKA scheme, with uniform
       bytes for each send. Not covered: serialization, the public API.
       \code{real\_correctness\_error\_le} gives the same bound for a real generator that meets
-      \code{IdealRng} for 64 bytes, with a new generator state for each send.
+      \code{IdealRng} for 64 bytes, with a new, independent generator state for each send.
+      One generator over the whole run is not covered.
     \item $\varepsilon$: the correctness error of \code{codeKem}, the KEM of the code's ML-KEM
       models. It has no numerical bound yet.
     \item The adversary delivers unmodified recorded messages, in any order and with replay. No
@@ -266,7 +267,7 @@ theorem code_correctness_error_le (sampleInitKey : ProbComp InitKey)
       \code{codeParams} builds SM's operations from the code's own primitives, so both sides use
       the same bytes.
     \item The other sends sample nothing. Both results are fixed and related.
-    \item Why a refusal of SM needs nothing: SM's game fails at that point, and the bound counts
+    \item Why a refused receive of SM needs nothing: SM's game fails at that point, and the bound counts
       that failure.
   \end{itemize}
 \end{frame}
