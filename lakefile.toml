@@ -17,7 +17,7 @@ rev = "f9dea52f8315265567537ef11a75ea4fd46952fd"
 [[require]]
 name = "SecureMessaging"
 git = "https://github.com/Beneficial-AI-Foundation/secure-messaging.git"
-rev = "5e688c6e751a7521f9248a97d5ac04cfac9e85cc"
+rev = "5cc3869e0126c69c4816b3c9fe97eaa3f68b3fa0"
 
 [[lean_lib]]
 name = "SpqrBridge"
