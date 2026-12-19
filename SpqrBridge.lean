@@ -24,3 +24,5 @@ import SpqrBridge.CodeCorrectness
 import SpqrBridge.RngMonad
 import SpqrBridge.IdealRng
 import SpqrBridge.RealScheme
+import SpqrBridge.SpecPrims
+import SpqrBridge.NttAgree
