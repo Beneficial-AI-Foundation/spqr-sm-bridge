@@ -244,7 +244,7 @@
 
   \raggedright
   \begin{itemize}\footnotesize\setlength{\itemsep}{0.5em}
-    \item The first row is proved. The second row is a hypothesis of
+    \item \code{send\_total} proves the first row. The second row is a hypothesis of
       \code{real\_correctness\_error\_le}, and \code{OsRng} stays outside it.
     \item The third row is open work for the transfer of the security proof.
   \end{itemize}
@@ -278,8 +278,9 @@
 
   \raggedright
   \begin{itemize}\footnotesize\setlength{\itemsep}{0.3em}
-    \item \code{realScheme} samples a new state from \code{seed} for each send and drops the
-      final state. This choice is part of the scheme. It is not a theorem.
+    \item \code{realScheme} samples a new state from \code{seed} for each send query and drops the
+      final state. The leaking sends keep the uniform oracle of \code{codeScheme}. These choices
+      are part of the scheme, not theorems.
     \item A tape of 64 bytes cannot answer two sends of 64 bytes. So the result does not cover
       one generator over a whole run.
     \item No theorem connects \code{IdealRng} to \code{OsRng}.
