@@ -259,7 +259,7 @@
     \node[proof, n] (t) at (8.0, 0) {\code{idealRng\_tape}: a uniform tape meets
       \code{IdealRng}.};
     \node[trust, n] (h) at (4.0, 0) {\code{IdealRng i₁ seed 64}: from a sampled state, the
-      generator answers every program of at most 64 bytes like \code{unifImpl}.};
+      generator answers every program that requests at most 64 bytes on each path like \code{unifImpl}.};
     \node[proof, n] (p) at (0, 0) {\code{send\_eq\_prog}: the extracted \code{send} is the
       oracle program, for every RNG.};
     \node[proof, n] (b) at (0, -2.0) {\code{send\_bridge}:\\\code{realSendA i₁ i₂ seed s}

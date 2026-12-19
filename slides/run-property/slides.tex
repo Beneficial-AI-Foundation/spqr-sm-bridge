@@ -73,7 +73,7 @@
       ([yshift=-0.5cm]game.west);
     \node[proof, text width=5.2cm, align=left, anchor=west, minimum height=2.6cm] at (8.3, 0)
       {A failed assert sets \code{correct} to false.\\[0.3em]
-      Example, \emph{consistent keys}: A and B output the same key for $e$.};
+      Example, \emph{consistent keys}: if A and B both output a key for $e$, the keys are equal.};
   \end{tikzpicture}
   \vspace{1.2em}
 
@@ -159,14 +159,14 @@
     % row 0: one call
     \brick{o}{0}{5.4}{0}{a call follows an edge\\of the protocol graph}
     \brick{o}{5.4}{5.4}{0}{chunks decode to nothing\\or to the payload}
-    \brick{o}{10.8}{5.4}{0}{decapsulation fails with\\probability $\le \varepsilon$}
+    \brick{o}{10.8}{5.4}{0}{over key generation, Decaps\\fails with probability $\le \varepsilon$}
     % row 1: invariant and failure risk
-    \brick{g}{0}{10.8}{1}{invariant $\mathit{Inv}$: for each epoch, both states and all messages\\agree on one key pair and one encapsulation}
+    \brick{g}{0}{10.8}{1}{invariant $\mathit{Inv}$: the flag is false, or both states and all\\messages agree with one transcript of what the run sampled}
     \brick{g}{10.8}{5.4}{1}{failure risk: read\\from both states}
     % row 2: premises
     \brick{g}{0}{4.05}{2}{start: $\mathit{Inv}$,\\$\mathit{risk} = 0$}
     \brick{g}{4.05}{4.05}{2}{each query\\keeps $\mathit{Inv}$}
-    \brick{g}{8.1}{4.05}{2}{a send adds $\le \varepsilon$, other\\queries add 0, in expectation}
+    \brick{g}{8.1}{4.05}{2}{in expectation: a send\\adds $\le \varepsilon$, others 0}
     \brick{g}{12.15}{4.05}{2}{failed\\$\Rightarrow \mathit{risk} \ge 1$}
     % row 3: theorem
     \node[g, line width=1.2pt, minimum width={16.2cm-1mm}, text width={16.2cm-4mm}] at (0, {3*1.05})
@@ -185,7 +185,7 @@
 
 \begin{frame}[t]{The invariant ties both states to one transcript}
   \footnotesize
-  \code{CorrectnessInv ik s := s.correct = false ∨ ∃ T, TranscriptConsistent auth ik T s}
+  {\scriptsize\code{CorrectnessInv auth ik s := s.correct = false ∨ ∃ T : ℕ → EpochTranscript P, TranscriptConsistent auth ik T s}}
 
   \centering
   \vspace{1.2em}
@@ -216,8 +216,8 @@
 \begin{frame}[t]{The failure risk reads both states}
   \footnotesize
   \begin{itemize}\footnotesize
-    \item $\mathit{risk}$: the probability of failure that the states already carry. One epoch $e$, A as the
-      key generator.
+    \item $\mathit{risk}$: a failure potential read from the current game state, and 1 once the
+      flag is false. One epoch $e$, A as the key generator.
   \end{itemize}
 
   \centering
@@ -231,7 +231,7 @@
         0/{A: \code{keysUnsampled}}/{B: \code{noHeaderReceived}},
         1/{A: \code{keysSampled}, holds $\mathit{sk}$}/{B: \code{noHeaderReceived}},
         2/{A: holds $\mathit{sk}$}/{B: \code{ct1Sampled}, holds $\mathit{ct}_1$},
-        3/{A: epoch $e + 1$}/{B: epoch $e$}} {
+        3/{A: after its final receive}/{B: epoch $e$}} {
       \node[snap] (g\i) at (4.9*\i, 0) {};
       \node[pa] at (4.9*\i, 0.47) {\sa};
       \node[pa] at (4.9*\i, -0.47) {\sb};
@@ -249,8 +249,7 @@
 
   \raggedright
   \begin{itemize}\footnotesize
-    \item $\mathit{risk}$ reads both party states and B's key table. Until A's final receive, no
-      single state holds $\mathit{sk}$ and the ciphertext together.
+    \item $\mathit{risk}$ reads both party states and B's key table, so it needs the game state, not one call.
     \item A send raises $\mathbb{E}[\mathit{risk}]$ by at most $\varepsilon$, other queries do not
       raise it, and a failed game has $\mathit{risk} = 1$. So
       $\Pr[\text{fail}] \le \mathbb{E}[\mathit{risk}] \le q\varepsilon$.
@@ -280,7 +279,7 @@
   \raggedright
   \begin{itemize}\footnotesize
     \item Most queries are the Braid query on the translated state, so the Braid lemmas apply.
-    \item One query differs: a plain vector chunk delivered to a party in
+    \item One query differs: a plain vector chunk of the current epoch delivered to a party in
       \code{ct1Acknowledged}. The translation relabels it as an acknowledging chunk.
     \item \#398 is merged. The bridge pins SM at \code{5cc3869e}.
   \end{itemize}
