@@ -5,10 +5,10 @@
    "type": "git",
    "subDir": null,
    "scope": "",
-   "rev": "5e688c6e751a7521f9248a97d5ac04cfac9e85cc",
+   "rev": "5cc3869e0126c69c4816b3c9fe97eaa3f68b3fa0",
    "name": "SecureMessaging",
    "manifestFile": "lake-manifest.json",
-   "inputRev": "5e688c6e751a7521f9248a97d5ac04cfac9e85cc",
+   "inputRev": "5cc3869e0126c69c4816b3c9fe97eaa3f68b3fa0",
    "inherited": false,
    "configFile": "lakefile.toml"},
   {"url":
