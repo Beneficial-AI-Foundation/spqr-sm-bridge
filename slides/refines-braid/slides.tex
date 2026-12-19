@@ -10,7 +10,7 @@
 \begin{frame}
   \titlepage
   \centering
-  {\footnotesize\textcolor{trustc}{What does spqr-verify prove about the extracted code, and what does it leave open?}}
+  {\footnotesize\textcolor{trustc}{What does spqr-verify prove about the extracted code, and what does the bridge add?}}
 \end{frame}
 
 \begin{frame}[t]{From Rust to an abstract machine}
@@ -21,7 +21,7 @@
     \node[impl, text width=4.2cm] (lean) at (5.2, 0) {\textbf{extracted \code{States}}\\\code{States.send}, \code{States.recv}\\return in \code{Result}};
     \node[spec, text width=4.4cm] (braid) at (11.6, 0) {\textbf{\code{Braid}}\\\code{send}, \code{receive}:\\pure functions on eleven states};
     \node[trust, text width=4.4cm] (prims) at (11.6, -2.0) {\code{Prims}: KEM, MAC, KDF,\\encoder and decoder, as parameters};
-    \node[proof, text width=4.2cm] (agree) at (5.2, -2.0) {\code{CodeAgrees P}: each primitive of $P$ is the code's own function};
+    \node[proof, text width=4.2cm] (agree) at (5.2, -2.0) {\code{CodeAgrees P}: $P$ returns what\\the code returns, where it succeeds};
     \draw[flow] (rust) -- node[above, label] {Aeneas} (lean);
     \draw[rel] (lean) -- node[above, label, text=proofc] {\code{Refines}} (braid);
     \draw[flow, trustc] (prims) -- (braid);
@@ -32,16 +32,15 @@
 
   \raggedright
   \begin{itemize}\footnotesize
-    \item \code{Braid} is the state machine of ML-KEM Braid §2.5, written by hand in Lean. It has
-      no \code{Result}, no machine integers and no RNG state. \code{send} takes the random bytes
-      as an argument.
+    \item \code{Braid} (Lean namespace \code{BraidModel}) is the state machine of ML-KEM Braid
+      §2.5, written by hand in Lean. It has no \code{Result} and no RNG state, and its epochs
+      are natural numbers. \code{send} takes the random bytes as an argument.
     \item \code{Braid} does not fix the cryptography. It takes a record \code{Prims}.
-      \code{CodeAgrees P} says that $P$ computes what the extracted functions compute, and
-      \code{codeAgrees\_exists} proves that such a $P$ exists.
-    \item The refinement theorems hold for every $P$ with \code{CodeAgrees P}. They say nothing
-      about what the primitives compute. That is the task of the proofs about libcrux.
-    \item The theorems are in spqr-verify, \code{Spqr/Specs/Braid/StateMachine}. The bridge
-      imports them.
+      \code{CodeAgrees P} says that each primitive of $P$ returns what the extracted function
+      returns where that function succeeds, for \code{KeyGen} and \code{Encaps1} on some random
+      bytes. \code{codeAgrees\_exists} proves that such a $P$ exists.
+    \item The theorems (spqr-verify, \code{Spqr/Specs/Braid/StateMachine}) hold for every $P$
+      with \code{CodeAgrees P}. They say nothing about what the primitives compute.
   \end{itemize}
 \end{frame}
 
@@ -67,7 +66,7 @@
     \draw[rcv] (ks) -- node[n] {2} (hs);
     \draw[rcv] (hs) -- node[n] {3} (cr);
     \draw[rcv] (cr) -- node[n] {4} (es);
-    \draw[rcv] (es) -- node[n] {5} node[left=5pt, label, text=proofc] {key out, epoch $e + 1$} (nh);
+    \draw[rcv] (es) -- node[n] {5} node[left=5pt, label, text=proofc] {key of epoch $e$, then $e + 1$} (nh);
     \draw[rcv] (nh) -- node[n] {6} (hr);
     \draw[snd] (hr) -- node[n] {7} node[below=5pt, label, text=proofc] {key out} (cs);
     \draw[rcv] (cs.west) -- node[n] {8} (ca.east);
@@ -97,8 +96,10 @@
   \vspace{0.5em}
 
   \raggedright\scriptsize
-  ack: \code{ct1} is acknowledged. 13: a message of epoch $e + 1$. Not drawn: a step that keeps the
-  state (every other \code{send} sends the next chunk, and a \code{receive} can complete nothing).
+  ack: \code{ct1} is acknowledged. 9--11: the complete \code{ek} must match the header. 13: a
+  message of epoch $e + 1$. Not drawn: steps that keep the kind of state. Such a \code{send} sends
+  the next chunk, or a message without a chunk in \code{ekSentCt1Received},
+  \code{noHeaderReceived} and \code{ct1Acknowledged}. Such a \code{receive} can update a decoder.
 \end{frame}
 
 \begin{frame}[t]{\code{Refines}: the same state, with equal values}
@@ -111,8 +112,8 @@
     \foreach \i/\l/\r/\m in {
         0/{\code{s.uc.epoch : U64}}/{\code{e : Nat}}/{\code{.val =}},
         1/{\code{s.uc.auth}}/{\code{a : Auth}}/{\code{absAuth}},
-        2/{\code{s.uc.dk : Array U8}}/{\code{dk : Bytes}}/{\code{.val =}},
-        3/{\code{s.uc.ek : Array U8}}/{\code{ek : Bytes}}/{\code{.val =}},
+        2/{\code{s.uc.dk : Vec U8}}/{\code{dk : Bytes}}/{\code{.val =}},
+        3/{\code{s.uc.ek : Vec U8}}/{\code{ek : Bytes}}/{\code{.val =}},
         4/{\code{s.sending\_hdr}}/{\code{enc : PolyEncoder}}/{\code{=}}} {
       \node[f, draw=realc, fill=realc!8] (l\i) at (0, -0.65*\i) {\l};
       \node[f, draw=refc, fill=refc!8] (r\i) at (9.0, -0.65*\i) {\r};
@@ -128,7 +129,7 @@
   \begin{itemize}\footnotesize
     \item \code{Refines s σ} has one case for each of the eleven states. A pair of different
       states is \code{False}. The model uses the code's own encoder and decoder types.
-    \item Five cases also fix sizes. Examples: the \code{ct2} decoder needs 80 points, and a
+    \item Four cases also fix sizes, five in total. Examples: the \code{ct2} decoder needs 80 points, and a
       received \code{ct1} has 960 bytes.
     \item The sizes are necessary. A \code{ct2} decoder that needs 65 points completes with a
       130-byte message, and the code can accept its 2-byte MAC. The model refuses it.
@@ -147,7 +148,7 @@
     \node[spec, minimum width=1.5cm, dashed] (g2) at (5.4, -0.8) {$\sigma'$};
     \draw[flow, realc] (s) -- node[above, label, text=realc] {code step returns \code{Ok}} (s2);
     \draw[flow, refc, dashed] (g) -- node[below, label, text=refc] {\code{Braid} step} (g2);
-    \draw[rel] (s) -- node[left, label, text=proofc] {\code{Refines}} (g);
+    \draw[very thick, proofc] (s) -- node[left, label, text=proofc] {\code{Refines}} (g);
     \draw[rel] (s2) -- node[right, label, text=proofc] {\code{Refines}} (g2);
     \node[label, text=trustc, text width=5.8cm, align=left, anchor=west] at (7.4, 0.2) {%
       Given: the solid parts.\\
@@ -161,10 +162,10 @@
   \begin{tabular}{@{}>{\raggedright}p{2.6cm} >{\raggedright\arraybackslash}p{11.0cm}@{}}
     \code{init\_refines} & \code{init\_a} and \code{init\_b} refine \code{initAlice} and
       \code{initBob}. \\
-    \code{send\_refines} & If \code{States.send} returns \code{Ok}, then \code{Braid.send σ r}
-      matches it for some bytes $r$. \\
-    \code{recv\_refines} & If \code{States.recv} returns \code{Ok}, then \code{Braid.receive}
-      accepts the message and matches it. Needs \code{MlkemSizes}. \\
+    \code{send\_refines} & If \code{States.send} returns \code{Ok}, then
+      \code{BraidModel.send P σ r} matches it for some bytes $r$. \\
+    \code{recv\_refines} & If \code{States.recv} returns \code{Ok}, then
+      \code{BraidModel.receive P σ} accepts the message and matches it. \\
     \code{run\_refines} & A run of the code from $s$ gives a run of \code{Braid} from $\sigma$
       with the same keys, by induction on the run. \\
   \end{tabular}
@@ -179,11 +180,12 @@
 
 \begin{frame}[t]{Three named deviations from §2.5}
   \footnotesize
-  The code differs from ML-KEM Braid §2.5 in three places. \code{Braid} follows the code at each
-  one, so that the refinement holds. Each is a constructor of \code{Braid.Deviation}.
-  \vspace{0.2em}
+  The code takes other transitions than ML-KEM Braid §2.5 in three places, and uses other
+  primitives for the \code{ek} check, \code{KDF\_AUTH} and \code{PROTOCOL\_INFO}. \code{Braid}
+  follows the code, so that the refinement holds. Each transition difference is a constructor of
+  \code{BraidModel.Deviation}.
 
-  \renewcommand{\arraystretch}{1.15}
+  \renewcommand{\arraystretch}{1.05}
   \begin{tabular}{@{}>{\raggedright}p{2.9cm} >{\raggedright}p{4.9cm} >{\raggedright\arraybackslash}p{5.5cm}@{}}
     & \specside{\textbf{§2.5}} & \implside{\textbf{code, and \code{Braid}}} \\
     \hline
@@ -198,45 +200,45 @@
   \vspace{0.3em}
 
   \begin{itemize}\footnotesize
-    \item A declaration that follows the code at a deviation carries
-      \code{@[braid\_deviation …]}. A search for the tag gives every place.
-    \item The docstring of each constructor gives the effect in a normal run. That reasoning is
-      not proved.
+    \item Each declaration that follows the code at a deviation carries
+      \code{@[braid\_deviation …]}. The docstring of each constructor gives the effect in a normal
+      run. That reasoning is not proved.
     \item SM's \code{SPQR.Chunked} has the same deviations. \code{lateEkChunk} is the reason that
       \code{SPQR.correctness\_error\_le} relabels one delivery when it translates to Braid.
   \end{itemize}
 \end{frame}
 
-\begin{frame}[t]{What the refinement gives, and what is open}
-  \vspace{0.6em}
+\begin{frame}[t]{What the refinement gives, and what the bridge adds}
+  \vspace{0.1em}
   \centering
   \begin{tikzpicture}[every node/.append style={font=\scriptsize}]
     \node[proof, text width=6.3cm, align=left, font=\scriptsize, anchor=north] (p) at (0, 0) {%
       \textbf{proved in spqr-verify}\\[3pt]
       \code{init\_refines}\\
       \code{send\_refines}: for some bytes $r$\\
-      \code{recv\_refines}: with \code{MlkemSizes}\\
+      \code{recv\_refines}\\
       \code{run\_refines}\\[3pt]
       Direction: the code succeeds $\Rightarrow$ the model steps.};
-    \node[gap, text width=6.3cm, align=left, font=\scriptsize, anchor=north] (o) at (7.4, 0) {%
-      \textbf{open, premises of the bridge}\\[3pt]
-      \code{mlkem\_sizes} (\#786): three libcrux sizes\\
-      \code{send\_total} (\#785): a reachable send succeeds\\
-      \code{recv\_complete} (\#785): the model accepts $\Rightarrow$\\\quad the code succeeds, with the same result\\
-      \code{send\_refines\_bytes} (\#787): $r$ is the RNG's answer};
+    \node[proof, text width=6.3cm, align=left, font=\scriptsize, anchor=north] (o) at (7.4, 0) {%
+      \textbf{proved in this repository, from spqr-verify}\\[3pt]
+      On a reachable state with epoch $+ 1 < 2^{64}$:\\
+      \code{send\_total}: a send with a buffer of\\\quad length \code{sendLen s} succeeds\\
+      \code{recv\_complete}: for a message of the other\\\quad party in the run, the model accepts\\\quad $\Rightarrow$ the code accepts, with the same result\\
+      \code{send\_refines\_bytes}: $r$ is that buffer};
   \end{tikzpicture}
-  \vspace{0.8em}
+  \vspace{0.4em}
 
   \raggedright
   \begin{itemize}\footnotesize
     \item The bridge composes \code{Refines} with its relation from \code{Braid} to
       \code{SPQR.Chunked}: $RA\ s\ t \iff \exists \sigma,\ \code{Refines}\ s\ \sigma \wedge
       \code{ChunkedRel}\ \sigma\ t$ (main deck, ``The chain of relations'').
-    \item The probability bound needs both directions. If the model accepts a message and the
-      code refuses it, the code's game fails where SM's game continues. \code{recv\_complete}
-      and \code{send\_total} close that direction on reachable states.
-    \item \code{send\_refines\_bytes} gives the distribution of $r$ (probability deck).
-    \item The four open facts are the fields of \code{BridgeObligations}.
+    \item The bound needs both directions. If the model accepts a message and the code refuses
+      it, the code's game fails where SM's game continues.
+    \item \code{send\_refines\_bytes} names $r$. With uniform answers to \code{fill\_bytes}, $r$
+      is uniform (probability deck).
+    \item The three facts are the fields of \code{BridgeObligations}. \code{bridgeObligations}
+      proves them from \code{send\_ok}, \code{recv\_ok} and \code{ShapeInv} (\#831, \#847).
   \end{itemize}
 \end{frame}
 
