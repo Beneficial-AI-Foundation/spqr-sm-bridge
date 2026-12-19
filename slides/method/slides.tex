@@ -54,8 +54,8 @@
     \draw[flow] (rust) -- node[right, label] {Aeneas} (lean);
     \draw[rel] ([xshift=-1.2cm]lean.south) -- node[left, label, text=proofc, align=right]
       {proved: a successful step\\is a \code{Braid} step\\for \emph{some} randomness} ([xshift=-1.2cm]braid.north);
-    \draw[proofc, very thick] ([xshift=1.2cm]lean.south) -- node[right, label, text=proofc, align=left]
-      {proved (\code{bridgeObligations}), on reachable states\\below the epoch limit: send with a buffer\\of the right length succeeds and uses it,\\recv accepts what \code{Braid} accepts} ([xshift=1.2cm]braid.north);
+    \draw[proofc, very thick] ([xshift=1.2cm]lean.south) -- node[right, label, text=proofc, align=left, font=\tiny]
+      {proved (\code{bridgeObligations}), on reachable states,\\below the epoch limit: send with a buffer\\of the right length succeeds and uses it,\\recv accepts what \code{Braid} accepts\\from the other party in the run} ([xshift=1.2cm]braid.north);
 
     \node[spec, text width=4.4cm] (chunked) at (10.5, -1.4) {\code{SPQR.Chunked}: SM model\\of the code};
     \node[proof, text width=3.6cm, font=\scriptsize] (bound) at (10.5, -3.1) {SM bound $1 - \Pr[\text{ok}] \le q\varepsilon$};
@@ -103,7 +103,7 @@ theorem code_correctness_error_le (sampleInitKey : ProbComp InitKey)
     \item \code{codeScheme}: the extracted \code{States} machine as an SCKA scheme, with uniform
       bytes for each send. Not covered: serialization, the public API.
       \code{real\_correctness\_error\_le} gives the same bound for a real generator that meets
-      \code{IdealRng}, with a new generator state for each send.
+      \code{IdealRng} for 64 bytes, with a new generator state for each send.
     \item $\varepsilon$: the correctness error of \code{codeKem}, the KEM of the code's ML-KEM
       models. It has no numerical bound yet.
     \item The adversary delivers unmodified recorded messages, in any order and with replay. No
@@ -182,7 +182,7 @@ theorem code_correctness_error_le (sampleInitKey : ProbComp InitKey)
   \[
     V_1(s_1) =
     \begin{cases}
-      1 & \text{if } s_1 \text{ has failed} \\
+      1 & \text{if the flag of } s_1 \text{ is false} \\
       \min\bigl(1,\ \inf\{\, V_2(s_2) \mid s_1 \sim s_2,\ \exists k,\ \mathit{Inv}_2\ k\ s_2 \,\}\bigr) & \text{otherwise}
     \end{cases}
   \]
@@ -197,7 +197,7 @@ theorem code_correctness_error_le (sampleInitKey : ProbComp InitKey)
     \draw[rel] (a) -- node[right, label, text=proofc] {$\sim$} (b);
     \node[label, text=realc, anchor=east] at (-1.2, 0.45) {code's game\\(\code{codeScheme})};
     \node[label, text=refc, anchor=east] at (-1.2, -0.45) {SM's game\\(\code{SPQR.Chunked})};
-    \draw[rel] (a') -- node[right=0.75cm, label, text=proofc] {$\sim$, or SM has failed} (b');
+    \draw[rel] (a') -- node[right=0.75cm, label, text=proofc] {$\sim$, or SM failed} (b');
   \end{tikzpicture}
   \vspace{0.2em}
 
@@ -207,7 +207,7 @@ theorem code_correctness_error_le (sampleInitKey : ProbComp InitKey)
       $\ \mathbb{E}[V_1(s_1')] \le \mathbb{E}[V_2(s_2')] \le V_2(s_2) + c$, with $c = \varepsilon$
       for a send and $c = 0$ otherwise. First $\le$: the states are related again, or SM failed
       and $V_2 \ge 1 \ge V_1$ (slide \ref{fr:oblig}).
-    \item The bound survives the infimum and the cap. If no related $s_2$ exists, $V_1 = 1$. The proof
+    \item The bound survives the infimum and the cap. If no related $s_2$ exists, $V_1 = 1$. The step proof
       chooses no witness, and the games need not show the adversary equal values
       (\code{correctness\_error\_le\_of\_budgeted\_transfer}).
   \end{itemize}
@@ -230,11 +230,10 @@ theorem code_correctness_error_le (sampleInitKey : ProbComp InitKey)
 
   \raggedright
   \begin{enumerate}\footnotesize
-    \item At the limit the code refuses a step that SM takes, so the relation is not preserved
-      there.
+    \item At the limit the code refuses a step that SM takes, so the relation breaks there.
     \item Every party epoch is at most the number $n$ of successful sends plus one, and every
       recorded message epoch is at most $n$ (\code{codeGameInv\_epochs}).
-    \item So the step obligations are needed only below a cap $B = 2^{64} - 2$ on the sends: fewer
+    \item So the proof needs the step obligations only below a cap $B = 2^{64} - 2$ on the sends: fewer
       than $B$ for a send, at most $B$ for a receive, since deliveries go on after the last send.
       With $q + 2 < 2^{64}$, the adversary's $q$ sends stay below $B$.
   \end{enumerate}
@@ -258,7 +257,7 @@ theorem code_correctness_error_le (sampleInitKey : ProbComp InitKey)
       equal samples, their results are related.};
     \node[key, below=0.25cm of s] (r) {\textbf{recv}};
     \node[what, right=0.2cm of r] {If SM accepts a recorded message, the code accepts it too,
-      with related results. If SM refuses, nothing is required.};
+      with related results. If SM refuses, the obligation is empty.};
   \end{tikzpicture}
   \vspace{0.3em}
 
@@ -267,8 +266,8 @@ theorem code_correctness_error_le (sampleInitKey : ProbComp InitKey)
       \code{codeParams} builds SM's operations from the code's own primitives, so both sides use
       the same bytes.
     \item The other sends sample nothing. Both results are fixed and related.
-    \item Why nothing is required when SM refuses: SM's game has failed already, and the bound
-      counts that failure.
+    \item Why a refusal of SM needs nothing: SM's game fails at that point, and the bound counts
+      that failure.
   \end{itemize}
 \end{frame}
 
