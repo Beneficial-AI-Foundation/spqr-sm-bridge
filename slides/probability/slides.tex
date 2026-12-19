@@ -85,8 +85,8 @@
   \begin{itemize}\footnotesize\setlength{\itemsep}{0.5em}
     \item \code{send\_eq\_prog} (proved): for every RNG, \code{runProg} on the result part of
       layer 2 is layer 1.
-    \item In layer 2, only the calls to \code{fill\_bytes} are written by hand. The rest is the
-      extracted code.
+    \item Layer 2 writes only the calls to \code{fill\_bytes} by hand, and runs the extracted
+      code for the rest.
     \item The game and the theorem use layer 3.
   \end{itemize}
 \end{frame}
@@ -122,8 +122,9 @@
     \node[head, text=proofc] at (4.8, 0) {this repository};
     \node[head, text=refc] at (9.6, 0) {secure-messaging (SM)};
     \node[col] at (0, -0.05) {%
-      \code{send\_ok} (\#847): on a reachable state that refines $\sigma$, a send with $b$ of
-      length \code{sendLen s} returns \code{Ok} and takes the \code{BraidModel} step on $b$.};
+      \code{send\_ok} (\#847): let \code{SeededAgrees P}, and let $s$ have \code{ShapeInv} and
+      refine $\sigma$. A send with $b$ of length \code{sendLen s} returns \code{Ok} and takes the
+      \code{BraidModel} step of $P$ on $b$.};
     \node[col] at (4.8, -0.05) {%
       \code{send\_total}, \code{send\_refines\_bytes}: from \code{send\_ok}.\\[2pt]
       \code{codeSend\_eq\_some\_iff}: \code{some} iff \code{Ok}.\\[2pt]
@@ -148,7 +149,7 @@
     \node[proof, text width=7.2cm, align=left, font=\scriptsize] (b) at (8.6, 0) {%
       \textbf{this repository}: \code{send\_refines\_bytes}\\[2pt]
       On a reachable state with epoch $+ 1 < 2^{64}$ and a buffer of length \code{sendLen s}:
-      the same, with $r$ the buffer that \code{fill\_bytes} returned. In the nine states
+      the same for $P = \code{codePrims}$, with $r$ the buffer that \code{fill\_bytes} returned. In the nine states
       without a call, the buffer is empty.};
   \end{tikzpicture}
   \vspace{0.5em}
@@ -182,14 +183,14 @@
 
 \begin{frame}[t]{Coupling the two sends on one sample}
   \footnotesize
-  A \emph{coupling} is one experiment that runs both sends, and keeps the distribution of each.
+  A \emph{coupling} is one experiment that runs both sends and keeps the distribution of each.
 
   \centering
   \begin{tikzpicture}[scale=0.85, transform shape, every node/.append style={font=\scriptsize}]
     \node[proof, text width=5.4cm] (t) at (4.3, 1.5) {$t \leftarrow$ \code{sampleB n}, one sample of $n$ bytes};
     \node[impl, minimum width=1.3cm] (s) at (-1.6, 0.2) {$s$};
     \node[spec, minimum width=1.3cm] (st) at (-1.6, -1.5) {$\mathit{st}$};
-    \node[impl, text width=3.6cm] (cs) at (3.0, 0.2) {code: \code{sendStep s t}};
+    \node[impl, text width=3.6cm] (cs) at (3.0, 0.2) {code: \code{sendStep} on $t$};
     \node[spec, text width=3.6cm] (ss) at (5.6, -1.5) {SM: \code{Chunked.send} on $t$};
     \node[impl, text width=2.2cm] (co) at (10.2, 0.2) {$s',\ m,\ k$};
     \node[spec, text width=2.2cm] (so) at (10.2, -1.5) {$\mathit{st}',\ m',\ k'$};
@@ -203,18 +204,18 @@
     \draw[rel] (co) -- (so);
     \node[label, text=proofc, anchor=west] at (11.7, -0.65) {\code{SendRel}:\\both refuse,\\or $RA$, $RM$,\\equal keys\\and epochs};
   \end{tikzpicture}
-  \vspace{0.1em}
+  \vspace{-0.2em}
 
   \raggedright
   \begin{itemize}\footnotesize\setlength{\itemsep}{0.3em}
-    \item \code{send\_chunked}: let $s$ be reachable, with epoch $+ 1 < 2^{64}$, and
-      $RA\ s\ \mathit{st}$. Then {\scriptsize\code{RelTriple (codeSendA s)
+    \item \code{send\_chunked}: assume \code{BridgeObligations} (proved). Let $s$ be reachable,
+      with epoch $+ 1 < 2^{64}$, and $RA\ s\ \mathit{st}$. Then {\scriptsize\code{RelTriple (codeSendA s)
       ((smScheme sampleInitKey).sendA st) (SendRel RA RM)}}.
     \item Both sends use the same sample $t$. SM's send samples $n = 64$ or $n = 32$ bytes, as
       the code does, because \code{codeParams} builds SM's \code{KeyGen} and \code{Encaps1}
       from the code's primitives. With $n = 0$, neither side samples.
-    \item The transfer theorem needs this coupling to move SM's bound to the code (main deck,
-      ``Moving the bound to the code'').
+    \item The transfer of the bound needs this coupling (main deck, ``Moving the bound to the
+      code'').
   \end{itemize}
 \end{frame}
 
