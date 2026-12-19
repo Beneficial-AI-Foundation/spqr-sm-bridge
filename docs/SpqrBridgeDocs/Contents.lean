@@ -119,14 +119,14 @@ The proof relates the code to `SPQR.Chunked` in two steps, and then transfers th
 composed relation.
 
 1. *The code and `BraidModel`.* SparsePostQuantumRatchet-verify proves that the code refines
-   `BraidModel`. The transfer needs three more facts, `BridgeObligations`: a reachable send
-   succeeds, it uses the bytes of the RNG, and the code accepts every message of its run that
-   `BraidModel` accepts. Theorems of SparsePostQuantumRatchet-verify prove them.
+   `BraidModel`. The transfer needs three more facts, `BridgeObligations`: below the epoch
+   $`2^{64} - 1`, a reachable send succeeds, it uses the bytes of the RNG, and the code accepts
+   every message of its run that `BraidModel` accepts. Theorems of SparsePostQuantumRatchet-verify prove them.
 2. *`BraidModel` and `SPQR.Chunked`.* SpqrBridge relates `BraidModel` to `SPQR.Chunked` for every
    transition. The composition is a relation `RA` between code states and secure-messaging states.
 3. *The bound.* secure-messaging proves its bound with an invariant and a potential. SpqrBridge
    builds a potential for the game of the code from that potential, and shows that it meets the
-   same premises.
+   same premises while the run stays within a budget of sends.
 
 The chapters {ref "result"}[The result] and {ref "assumptions"}[Assumptions and limits] state what
 is proved and on what it rests. They are enough for a first reading. The next six chapters give the

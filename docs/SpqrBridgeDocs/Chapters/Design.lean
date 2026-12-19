@@ -28,9 +28,9 @@ a run, because `send` maps a state to a state and the two state types differ. Th
 need a reachability invariant (`CodeReach`), because they fail or are not claimed on other
 states:
 
-* at the epoch $`2^{64} - 1`, the code refuses and secure-messaging continues,
-* for a state that no run produces, or a message that the other party never sent, no theorem
-  says that a step of the code succeeds (`send_total` and `recv_complete` need a run),
+* at the epoch $`2^{64} - 1`, the code can refuse a step that secure-messaging takes,
+* the facts that a step of the code succeeds, `send_total` and `recv_complete`, are stated only
+  for a state of a run and a message that the other party sent in it,
 * if secure-messaging refuses a message, the code can do anything, because the game of
   secure-messaging has already failed.
 

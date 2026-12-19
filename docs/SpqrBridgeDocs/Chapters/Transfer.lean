@@ -142,8 +142,8 @@ gives the step premise for $`V_1`.
 # Reachable runs
 
 The step theorems hold only on states that a run of the code reaches and on messages that the
-other party sent in that run. For example, at the epoch $`2^{64} - 1` the code refuses where
-`SPQR.Chunked` continues. So the transfer also carries an invariant on the game of the code.
+other party sent in that run. For example, at the epoch $`2^{64} - 1` the code can refuse a step
+that `SPQR.Chunked` takes. So the transfer also carries an invariant on the game of the code.
 
 :::defTitle "bridge_reach" "Reachable runs of the code"
 :::
@@ -208,8 +208,8 @@ theorem epoch_budget {sA sB : States} {mA mB : List Message} {n q : ℕ}
 ::::
 
 *Remark.* The code's `u64` epochs and the natural-number epochs of `SPQR.Chunked` differ only at
-$`2^{64} - 1`. By the theorem above, the step obligations are needed only below the budget
-$`2^{64} - 2` of sends, which $`q + 2 < 2^{64}` ensures.
+$`2^{64} - 1`. By the theorem above, the step obligations are needed only while at most
+$`2^{64} - 2` sends happened, which $`q + 2 < 2^{64}` ensures.
 
 # The budgeted transfer
 
@@ -269,7 +269,8 @@ structure BudgetedTransferObligations
 :::
 
 ::::theorem "bridge_budgeted_transfer" (parent := "bridge_transfer") (lean := "SpqrBridge.correctness_error_le_of_budgeted_transfer, SpqrBridge.correctness_error_le_of_budgeted_steps") (uses := "bridge_budgeted_obligations, bridge_transfer_potential, sm_potential_method")
-Assume that:
+Let $`S_1` and $`S_2` be SCKA schemes with the same key type, let $`\mathit{Inv}_1` be an
+invariant on the game states of $`S_1`, and let $`\mathit{Bud}` be a natural number. Assume that:
 
 * $`S_2` meets the premises of {bpref "sm_potential_method"}[] with invariant $`\mathit{Inv}_2`,
   potential $`V_2` and error $`\varepsilon`,
@@ -304,8 +305,8 @@ theorem correctness_error_le_of_budgeted_transfer
 
 :::proof "bridge_budgeted_transfer"
 The potential is $`V_1` of {bpref "bridge_transfer_potential"}[]. The remark after that
-definition gives its step premise. The invariant is indexed by the
-number $`k` of send queries left (`wp_simulateQ_run_le_budget`):
+definition gives its step premise. The proof indexes the invariant by
+the number $`k` of send queries left (`wp_simulateQ_run_le_budget`):
 $`\mathit{Inv}_1\ s \wedge n_A + n_B + k \le q`. A send raises $`n_A + n_B` by at most one and
 uses one unit of $`k`, and other queries keep $`n_A + n_B` (`nA_add_nB_le`). So a send sees
 $`n_A + n_B < q < \mathit{Bud}`, and every query sees $`n_A + n_B \le q`.
@@ -315,7 +316,8 @@ $`n_A + n_B < q < \mathit{Bud}`, and every query sees $`n_A + n_B \le q`.
 :::
 
 ::::theorem "bridge_code_obligations" (parent := "bridge_transfer") (lean := "SpqrBridge.codeBudgetedObligations") (uses := "bridge_budgeted_obligations, bridge_reach, bridge_epoch_bound, bridge_init_rel, bridge_send_chunked, bridge_receive_chunked, bridge_obligations_proof")
-`codeScheme sampleInitKey` meets `BudgetedTransferObligations` against `smScheme sampleInitKey`,
+Let `sampleInitKey` be a distribution on `InitKey`. Then `codeScheme sampleInitKey` meets
+`BudgetedTransferObligations` against `smScheme sampleInitKey`,
 with the invariant of `SPQR.correctness_error_le`, the code invariant `CodeGameInv`, the
 relations `RA`, `RA` and `RM`, and the budget $`2^{64} - 2`.
 ::::

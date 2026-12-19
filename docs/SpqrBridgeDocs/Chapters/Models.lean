@@ -53,8 +53,8 @@ The *extracted code* is the Lean translation of the Rust enum `States` of
 SparsePostQuantumRatchet v1.6.0, in `src/v1/chunked/states.rs`, and of its functions `init_a`,
 `init_b`, `send` and `recv`. SparsePostQuantumRatchet-verify produces it with Charon and Aeneas.
 
-* A state is one of eleven constructors. Epochs are `u64` values, and byte fields are arrays of
-  `u8`.
+* A state is one of eleven constructors. Epochs are `u64` values, and byte fields are Rust vectors
+  or arrays of `u8`.
 * `States.send i₁ i₂ s rng` takes two RNG instances on a type `R` and a state `rng : R`. It
   returns `ok (r, rng')` with a Rust `Result` `r` and the next RNG state `rng'`, or an Aeneas
   failure (a panic or a divergence).
@@ -91,11 +91,11 @@ of `BraidModel.Deviation`:
   * The code, and `BraidModel`
 *
   * `futureEpochError`
-  * A message of a later epoch is ignored, except at transition 13.
+  * A party ignores a message of a later epoch, except at transition 13.
   * `recv` returns `Err(EpochOutOfRange)`, and the model returns `none`.
 *
   * `ct1AckAccepted`
-  * `EkSentCt1Received` sends a message of type `None`. `Ct1Ack` is not used.
+  * `EkSentCt1Received` sends a message of type `None`. No transition uses `Ct1Ack`.
   * The code sends `Ct1Ack(true)`, and `EkReceivedCt1Sampled` takes transition 12 on it.
 *
   * `lateEkChunk`

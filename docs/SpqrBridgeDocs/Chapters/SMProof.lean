@@ -85,10 +85,10 @@ first stage of the encapsulation that the run sampled.
 * Both party states agree with $`T`: each holds the parts of the key pair and of the
   ciphertext that its state names.
 * The recorded messages carry chunks of the payloads that $`T` defines.
-* Both key tables are read from $`T`, so the keys of a completed epoch are equal.
+* Both key tables agree with $`T`, so the keys of a completed epoch are equal.
 
-$`T` exists only in the proof. Through $`T`, the invariant says that a ciphertext was made for
-the key pair in the other party's state.
+$`T` exists only in the proof. Through $`T`, the invariant says that each party encapsulates to
+the key pair in the state of the other party.
 ::::
 
 :::defTitle "sm_failure_potential" "The failure potential of ML-KEM Braid"
@@ -96,12 +96,13 @@ the key pair in the other party's state.
 
 ::::definition "sm_failure_potential" (parent := "sm_results") (lean := "Braid.failurePotential") (uses := "sm_braid_invariant")
 `failurePotential s` is 1 if the flag of $`s` is `false`. Otherwise it is 0 if the two parties
-are in different epochs. In the same epoch, it depends on the progress of the epoch:
+are in different epochs. In the same epoch, it depends on the states of the two parties:
 
-* before the encapsulation, it is the probability that the key pair of the generator fails to
-  decapsulate,
-* after it, it is 0 if decapsulation of the ciphertext gives the key that the encapsulator
-  recorded, and 1 otherwise.
+* in some states after key generation and before the encapsulation, it is the probability that
+  the key pair of the generator fails to decapsulate,
+* in some states after the encapsulation, if the encapsulator recorded an epoch key, it is 0 if
+  decapsulation and key derivation give that key, and 1 otherwise,
+* in all other cases, for example before key generation, it is 0.
 
 On a state that satisfies `CorrectnessInv`, a send raises the expected potential by at most
 $`\varepsilon`, the correctness error of the KEM.
