@@ -14,7 +14,7 @@
     \node[impl] (c) {\textbf{code}\\extracted \code{States}};
     \node[spec, right=1.3cm of c] (b) {\textbf{\code{Braid}}\\abstract machine};
     \node[spec, right=1.3cm of b] (k) {\textbf{\code{SPQR.Chunked}}\\SM model};
-    \node[proof, right=1.3cm of k] (q) {$\Pr[\text{fail}] \le q\varepsilon$\\if three open facts hold};
+    \node[proof, right=1.3cm of k] (q) {$1 - \Pr[\text{ok}] \le q\varepsilon$\\for $q + 2 < 2^{64}$};
     \draw[rel] (c) -- node[above, label, text=proofc] {refines} (b);
     \draw[rel] (b) -- node[above, label, text=proofc] {related} (k);
     \draw[flow, proofc] (k) -- node[above, label, text=proofc] {SM proof} (q);
@@ -44,7 +44,7 @@
   \end{tikzpicture}
 \end{frame}
 
-\begin{frame}[t]{A conditional bridge across the gap}
+\begin{frame}[t]{A bridge across the gap}
   \vspace{0.6em}
   \centering
   \begin{tikzpicture}[scale=0.8, transform shape, every node/.append style={font=\scriptsize}]
@@ -54,8 +54,8 @@
     \draw[flow] (rust) -- node[right, label] {Aeneas} (lean);
     \draw[rel] ([xshift=-1.2cm]lean.south) -- node[left, label, text=proofc, align=right]
       {proved: a successful step\\is a \code{Braid} step\\for \emph{some} randomness} ([xshift=-1.2cm]braid.north);
-    \draw[gapc, very thick, dashed] ([xshift=1.2cm]lean.south) -- node[right, label, text=gapc, align=left]
-      {assumed (\code{BridgeObligations}), on reachable runs:\\send succeeds, its randomness\\is the RNG's answer, recv is complete} ([xshift=1.2cm]braid.north);
+    \draw[proofc, very thick] ([xshift=1.2cm]lean.south) -- node[right, label, text=proofc, align=left]
+      {proved (\code{bridgeObligations}), on reachable runs:\\send succeeds, its randomness\\is the RNG's answer, recv is complete} ([xshift=1.2cm]braid.north);
 
     \node[spec, text width=4.4cm] (chunked) at (10.5, -1.4) {\code{SPQR.Chunked}: SM model\\of the code};
     \node[proof, text width=3.6cm, font=\scriptsize] (bound) at (10.5, -3.1) {SM bound $1 - \Pr[\text{ok}] \le q\varepsilon$};
@@ -65,7 +65,7 @@
       node[below, label, text=proofc] {this repository} (chunked.west);
 
     \node[impl, text width=5.4cm, font=\scriptsize] (adapter) at (0, -3.1)
-      {\textbf{RNG adapter} \code{codeScheme}: \code{fill\_bytes} is an\\oracle with uniform answers; failure $\mapsto$ \code{none}};
+      {\textbf{RNG adapter} \code{codeScheme}: \code{fill\_bytes} is an\\oracle with uniform answers, failure $\mapsto$ \code{none}};
     \draw[flow, realc] (lean.west) -- ++(-0.4, 0) |- (adapter.west);
 
     \node[proof, text width=2.4cm, font=\scriptsize, line width=1.4pt] (codebound) at (4.9, -3.1)
@@ -80,22 +80,20 @@
 
   \vspace{0.3em}
   \raggedright\footnotesize
-  The bound needs the dashed arrow, not the proved one: ``some randomness'' says nothing about its
-  distribution. Issues \#785 and \#787 own the dashed arrow.
+  The bound needs the right arrow: ``some randomness'' says nothing about its distribution.
+  \code{bridgeObligations} proves the right arrow from theorems of SparsePostQuantumRatchet-verify (\#831, \#847).
 \end{frame}
 
 \begin{frame}[t,fragile]{The result}
   \vspace{0.2em}
   \footnotesize
-  Assume the three facts about the code in \code{BridgeObligations}, which are not proved yet. The
-  send and receive facts cover reachable runs only. Let
-  \code{adv} make at most $q$ send queries, counted over both parties, with $q + 2 < 2^{64}$.\\[0.3em]
+  Let \code{adv} be a correctness adversary that makes at most $q$ send queries, counted over both
+  parties, with $q + 2 < 2^{64}$. Let $\varepsilon$ be the correctness error of \code{codeKem}.
   Then the probability that the correctness game fails on the code is at most $q\varepsilon$.
   \vspace{0.2em}
 {\scriptsize
 \begin{verbatim}
-theorem code_correctness_error_le (hB : BridgeObligations)
-    (sampleInitKey : ProbComp InitKey)
+theorem code_correctness_error_le (sampleInitKey : ProbComp InitKey)
     (adv : SCKACorrectnessAdversary Message) (q : ℕ)
     (hq : SendQueryBound adv q) (hq64 : q + 2 < 2 ^ 64) :
     1 - Pr{let x ← correctnessExp (codeScheme sampleInitKey) adv}
@@ -103,13 +101,15 @@ theorem code_correctness_error_le (hB : BridgeObligations)
       (q : ℝ≥0∞) * codeKem.correctnessError ProbCompRuntime.probComp
 \end{verbatim}}
   \begin{itemize}\footnotesize
-    \item \code{codeScheme}: the code as an SCKA scheme, with uniform bytes for each send. Under
-      \code{IdealRng}, the bound holds for the extracted \code{send} (probability deck).
+    \item \code{codeScheme}: the extracted \code{States} machine as an SCKA scheme, with uniform
+      bytes for each send. Not covered: serialization, the public API.
+      \code{real\_correctness\_error\_le} gives the same bound for a real generator that meets
+      \code{IdealRng}.
     \item $\varepsilon$: the correctness error of \code{codeKem}, the KEM of the code's ML-KEM
       models. It has no numerical bound yet.
     \item The adversary delivers unmodified recorded messages, in any order and with replay. No
       injected messages, no liveness.
-    \item No \code{sorry}. Axioms beyond Lean's three: HKDF, HMAC, one libcrux workaround.
+    \item No premise about the code, no \code{sorry}. Axioms beyond Lean's three: HKDF, HMAC.
   \end{itemize}
 \end{frame}
 
@@ -132,8 +132,9 @@ theorem code_correctness_error_le (hB : BridgeObligations)
     \item $RA$: a code state and an SM state are related through \code{Braid}. The code state
       refines some \code{Braid} state $\sigma$ (spqr-verify), and $\sigma$ is related to the SM state
       (\code{ChunkedRel}). Both parties use it.
-    \item \code{ChunkedRel}: the same of the eleven states, equal epochs and authenticators, byte
-      fields as typed values, equal decoders, and each code encoder's \code{u32} counter is SM's counter modulo $2^{32}$. The header that
+    \item \code{ChunkedRel}: the same of the eleven states, equal epochs and authenticators, a
+      32-byte MAC key, byte fields as typed values, equal well-formed decoders, and each code
+      encoder's \code{u32} counter is SM's counter modulo $2^{32}$. The header that
       \code{Refines} leaves free is taken from the SM state.
     \item $RM$: \code{Braid}'s message map \code{absMsg}, followed by the chunk map
       $c \mapsto (c.\code{index}, c.\code{data})$ into SM.
@@ -178,13 +179,12 @@ theorem code_correctness_error_le (hB : BridgeObligations)
   \footnotesize
   SM's bound comes from \code{correctness\_error\_le\_of\_potential}, over an invariant
   $\mathit{Inv}_2$ and a potential $V_2$ on its game states. The bridge builds $V_1$ from $V_2$.
-  Here $s_1 \sim s_2$ relates party states by $RA$ and recorded messages by $RM$, with equal key
-  tables, counters and flag.
+  Here $s_1 \sim s_2$ relates party states by $RA$, recorded messages by $RM$, and the rest by equality.
   \[
     V_1(s_1) =
     \begin{cases}
       1 & \text{if } s_1 \text{ has failed} \\
-      \min\bigl(1,\ \inf\{\, V_2(s_2) \mid s_1 \sim s_2,\ \mathit{Inv}_2\ s_2 \,\}\bigr) & \text{otherwise}
+      \min\bigl(1,\ \inf\{\, V_2(s_2) \mid s_1 \sim s_2,\ \exists k,\ \mathit{Inv}_2\ k\ s_2 \,\}\bigr) & \text{otherwise}
     \end{cases}
   \]
   \centering
@@ -203,11 +203,12 @@ theorem code_correctness_error_le (hB : BridgeObligations)
   \vspace{0.2em}
 
   \begin{itemize}\footnotesize
-    \item One step, for \emph{every} related $s_2$ with $\mathit{Inv}_2\ s_2$:
+    \item One step from $s_1$ with a true flag, the code invariant and sends within budget, for
+      \emph{every} related $s_2$ with $\mathit{Inv}_2$:
       $\ \mathbb{E}[V_1(s_1')] \le \mathbb{E}[V_2(s_2')] \le V_2(s_2) + c$, with $c = \varepsilon$
-      for a send and $c = 0$ otherwise. The first $\le$ holds because the states are related again,
-      or SM failed and $V_2 \ge 1 \ge V_1$ (slide \ref{fr:oblig}).
-    \item The bound survives the infimum and the cap. No related $s_2$ gives $V_1 = 1$. No witness
+      for a send and $c = 0$ otherwise. First $\le$: the states are related again, or SM failed
+      and $V_2 \ge 1 \ge V_1$ (slide \ref{fr:oblig}).
+    \item The bound survives the infimum and the cap. If no related $s_2$ exists, $V_1 = 1$. No witness
       is chosen, and the games need not show the adversary equal values
       (\code{correctness\_error\_le\_of\_budgeted\_transfer}).
   \end{itemize}
@@ -230,9 +231,10 @@ theorem code_correctness_error_le (hB : BridgeObligations)
 
   \raggedright
   \begin{enumerate}\footnotesize
-    \item At the limit the two machines differ, so they cannot be related there.
-    \item Every epoch is at most the number of successful sends plus one
-      (\code{codeGameInv\_epochs}).
+    \item At the limit the code refuses a step that SM takes, so the relation is not preserved
+      there.
+    \item Every party epoch is at most the number $n$ of successful sends plus one, and every
+      recorded message epoch is at most $n$ (\code{codeGameInv\_epochs}).
     \item So the step obligations are needed only below a cap $B = 2^{64} - 2$ on the sends: fewer
       than $B$ for a send, at most $B$ for a receive, since deliveries go on after the last send.
       With $q + 2 < 2^{64}$, the adversary's $q$ sends stay below $B$.
@@ -240,23 +242,26 @@ theorem code_correctness_error_le (hB : BridgeObligations)
 \end{frame}
 
 \begin{frame}[t]{Derived transfer obligations}\label{fr:oblig}
-  \vspace{0.9em}
+  \vspace{0.1em}
   \centering
   \begin{tikzpicture}[every node/.append style={font=\scriptsize},
       key/.style={proof, text width=1.4cm, minimum height=0.9cm},
       what/.style={box, draw=proofc!60, fill=paper, text width=10.6cm, minimum height=0.9cm,
         align=left, execute at begin node={\hyphenpenalty=10000\exhyphenpenalty=10000}}]
     \node[key] (i) at (0, 0) {\textbf{init}};
-    \node[what, right=0.2cm of i] {Every pair of initial states that the code can start in is
-      related to a pair that SM can start in.};
-    \node[key, below=0.25cm of i] (s) {\textbf{send}};
-    \node[what, right=0.2cm of s] {The two sends sample the same number of bytes: 64, 32 or none. They
-      are coupled on equal samples, and their results are then related.};
+    \node[what, right=0.2cm of i] {Every initial pair of the code is related to an initial pair of SM
+      and meets the code invariant.};
+    \node[key, below=0.25cm of i] (v) {\textbf{inv}};
+    \node[what, right=0.2cm of v] {Every query keeps the code invariant \code{CodeGameInv}, which gives
+      reachability and the epoch bounds.};
+    \node[key, below=0.25cm of v] (s) {\textbf{send}};
+    \node[what, right=0.2cm of s] {Both sends sample the same number of bytes (64, 32 or none). On
+      equal samples, their results are related.};
     \node[key, below=0.25cm of s] (r) {\textbf{recv}};
     \node[what, right=0.2cm of r] {If SM accepts a recorded message, the code accepts it too,
       with related results. If SM refuses, nothing is required.};
   \end{tikzpicture}
-  \vspace{0.8em}
+  \vspace{0.3em}
 
   \begin{itemize}\footnotesize
     \item Key generation samples 64 bytes and encapsulation samples 32. For these two,
@@ -275,13 +280,12 @@ theorem code_correctness_error_le (hB : BridgeObligations)
       layer/.style={box, minimum width=8.2cm, minimum height=0.5cm, inner sep=3pt, font=\scriptsize},
       why/.style={label, text=trustc, anchor=west, align=left}]
     \node[proof, layer] (thm) at (0, 0) {the theorem, checked by the Lean kernel};
-    \node[gap, layer, below=0.12cm of thm] (l1) {premises: \code{BridgeObligations}, three fields};
-    \node[trust, layer, below=0.12cm of l1] (l2) {logical axioms: HKDF, HMAC};
+    \node[trust, layer, below=0.12cm of thm] (l2) {logical axioms: HKDF, HMAC};
     \node[trust, layer, below=0.12cm of l2] (l3) {model adequacy: FIPS 203 for libcrux, opaque functions};
-    \node[trust, layer, below=0.12cm of l3] (l6) {ideal RNG: \code{IdealRng}, a new generator state per send};
-    \node[trust, layer, below=0.12cm of l6] (l4) {the extraction: hand rename for the Aeneas bump};
+    \node[trust, layer, below=0.12cm of l3] (l6) {the RNG: \code{codeScheme} answers \code{fill\_bytes} with uniform bytes};
+    \node[trust, layer, below=0.12cm of l6] (l4) {the extraction: Rust patches for Aeneas (loops, logging, GF)};
     \node[tool, layer, below=0.12cm of l4] (l5) {tools: Charon, Aeneas and its library, VCVio, Lean};
-    \foreach \n/\t in {l1/{\#785, \#787}, l2/{\code{\#print axioms}}, l3/{review, testing}, l6/{deployment}, l4/{re-extract}, l5/tools} {
+    \foreach \n/\t in {l2/{\code{\#print axioms}}, l3/{review, testing}, l6/{\code{IdealRng}, deployment}, l4/{patch review}, l5/tools} {
       \node[why] at ([xshift=0.25cm]\n.east) {\t};
     }
   \end{tikzpicture}
@@ -289,11 +293,12 @@ theorem code_correctness_error_le (hB : BridgeObligations)
 
   \begin{itemize}\footnotesize
     \item \code{\#print axioms} audits only the axioms layer. The models, the opaque functions
-      (SHA3, HMAC, libcrux sizes) and the RNG do not appear in it.
-    \item A wrong model does not always break a premise: both sides of the bridge can agree on it.
-      So the theorem is about the models, and their adequacy is a separate claim.
-    \item $\varepsilon$ is built from these models, so a bad primitive makes the bound weak, not
-      false.
+      (SHA3, SHAKE, HMAC) and the RNG do not appear in it.
+    \item The HKDF axiom has no bound on the input length. For initial keys of about $2^{61}$ bytes
+      or more, it claims more than the Rust code gives.
+    \item Both sides of the bridge use the same models, so a wrong model breaks no premise. The
+      theorem is about the models. $\varepsilon$ is the error of the ML-KEM model, and the error of
+      libcrux can be larger.
   \end{itemize}
 \end{frame}
 
@@ -310,9 +315,7 @@ theorem code_correctness_error_le (hB : BridgeObligations)
     Rust decoder is sound & this repository & proved \\
     transfer of the bound & this repository & proved, for $q + 2 < 2^{64}$ \\
     extracted \code{send} with a generator & this repository & proved, under \code{IdealRng} \\
-    premise \code{mlkem\_sizes} & spqr-verify, \#816 & proved, removed \\
-    premises \code{send\_total}, \code{recv\_complete} & spqr-verify, \#785 & open \\
-    premise \code{send\_refines\_bytes} & spqr-verify, \#787 & open \\
+    \code{BridgeObligations} & spqr-verify, this repository & proved \\
     a number for $\varepsilon$ & \#799, a model link & open \\
   \end{tabular}\\[0.4em]
   {\tiny spqr-verify: SparsePostQuantumRatchet-verify. SM: secure-messaging.}
@@ -323,10 +326,11 @@ theorem code_correctness_error_le (hB : BridgeObligations)
     \node[proof, text width=12.5cm, align=flush left, font=\scriptsize]
       {\textbf{Next}
        \begin{itemize}
-         \item Build the exact \code{BridgeObligations} record from upstream theorems (\#785,
-           \#787). Closing an issue is not enough if its statement differs.
-         \item Bound $\varepsilon$: the \code{sampleNTT} cap (\#799), and a
-           proof that the two FIPS 203 models agree (README).
+         \item Bound $\varepsilon$ by SM's bound $2^{-164.8}$ for its ML-KEM-768, which assumes
+           \code{CoefficientFailureBound}, plus $\delta$, the probability that a \code{SampleNTT}
+           run needs more than 280 byte triples (\#799).
+         \item This needs equal opaque hash functions on both sides, a proof that the two
+           FIPS 203 models agree, and a hypothesis on SHAKE128 to bound $\delta$.
        \end{itemize}};
   \end{tikzpicture}
 \end{frame}
