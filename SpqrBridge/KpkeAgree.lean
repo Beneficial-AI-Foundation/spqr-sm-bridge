@@ -254,7 +254,7 @@ theorem decompressVec_compressVec_toRqVec (d : ℕ) (hd : 2 ^ d < 3329) (u : K3 
 
 /-! ## The message codec -/
 
-/-- Bit `j` of a byte. A copy of VCVio's private `bitOf`. -/
+/-- For `j < 8`, bit `j` of a byte (`vBitOf_eq`). A copy of VCVio's private `bitOf`. -/
 def vBitOf (b : UInt8) (j : ℕ) : ℕ := ((b >>> j.toUInt8) &&& 1).toNat
 
 /-- The bits of a byte string, least significant first. A copy of VCVio's private
