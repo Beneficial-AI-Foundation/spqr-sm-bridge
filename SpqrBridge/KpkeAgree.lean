@@ -309,7 +309,8 @@ theorem decompress1_byteDecode1 (msg : Message) :
     (lt_trans (Fips203.msgBit_lt_two _ _) (by norm_num))).trans ?_
   exact (toRq_getElem (Fips203.decompressMsg (ofBytes msg)) i hi).symm
 
-/-- If `Compress₁` of `w` is the decoded message, spqr-verify's `recoverMsg` returns it. -/
+/-- Let `w` be a polynomial and `msg` a message with `Compress₁(w) = ByteDecode₁(msg)`. Then
+spqr-verify's `recoverMsg w` is `msg`. -/
 theorem recoverMsg_of_compress1 (w : P) (msg : Message)
     (h : compressPoly 1 (toRq w) = byteDecode1Msg msg) :
     Fips203.recoverMsg w = ofBytes msg := by

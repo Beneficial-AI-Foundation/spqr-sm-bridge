@@ -41,7 +41,8 @@ premise `CoefficientFailureBound .MLKEM768 concreteNTTRingOps specPrims` holds, 
 `2^(-164.8)` is the FIPS 203 Table 1 decapsulation-failure rate of ML-KEM-768.
 `CoefficientFailureBound` is a premise of secure-messaging about the decryption noise of the
 honest run. secure-messaging needs it for its own ML-KEM-768 too, and no proof of it exists yet.
-`real_correctness_error_le_fips203` gives the same number for a real generator.
+`real_correctness_error_le_fips203` gives the same number for a real generator that meets
+`IdealRng`.
 
 The result covers the correctness game only, not security, liveness, serialization or the public
 API.
