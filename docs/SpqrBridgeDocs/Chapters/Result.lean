@@ -159,9 +159,9 @@ Combine {uses "bridge_code_correctness"}[] and {uses "bridge_real_correctness"}[
 {uses "bridge_codekem_bound"}[].
 :::
 
-`CoefficientFailureBound` is a premise, not an axiom. It bounds, for each coefficient, the
-probability of each pair of message bit and decryption noise in the honest run by the
-independent-coefficient model of FIPS 203. secure-messaging needs the same premise for its own
+`CoefficientFailureBound` is a premise, not an axiom. For each coefficient and each pair of
+message bit and decryption noise at which decoding fails, it bounds the probability of that pair
+in the honest run by its probability in the independent-coefficient model of FIPS 203. secure-messaging needs the same premise for its own
 ML-KEM-768. No proof of it exists for either set of primitives, because the hash functions are
 opaque.
 

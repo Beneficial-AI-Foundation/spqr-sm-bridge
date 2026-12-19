@@ -299,7 +299,7 @@ theorem byteDecode1Msg_getElem (msg : Message) (i : ℕ) (hi : i < ringDegree) :
 
 /-- VCVio's `μ = Decompress₁(ByteDecode₁(m))` is spqr-verify's `decompressMsg m`. -/
 theorem decompress1_byteDecode1 (msg : Message) :
-    decompressPoly 1 (byteDecode1Msg msg) = toRq (Fips203.decompressMsg (ofBytes msg)) := by
+    enc768.decompress1 (enc768.byteDecode1 msg) = toRq (Fips203.decompressMsg (ofBytes msg)) := by
   show (_ : Vector Coeff ringDegree) = _
   apply Vector.ext; intro i hi
   refine (Vector.getElem_map (decompress 1) (xs := (byteDecode1Msg msg :
@@ -327,14 +327,9 @@ theorem recoverMsg_of_compress1 (w : P) (msg : Message)
 
 /-! ## The honest run -/
 
-/-- `toRq_invNtt`, stated with the `NTT⁻¹` of `concreteNTTRingOps`. -/
+/-- `toRq_invNtt`, stated with the `NTT⁻¹` of `concreteNTTRingOps`, so that `rw` finds it. -/
 theorem ring_invNTT_toTq (f : P) :
     concreteNTTRingOps.invNTT (toTq f) = toRq (Fips203.invNtt f) := (toRq_invNtt f).symm
-
-/-- `decompress1_byteDecode1`, stated with the fields of `enc768`. -/
-theorem enc768_decompress1_byteDecode1 (msg : Message) :
-    enc768.decompress1 (enc768.byteDecode1 msg) = toRq (Fips203.decompressMsg (ofBytes msg)) :=
-  decompress1_byteDecode1 msg
 
 /-- `toRqVec` maps the pointwise sum to the sum of `RqVec`. -/
 theorem toRqVec_add (a b : K3 → P) :
@@ -362,7 +357,7 @@ theorem kpkeV_eq (d : Seed32) (m : Message) :
       toRq (Fips203.honestV std (ofBytes d) (ofBytes m) (honestCoins d m) p3) := by
   simp only [kpkeV, kpkeMatrix_eq, kpkeSecret_eq, kpkeKeygenError_eq, kpkeEncryptionSecret,
     kpkeEncryptionError2, sampleVecEta1_eq, prfEta2_eq, nttVec_toRqVec, matVecMul_toTqMat,
-    toTqVec_add, dot_toTqVec, ring_invNTT_toTq, enc768_decompress1_byteDecode1, ← toRq_add]
+    toTqVec_add, dot_toTqVec, ring_invNTT_toTq, decompress1_byteDecode1, ← toRq_add]
   rfl
 
 /-- The polynomial `w` of VCVio's decryption in the honest run is spqr-verify's `honestW`. -/

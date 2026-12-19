@@ -106,7 +106,8 @@ theorem code_correctness_error_le
     \item \code{codeScheme}: the code as an SCKA scheme, with uniform bytes for each send. Under
       \code{IdealRng}, the bound holds for the extracted \code{send} (probability deck).
     \item $\varepsilon$: the correctness error of \code{codeKem}, the KEM of the code's ML-KEM
-      models. It has no number yet (slide \ref{fr:eps}).
+      models. $\varepsilon \le 2^{-164.8}$ under \code{CoefficientFailureBound} (slide
+      \ref{fr:eps}).
     \item The adversary delivers unmodified recorded messages, in any order and with replay. No
       injected messages, no liveness.
     \item No premise on the code. No \code{sorry}. Axioms beyond Lean's three: HKDF, HMAC.
@@ -293,7 +294,7 @@ theorem code_correctness_error_le
       So the theorem is about the models, and their adequacy is a separate claim.
     \item $\varepsilon$ is built from these models, so a bad primitive makes the bound weak, not
       false.
-    \item \code{scripts/CheckAxioms.lean} fails CI if a main theorem uses another axiom.
+    \item \code{lake comparator} fails CI if a main theorem uses another axiom.
   \end{itemize}
 \end{frame}
 

@@ -46,6 +46,7 @@ def ofBytes {k : ℕ} (b : Bytes k) : Fin k → UInt8 := fun i => b[i]
 /-- A function on `Fin k`, as a VCVio byte string. -/
 def toBytes {k : ℕ} (f : Fin k → UInt8) : Bytes k := Vector.ofFn f
 
+/-- Both projects have polynomials of degree 256. -/
 theorem ringDegree_eq : ringDegree = Fips203.n := rfl
 
 /-- The coefficient rings of the two projects: both are `ZMod 3329`, and `zqEquiv` is the
