@@ -64,8 +64,8 @@ tag := "open-work"
 {bpref "bridge_fips203_correctness"}[] gives $`q \cdot 2^{-164.8}` under
 `CoefficientFailureBound .MLKEM768 concreteNTTRingOps specPrims`. This premise compares the
 distribution of the decryption noise in the honest run with the independent-coefficient model of
-FIPS 203. The hash functions and samplers of `specPrims` are opaque, so a proof needs a model of
-them, for example as random oracles. secure-messaging has the same open premise for its own
+FIPS 203. `specPrims` derives the matrix, the secret and the noise from SHA3 and SHAKE, which are
+opaque, so a proof needs a model of these functions, for example as random oracles. secure-messaging has the same open premise for its own
 ML-KEM-768.
 
 The model of `SampleNTT` stops after 1024 byte triples
