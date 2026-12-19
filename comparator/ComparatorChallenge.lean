@@ -6,11 +6,13 @@ Authors: Beneficial AI Foundation
 import SpqrBridge.CodeBound
 import SpqrBridge.IdealRng
 import SpqrBridge.PolyCodec
+import SpqrBridge.SpecPrims
+import SecureMessaging.KEM.MLKEM.Correctness.NoiseModel
 
 /-!
 # Challenge for `lake comparator`
 
-The trusted statements of the six theorems that `comparator.json` lists, proved with `sorry`.
+The trusted statements of the eight theorems that `comparator.json` lists, proved with `sorry`.
 The module imports no module that proves one of them. `lake comparator` checks that the solution
 proves the same statements, about the same definitions, with the permitted axioms only.
 -/
@@ -35,6 +37,24 @@ theorem real_correctness_error_le (sampleInitKey : ProbComp InitKey)
     (hq : SendQueryBound adv q) (hq64 : q + 2 < 2 ^ 64) :
     1 - Pr{let x ← correctnessExp (realScheme sampleInitKey i₁ i₂ seed) adv}[x = true] ≤
       (q : ℝ≥0∞) * codeKem.correctnessError ProbCompRuntime.probComp := sorry
+
+theorem code_correctness_error_le_fips203
+    (hModel : MLKEM.CoefficientFailureBound .MLKEM768 MLKEM.Concrete.concreteNTTRingOps
+      specPrims)
+    (sampleInitKey : ProbComp InitKey) (adv : SCKACorrectnessAdversary Message) (q : ℕ)
+    (hq : SendQueryBound adv q) (hq64 : q + 2 < 2 ^ 64) :
+    1 - Pr{let x ← correctnessExp (codeScheme sampleInitKey) adv}[x = true] ≤
+      (q : ℝ≥0∞) * MLKEM.fips203DecapsulationFailureBound .MLKEM768 := sorry
+
+theorem real_correctness_error_le_fips203
+    (hModel : MLKEM.CoefficientFailureBound .MLKEM768 MLKEM.Concrete.concreteNTTRingOps
+      specPrims)
+    (sampleInitKey : ProbComp InitKey)
+    {R : Type} (i₁ : rand_1.rng.Rng R) (i₂ : rand_core_1.CryptoRng R) (seed : ProbComp R)
+    (hI : IdealRng i₁ seed 64) (adv : SCKACorrectnessAdversary Message) (q : ℕ)
+    (hq : SendQueryBound adv q) (hq64 : q + 2 < 2 ^ 64) :
+    1 - Pr{let x ← correctnessExp (realScheme sampleInitKey i₁ i₂ seed) adv}[x = true] ≤
+      (q : ℝ≥0∞) * MLKEM.fips203DecapsulationFailureBound .MLKEM768 := sorry
 
 end SpqrBridge
 

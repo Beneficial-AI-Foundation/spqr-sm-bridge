@@ -65,7 +65,7 @@ jobs:
             exit 1
           fi
 
-      # `lake comparator` checks that the six theorems of `comparator.json` prove the statements
+      # `lake comparator` checks that the eight theorems of `comparator.json` prove the statements
       # of `comparator/ComparatorChallenge.lean`, use only the permitted axioms, and replay in a
       # fresh kernel. It runs the build and the export in a `bwrap` sandbox. Ubuntu blocks the
       # unprivileged user namespaces that `bwrap` needs, so the step allows them first.

@@ -21,12 +21,13 @@ the theorems that prove `BridgeObligations`:
 
 ## The comparator
 
-`lake comparator` audits six theorems: `bridgeObligations`, `code_correctness_error_le`,
-`real_correctness_error_le`, `polyStreamDecoder_sound`, `encode_bytes_inv` and
+`lake comparator` audits eight theorems: `bridgeObligations`, `code_correctness_error_le`,
+`real_correctness_error_le`, `code_correctness_error_le_fips203`,
+`real_correctness_error_le_fips203`, `polyStreamDecoder_sound`, `encode_bytes_inv` and
 `next_chunk_eq_encode`. `comparator.json` lists them and the permitted axioms: the three axioms of
 Lean, `libcrux_hmac.hmac_sha256_tag32_spec` and `spqr.kdf.hkdf_to_slice_spec`.
 
-`comparator/ComparatorChallenge.lean` states the six theorems with `sorry`. It imports no module
+`comparator/ComparatorChallenge.lean` states the eight theorems with `sorry`. It imports no module
 that proves them, so it is the trusted copy of the statements.
 `comparator/ComparatorSolution.lean` imports the modules that prove them. `lake comparator` makes
 sure that each proved theorem has the statement of the challenge, about the same definitions. It
