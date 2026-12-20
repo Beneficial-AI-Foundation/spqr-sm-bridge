@@ -43,7 +43,8 @@
           the sender's current epoch,
         \item an epoch from 1 to a party's current epoch has no key of that party.
       \end{itemize}
-    \item ML-KEM Braid fails with probability at most $q\varepsilon$, for at most $q$ sends, where
+    \item If the four stream decoders are sound, ML-KEM Braid fails with probability at most
+      $q\varepsilon$, for at most $q$ sends, where
       $\varepsilon$ is the correctness error of the KEM. The bound does not promise progress: a
       decoder that never decodes meets its premises.
   \end{itemize}
@@ -156,7 +157,7 @@
     \newcommand{\brick}[5]{\node[#1, minimum width={#3cm-1mm}, text width={#3cm-4mm}]
       at (#2, {#4*1.05}) {#5};}
     % row 0: one call
-    \brick{o}{0}{5.4}{0}{a call follows an edge\\of the protocol graph}
+    \brick{o}{0}{5.4}{0}{a send or an accepted receive\\follows a graph edge}
     \brick{o}{5.4}{5.4}{0}{chunks decode to nothing\\or to the payload}
     \brick{o}{10.8}{5.4}{0}{over key generation, Decaps\\fails with probability $\le \varepsilon$}
     % row 1: invariant and failure risk
@@ -190,7 +191,7 @@
   \centering
   \vspace{1.2em}
   \begin{tikzpicture}[scale=0.8, transform shape, every node/.append style={font=\scriptsize}]
-    \node[proof, text width=4.0cm, line width=1.2pt] (T) at (0, 0) {\textbf{transcript $T$}\\for each epoch: the key pair and\\the first-stage encapsulation};
+    \node[proof, text width=4.0cm, line width=1.2pt] (T) at (0, 0) {\textbf{transcript $T$}\\for each epoch: the key pair and\\the first-stage encapsulation,\\each if sampled};
     \node[impl, text width=2.4cm] (a) at (-7.0, 1.3) {state of A};
     \node[impl, text width=2.4cm] (b) at (-7.0, -1.3) {state of B};
     \node[spec, text width=2.8cm] (m) at (7.0, 1.3) {recorded messages\\\code{msgA}, \code{msgB}};

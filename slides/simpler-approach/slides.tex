@@ -90,13 +90,13 @@
     \node[label, text=proofc] at (0, -0.95) {the squares hold here,\\below the epoch limit};
 
     \node[gap, font=\scriptsize, text width=3.5cm, align=left] (g1) at (-4.8, 0.85)
-      {epoch $= 2^{64} - 1$:\\the code can refuse a step\\that SM takes (main deck)};
+      {epoch $= 2^{64} - 1$: the code can refuse a step that SM takes (main deck)};
     \node[gap, font=\scriptsize, text width=3.5cm, align=left] (g2) at (-4.8, -1.15)
-      {a state that no run produces:\\no claim about \code{send}};
+      {a state that no run produces: no claim about \code{send}};
     \node[gap, font=\scriptsize, text width=3.5cm, align=left] (g3) at (4.8, 0.85)
-      {a message that the other\\party never sent:\\no claim about \code{recv}};
+      {from a reachable state, a message that the other party never sent: no claim about \code{recv}};
     \node[gap, font=\scriptsize, text width=3.5cm, align=left] (g4) at (4.8, -1.15)
-      {SM refuses a message:\\the code can do anything};
+      {from a reachable state, SM refuses a message: the code can do anything};
   \end{tikzpicture}
   \vspace{0.2em}
 
@@ -150,8 +150,8 @@
 
 \begin{frame}[t]{Two routes from SM's bound to the code}
   \footnotesize
-  SM proves its bound for the game over \code{SPQR.Chunked}. To move it, relate each state of the
-  code's game to a state of SM's game, step by step.
+  SM proves its bound for the game over \code{SPQR.Chunked}. To move it, relate the code's game
+  states to SM's game states, step by step, until SM's game fails.
   \vspace{-0.3em}
 
   \centering
