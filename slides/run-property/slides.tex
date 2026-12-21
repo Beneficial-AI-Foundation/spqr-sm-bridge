@@ -29,7 +29,7 @@
   \footnotesize
   \vspace{1.2em}
   \begin{itemize}\footnotesize
-    \item ML-KEM Braid is an SCKA scheme. It is correct if it satisfies SCKA correctness.
+    \item ML-KEM Braid is an SCKA scheme. This slide defines SCKA correctness.
     \item Two parties, A and B, call \code{send} and \code{recv} to exchange messages. Some of
       these calls output a key $(e, k)$ for an epoch $e$.
     \item The adversary drops, delays, reorders or replays recorded messages. It does not inject
@@ -158,8 +158,8 @@
       at (#2, {#4*1.05}) {#5};}
     % row 0: one call
     \brick{o}{0}{5.4}{0}{a send or an accepted receive\\follows a graph edge}
-    \brick{o}{5.4}{5.4}{0}{chunks decode to nothing\\or to the payload}
-    \brick{o}{10.8}{5.4}{0}{over key generation, Decaps\\fails with probability $\le \varepsilon$}
+    \brick{o}{5.4}{5.4}{0}{chunks of one payload decode\\to nothing or to that payload}
+    \brick{o}{10.8}{5.4}{0}{\scriptsize over KeyGen and Encaps, Decaps\\fails with probability $\le \varepsilon$}
     % row 1: invariant and failure risk
     \brick{g}{0}{10.8}{1}{invariant $\mathit{Inv}$: the flag is false, or both states and all\\messages agree with one transcript of what the run sampled}
     \brick{g}{10.8}{5.4}{1}{failure risk: read\\from both states}
@@ -171,15 +171,15 @@
     % row 3: theorem
     \node[g, line width=1.2pt, minimum width={16.2cm-1mm}, text width={16.2cm-4mm}] at (0, {3*1.05})
       {\code{Braid.correctness\_error\_le}: $1 - \Pr[\code{correct}] \le q\varepsilon$};
-    \node[label, font=\footnotesize, text=realc, anchor=east] at (-0.25, 0.47) {one call};
+    \node[label, font=\footnotesize, text=realc, anchor=east] at (-0.25, 0.47) {local facts};
     \node[label, font=\footnotesize, text=proofc, anchor=east] at (-0.25, 2.1) {game states\\along a run};
   \end{tikzpicture}
   \vspace{1.2em}
 
   \raggedright
   \begin{itemize}\footnotesize
-    \item Only the bottom row is about single calls. Every row above it is about game states
-      along a run.
+    \item The bottom row states local facts: one call, one decoder run, one KEM experiment. Every
+      row above it is about game states along a run.
   \end{itemize}
 \end{frame}
 

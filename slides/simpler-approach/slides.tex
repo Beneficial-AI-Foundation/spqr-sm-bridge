@@ -32,11 +32,11 @@
     \draw[rel] (s) -- node[left, label, text=proofc] {$RA$} (t);
     \draw[rel] (s') -- node[right, label, text=proofc] {$RA$, $RM$, $=$} (t');
 
-    \node[gap, font=\scriptsize, text width=6.4cm, align=left, anchor=west] (p1) at (6.6, 1.2)
+    \node[gap, font=\scriptsize, text width=6.4cm, align=left, anchor=west] (p1) at (6.6, 1.35)
       {\textbf{1.} $RA\ s\ t$: related inputs. The types differ, so equality is not possible.};
-    \node[gap, font=\scriptsize, text width=6.4cm, align=left, anchor=west] (p2) at (6.6, 0.25)
-      {\textbf{2.} \code{ReachParty} $s$: a run from \code{init} ends in $s$.};
-    \node[gap, font=\scriptsize, text width=6.4cm, align=left, anchor=west] (p3) at (6.6, -0.55)
+    \node[gap, font=\scriptsize, text width=6.4cm, align=left, anchor=west] (p2) at (6.6, 0.3)
+      {\textbf{2.} \code{ReachParty} $s$ $n$: a run from \code{init} with $n$ sends ends in $s$.};
+    \node[gap, font=\scriptsize, text width=6.4cm, align=left, anchor=west] (p3) at (6.6, -0.65)
       {\textbf{3.} The epoch of $s$ plus one is below $2^{64}$.};
   \end{tikzpicture}
 
@@ -71,8 +71,8 @@
 
 \begin{frame}[t]{The mapping holds on reachable states only}\label{fr:reach}
   \footnotesize
-  For an arbitrary pair of related states, the square of slide \ref{fr:square} is false or not
-  claimed. The premises that repair it are facts about runs.
+  For an arbitrary pair of related states, the square of slide \ref{fr:square} fails, or no
+  theorem states it. The premises that repair it are facts about runs.
 
   \centering
   \begin{tikzpicture}[scale=0.78, transform shape, every node/.append style={font=\scriptsize}]
@@ -123,7 +123,7 @@
       & \textcolor{gapc}{yes} & the types differ, and \code{send} takes a state and returns one
       (slide \ref{fr:square}) \\
     a reachability invariant (\code{CodeReach})
-      & \textcolor{gapc}{yes} & the step facts fail or are not claimed outside it
+      & \textcolor{gapc}{yes} & outside it, the step facts fail or no theorem states them
       (slide \ref{fr:reach}) \\
     a game-level argument (invariant, potential)
       & \textcolor{gapc}{yes} & the property is about runs of two parties
@@ -143,8 +143,8 @@
   \begin{itemize}
     \item The proposal ``map \code{send} to \code{send}, \code{recv} to \code{recv}, \code{init}
       to \code{init}'' is route A. It removes \code{Braid}. It keeps the first four rows.
-    \item The bridge contains that mapping: \code{send\_chunked}, \code{receive\_chunked} and
-      \code{init}. The transfer also takes the invariants, SM's potential and the send budget.
+    \item The bridge uses route B ($RA$ composes \code{Refines} and \code{ChunkedRel}), plus the
+      invariants, SM's potential and the send budget.
   \end{itemize}
 \end{frame}
 
