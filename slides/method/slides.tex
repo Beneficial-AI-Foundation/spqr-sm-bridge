@@ -99,7 +99,8 @@ theorem code_correctness_error_le ... (hq : SendQueryBound adv q) (hq64 : q + 2 
   \vfill
   {\tiny\itshape No premise about the code, no \code{sorry}.
   Extra axioms: HKDF, HMAC.\\
-  $\varepsilon$ has no numerical bound yet.\\
+  $\varepsilon \le 2^{-164.8}$ under \code{CoefficientFailureBound}, an open premise (slide
+  \ref{fr:eps}).\\
   The adversary delivers recorded messages unmodified. Not covered: injected messages, liveness,
   serialization, the public API.\\
   A real generator (\code{real\_correctness\_error\_le}) must meet \code{IdealRng} for 64 bytes,
@@ -293,10 +294,40 @@ theorem code_correctness_error_le ... (hq : SendQueryBound adv q) (hq64 : q + 2 
     \item Both sides of the bridge use the same models, so a wrong model breaks no premise. The
       theorem is about the models. $\varepsilon$ is the error of the ML-KEM model, and the error of
       libcrux can be larger.
+    \item \code{lake comparator} fails CI if a main theorem uses another axiom.
   \end{itemize}
 \end{frame}
 
-\begin{frame}[t]{Status and next steps}
+\begin{frame}[t]{From $q\varepsilon$ to a number}\label{fr:eps}
+  \vspace{0.4em}
+  \centering
+  \begin{tikzpicture}[every node/.append style={font=\scriptsize},
+      chainstep/.style={box, text width=7.2cm, minimum height=0.75cm},
+      who/.style={label, anchor=west, align=left, text width=4.6cm}]
+    \node[proof, chainstep] (a) at (0, 0) {$\Pr[\text{code game fails}] \le q \cdot \varepsilon(\code{codeKem})$};
+    \node[proof, chainstep, below=0.3cm of a] (b) {$\varepsilon(\code{codeKem}) \le \Pr[\text{K-PKE on \code{specPrims} misses } m]$};
+    \node[proof, chainstep, below=0.3cm of b] (c) {$\Pr[\text{K-PKE on \code{specPrims} misses } m] \le 2^{-164.8}$};
+    \draw[flow] (a) -- (b);
+    \draw[flow] (b) -- (c);
+    \node[who, text=proofc] at ([xshift=0.3cm]a.east) {this repository, proved};
+    \node[who, text=proofc] at ([xshift=0.3cm]b.east) {this repository, proved:\\K-PKE agreement};
+    \node[who, text=proofc] at ([xshift=0.3cm]c.east) {SM, proved\\under \code{CoefficientFailureBound}};
+  \end{tikzpicture}
+  \vspace{0.2em}
+
+  \raggedright
+  \begin{itemize}\footnotesize
+    \item SM's ML-KEM is generic in its hash, PRF and XOF bundle \code{prims}, and its bound
+      (\code{underlyingCorrectnessError\_le\_fips203}) holds under \code{CoefficientFailureBound} and \code{NTTRingLaws} (proved by VCVio for its ring). \code{specPrims} is the bundle of spqr-verify's FIPS 203 models.
+    \item Middle step: on the same coins, if K-PKE decryption recovers $m$, the code's
+      decapsulation returns the key. Only K-PKE is compared, not implicit rejection.
+    \item Both sides call the same hashes and \code{sampleNTT}: no premise that two hashes are
+      equal, no term for the sampler's cap.
+    \item \code{CoefficientFailureBound} is open in SM too: a premise, not an axiom.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}[t]{Status}
   \centering
   \scriptsize
   \renewcommand{\arraystretch}{1.25}
@@ -310,7 +341,8 @@ theorem code_correctness_error_le ... (hq : SendQueryBound adv q) (hq64 : q + 2 
     transfer of the bound & this repository & proved, for $q + 2 < 2^{64}$ \\
     extracted \code{send} with a generator & this repository & proved, under \code{IdealRng} \\
     \code{BridgeObligations} & spqr-verify, this repository & proved \\
-    a number for $\varepsilon$ & \#799, a model link & open \\
+    $\varepsilon(\code{codeKem}) \le$ K-PKE failure & this repository & proved \\
+    K-PKE failure $\le 2^{-164.8}$ & SM & proved, with a premise \\
   \end{tabular}\\[0.4em]
   {\tiny spqr-verify: SparsePostQuantumRatchet-verify. SM: secure-messaging.}
   \vspace{0.3em}
@@ -318,13 +350,13 @@ theorem code_correctness_error_le ... (hq : SendQueryBound adv q) (hq64 : q + 2 
   \normalsize
   \begin{tikzpicture}
     \node[proof, text width=12.5cm, align=flush left, font=\scriptsize]
-      {\textbf{Next}
+      {\textbf{Result}
        \begin{itemize}
-         \item Bound $\varepsilon$ by SM's bound $2^{-164.8}$ for its ML-KEM-768, which assumes
-           \code{CoefficientFailureBound}, plus $\delta$, the probability that one of the nine
-           \code{SampleNTT} runs needs more than 280 byte triples (\#799).
-         \item This needs equal opaque hash functions on both sides, a proof that the two
-           FIPS 203 models agree, and a hypothesis on SHAKE128 to bound $\delta$.
+         \item $1 - \Pr[\text{ok}] \le q \cdot 2^{-164.8}$, under
+           \code{CoefficientFailureBound} (\code{code\_correctness\_error\_le\_fips203},
+           slide \ref{fr:eps}).
+         \item Open: \code{CoefficientFailureBound}, in SM as here. It needs a model of the
+           opaque hash functions.
        \end{itemize}};
   \end{tikzpicture}
 \end{frame}

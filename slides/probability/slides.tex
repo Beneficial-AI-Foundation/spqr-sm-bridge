@@ -41,7 +41,8 @@
       the game answers each call with uniform bytes.
     \item Only \code{send} reads random bytes. \code{recv} is a plain function.
     \item In the bound, $q$ bounds the send queries, with $q + 2 < 2^{64}$. $\varepsilon$ is the
-      correctness error of the code's ML-KEM model. It has no numerical bound yet.
+      correctness error of the code's ML-KEM model. It is at most $2^{-164.8}$ under
+      \code{CoefficientFailureBound}, an open premise (method deck).
   \end{itemize}
 \end{frame}
 
