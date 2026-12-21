@@ -97,9 +97,14 @@ theorem code_correctness_error_le ... (hq : SendQueryBound adv q) (hq64 : q + 2 
       (q : ℝ≥0∞) * codeKem.correctnessError ProbCompRuntime.probComp
 \end{Verbatim}
   \vfill
-  {\tiny\itshape No premise about the code, no \code{sorry}.\\
+  {\tiny\itshape No premise about the code, no \code{sorry}.
   Extra axioms: HKDF, HMAC.\\
-  Not covered: serialization, the public API.\par}
+  $\varepsilon$ has no numerical bound yet.\\
+  The adversary delivers recorded messages unmodified. Not covered: injected messages, liveness,
+  serialization, the public API.\\
+  A real generator (\code{real\_correctness\_error\_le}) must meet \code{IdealRng} for 64 bytes,
+  with a new, independent generator state for each send. Not covered: one generator over the
+  whole run.\par}
 \end{frame}
 
 \begin{frame}[t]{The chain of relations}\label{fr:chain}
