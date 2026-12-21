@@ -20,14 +20,14 @@
     \node[impl, text width=5.6cm, align=left, font=\scriptsize] (l) at (0, 0) {%
       \textbf{spqr-verify: no probabilities}\\[3pt]
       \code{States.send i₁ i₂ s rng}\\
-      \code{\ \ = ok (.Ok out, rng')}\\[3pt]
+      \code{\ \ : Result (Result Send Error × R)}\\[3pt]
       The RNG is a value \code{rng} of any type \code{R}.\\
-      A theorem holds for every \code{rng}.};
+      A theorem quantifies over every \code{rng}.};
     \node[spec, text width=5.6cm, align=left, font=\scriptsize] (r) at (10.4, 0) {%
       \textbf{secure-messaging: \code{ProbComp}}\\[3pt]
       \code{sendA : St → ProbComp (Option …)}\\
-      \code{correctnessExp : ProbComp Bool}\\[3pt]
-      Each send samples.\\
+      \code{correctnessExp scka adv : ProbComp Bool}\\[3pt]
+      A send samples 64, 32 or 0 bytes.\\
       $1 - \Pr[\text{ok}] \le q\varepsilon$.};
     \node[gap, text width=2.6cm, font=\scriptsize] (g) at (5.2, 0) {How is \code{rng}\\distributed?};
     \draw[gapc, dashed, thick] (l) -- (g) -- (r);
@@ -40,6 +40,8 @@
     \item The bridge models the RNG as an \emph{oracle}: a send calls \code{fill\_bytes}, and
       the game answers each call with uniform bytes.
     \item Only \code{send} reads random bytes. \code{recv} is a plain function.
+    \item In the bound, $q$ bounds the send queries, with $q + 2 < 2^{64}$. $\varepsilon$ is the
+      correctness error of the code's ML-KEM model. It has no numerical bound yet.
   \end{itemize}
 \end{frame}
 
@@ -52,7 +54,7 @@
       \textbf{Layer 1: \code{States.send}}\\
       \textcolor{realc}{spqr-verify, extracted}\\[3pt]
       \code{States.send i₁ i₂ s rng}\\
-      \code{\ \ = ok (.Ok out, rng')}\\[3pt]
+      \code{\ \ : Result (Result Send Error × R)}\\[3pt]
       The RNG is an argument \code{rng} of any type \code{R}, with its \code{fill\_bytes}.};
     \node[proof, layer] (b) at (5.6, 0) {%
       \textbf{Layer 2: \code{sendProg}}\\
@@ -66,7 +68,7 @@
       \code{codeSendA s := do}\\
       \code{\ \ let p ← simulateQ}\\
       \code{\ \ \ \ unifImpl (sendProg s)}\\
-      \code{\ \ pure (stepOf p.2)}\\[3pt]
+      \code{\ \ return stepOf p.2}\\[3pt]
       The oracle answers with uniform bytes.};
     \draw[proved] (a) -- node[above, label, text=proofc] {equal} (b);
     \draw[flow] (b) -- node[above, label] {uniform\\oracle} (c);
@@ -81,9 +83,10 @@
 
   \raggedright
   \begin{itemize}\footnotesize\setlength{\itemsep}{0.5em}
-    \item \code{send\_eq\_prog} (proved): layer 2, run with any RNG, is layer 1.
-    \item In layer 2, only the calls to \code{fill\_bytes} are written by hand. The rest is the
-      extracted code.
+    \item \code{send\_eq\_prog} (proved): for every RNG, \code{runProg} on the result part of
+      layer 2 is layer 1.
+    \item We write only the calls to \code{fill\_bytes} by hand. Layer 2 runs the extracted code
+      for the rest.
     \item The game and the theorem use layer 3.
   \end{itemize}
 \end{frame}
@@ -119,16 +122,16 @@
     \node[head, text=proofc] at (4.8, 0) {this repository};
     \node[head, text=refc] at (9.6, 0) {secure-messaging (SM)};
     \node[col] at (0, -0.05) {%
-      Open, \#785 \code{send\_total}: if $b$ has length \code{sendLen s}, a reachable send
-      returns \code{Ok}.\\[2pt]
-      Open, \#787 \code{send\_refines\_bytes}: the matching \code{Braid} step uses the bytes
-      $b$.};
+      \code{send\_ok} (\#847): let \code{SeededAgrees P}, and let $s$ have \code{ShapeInv} and
+      refine $\sigma$. A send with $b$ of length \code{sendLen s} returns \code{Ok} and takes the
+      \code{BraidModel} step of $P$ on $b$.};
     \node[col] at (4.8, -0.05) {%
+      \code{send\_total}, \code{send\_refines\_bytes}: from \code{send\_ok}.\\[2pt]
       \code{codeSend\_eq\_some\_iff}: \code{some} iff \code{Ok}.\\[2pt]
       \code{send\_eq\_prog}: the program is the extracted code.\\[2pt]
       \code{send\_chunked}: on the same $b$, the sends give related results.};
     \node[col] at (9.6, -0.05) {%
-      \code{SPQR.Chunked.send} samples its own bytes. With \code{codeParams}: 64 or 32 bytes.};
+      \code{SPQR.Chunked.send} samples its own bytes. With \code{codeParams}: 64, 32 or 0 bytes, as the code.};
     \draw[trustc, dashed] (2.4, 0.3) -- (2.4, -1.6);
     \draw[trustc, dashed] (7.2, 0.3) -- (7.2, -1.6);
   \end{tikzpicture}
@@ -139,13 +142,15 @@
   \centering
   \begin{tikzpicture}[scale=0.85, transform shape, every node/.append style={font=\scriptsize}]
     \node[proof, text width=7.2cm, align=left, font=\scriptsize] (a) at (0, 0) {%
-      \textbf{proved}: \code{send\_refines}\\[2pt]
-      If the code's send returns \code{Ok}, then for \emph{some} bytes $r$ the step
-      \code{Braid.send σ r} gives a related state, the same message and the same key.};
-    \node[gap, text width=7.2cm, align=left, font=\scriptsize] (b) at (8.6, 0) {%
-      \textbf{open, \#787}: \code{send\_refines\_bytes}\\[2pt]
-      The same, with $r$ named: $r$ is the buffer that \code{fill\_bytes} returned to the
-      code.};
+      \textbf{spqr-verify}: \code{send\_refines}\\[2pt]
+      Assume \code{CodeAgrees P} and \code{Refines s σ}. If the code's send returns \code{Ok},
+      then for \emph{some} bytes $r$, \code{BraidModel.send P σ r} gives a refined state, and the
+      code's message and key abstract to the model's.};
+    \node[proof, text width=7.2cm, align=left, font=\scriptsize] (b) at (8.6, 0) {%
+      \textbf{this repository}: \code{send\_refines\_bytes}\\[2pt]
+      On a reachable state with epoch $+ 1 < 2^{64}$ and a buffer of length \code{sendLen s}:
+      the same for $P = \code{codePrims}$, with $r$ the buffer that \code{fill\_bytes} returned. In the nine states
+      without a call, the buffer is empty.};
   \end{tikzpicture}
   \vspace{0.5em}
 
@@ -178,14 +183,14 @@
 
 \begin{frame}[t]{Coupling the two sends on one sample}
   \footnotesize
-  A \emph{coupling} is one experiment that runs both sends, and keeps the distribution of each.
+  A \emph{coupling} is one experiment that runs both sends and keeps the distribution of each.
 
   \centering
   \begin{tikzpicture}[scale=0.85, transform shape, every node/.append style={font=\scriptsize}]
     \node[proof, text width=5.4cm] (t) at (4.3, 1.5) {$t \leftarrow$ \code{sampleB n}, one sample of $n$ bytes};
     \node[impl, minimum width=1.3cm] (s) at (-1.6, 0.2) {$s$};
     \node[spec, minimum width=1.3cm] (st) at (-1.6, -1.5) {$\mathit{st}$};
-    \node[impl, text width=3.6cm] (cs) at (3.0, 0.2) {code: \code{sendStep s t}};
+    \node[impl, text width=3.6cm] (cs) at (3.0, 0.2) {code: \code{sendStep} on $t$};
     \node[spec, text width=3.6cm] (ss) at (5.6, -1.5) {SM: \code{Chunked.send} on $t$};
     \node[impl, text width=2.2cm] (co) at (10.2, 0.2) {$s',\ m,\ k$};
     \node[spec, text width=2.2cm] (so) at (10.2, -1.5) {$\mathit{st}',\ m',\ k'$};
@@ -197,18 +202,20 @@
     \draw[flow, proofc] ([xshift=1.3cm]t.south) -- ([xshift=1.3cm]t.south |- ss.north);
     \draw[rel] (s) -- node[left, label, text=proofc] {$RA$} (st);
     \draw[rel] (co) -- (so);
-    \node[label, text=proofc, anchor=west] at (11.7, -0.65) {\code{SendRel}:\\$RA$, $RM$, equal\\keys, every $t$};
+    \node[label, text=proofc, anchor=west] at (11.7, -0.65) {\code{SendRel}:\\both refuse,\\or $RA$, $RM$,\\equal keys\\and epochs};
   \end{tikzpicture}
-  \vspace{0.3em}
+  \vspace{-0.2em}
 
   \raggedright
-  \begin{itemize}\footnotesize\setlength{\itemsep}{0.5em}
-    \item \code{send\_chunked}: \code{RelTriple (codeSendA s) (sendA st) (SendRel RA RM)}.
+  \begin{itemize}\footnotesize\setlength{\itemsep}{0.3em}
+    \item \code{send\_chunked}: assume \code{BridgeObligations} (proved). Let $s$ be reachable,
+      with epoch $+ 1 < 2^{64}$, and $RA\ s\ \mathit{st}$. Then {\scriptsize\code{RelTriple (codeSendA s)
+      ((smScheme sampleInitKey).sendA st) (SendRel RA RM)}}.
     \item Both sends use the same sample $t$. SM's send samples $n = 64$ or $n = 32$ bytes, as
       the code does, because \code{codeParams} builds SM's \code{KeyGen} and \code{Encaps1}
       from the code's primitives. With $n = 0$, neither side samples.
-    \item The transfer theorem needs this coupling to move SM's bound to the code (main deck,
-      ``Moving the bound to the code'').
+    \item The transfer of the bound needs this coupling (main deck, ``Moving the bound to the
+      code'').
   \end{itemize}
 \end{frame}
 
@@ -221,8 +228,8 @@
         align=left, font=\scriptsize}]
     \node[impl, key] (f) at (0, 0) {\textbf{failure}\\in Lean};
     \node[what, right=0.2cm of f] {The adapter maps \code{Ok} to \code{some}, and an error, a panic
-      or divergence to \code{none}. \code{send\_total} (open, \#785) rules out \code{none} on a
-      reachable send, for a buffer of length \code{sendLen s}. It does not say that
+      or divergence to \code{none}. \code{send\_total} and \code{codeSend\_key\_length} rule out \code{none} on a
+      reachable send with epoch $+ 1 < 2^{64}$, for a buffer of length \code{sendLen s}. It does not say that
       \code{fill\_bytes} succeeds.};
     \node[trust, key] (r) at (0, -1.75) {\textbf{real RNG}\\assumed};
     \node[what, right=0.2cm of r] {Given the earlier calls, \code{unifImpl} answers each call
@@ -237,7 +244,7 @@
 
   \raggedright
   \begin{itemize}\footnotesize\setlength{\itemsep}{0.5em}
-    \item The first row is a premise of the theorem. The second row is a hypothesis of
+    \item \code{send\_total} and \code{codeSend\_key\_length} prove the first row. The second row is a hypothesis of
       \code{real\_correctness\_error\_le}, and \code{OsRng} stays outside it.
     \item The third row is open work for the transfer of the security proof.
   \end{itemize}
@@ -252,7 +259,7 @@
     \node[proof, n] (t) at (8.0, 0) {\code{idealRng\_tape}: a uniform tape meets
       \code{IdealRng}.};
     \node[trust, n] (h) at (4.0, 0) {\code{IdealRng i₁ seed 64}: from a sampled state, the
-      generator answers every program of at most 64 bytes like \code{unifImpl}.};
+      generator answers every program that requests at most 64 bytes on each path like \code{unifImpl}.};
     \node[proof, n] (p) at (0, 0) {\code{send\_eq\_prog}: the extracted \code{send} is the
       oracle program, for every RNG.};
     \node[proof, n] (b) at (0, -2.0) {\code{send\_bridge}:\\\code{realSendA i₁ i₂ seed s}
@@ -260,7 +267,7 @@
     \node[proof, n] (e) at (4.0, -2.0) {\code{realScheme\_}\\\code{correctnessExp}: the two correctness
       experiments have equal distributions.};
     \node[proof, n] (r) at (8.0, -2.0) {\code{real\_correctness\_error\_le}: the bound
-      $q \cdot \varepsilon$ for \code{realScheme}.};
+      $q \cdot \varepsilon$ for \code{realScheme}, for $q + 2 < 2^{64}$.};
     \draw[flow, dashed] (t) -- (h);
     \draw[flow] (h) -- (b);
     \draw[flow] (p) -- (b);
@@ -271,8 +278,9 @@
 
   \raggedright
   \begin{itemize}\footnotesize\setlength{\itemsep}{0.3em}
-    \item \code{realScheme} samples a new state from \code{seed} for each send and drops the
-      final state. This choice is part of the scheme. It is not a theorem.
+    \item \code{realScheme} samples a new state from \code{seed} for each send query and drops the
+      final state. The leaking sends keep the uniform oracle of \code{codeScheme}. These choices
+      are part of the scheme, not theorems.
     \item A tape of 64 bytes cannot answer two sends of 64 bytes. So the result does not cover
       one generator over a whole run.
     \item No theorem connects \code{IdealRng} to \code{OsRng}.

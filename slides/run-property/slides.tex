@@ -10,7 +10,7 @@
 
 % Links: the docs site follows SM's main; the Lean links are at the commit that the bridge pins.
 \newcommand{\smdocs}{https://beneficial-ai-foundation.github.io/secure-messaging/Sparse-Continuous-Key-Agreement}
-\newcommand{\smlean}{https://github.com/Beneficial-AI-Foundation/secure-messaging/blob/c16e287c897b4f99bea7f9879abad338a2bf0618/SecureMessaging/SCKA}
+\newcommand{\smlean}{https://github.com/Beneficial-AI-Foundation/secure-messaging/blob/5cc3869e0126c69c4816b3c9fe97eaa3f68b3fa0/SecureMessaging/SCKA}
 \newcommand{\links}[1]{\begin{tikzpicture}[remember picture, overlay]
   \node[anchor=south east, font=\scriptsize, text=trustc, align=right]
     at ([xshift=-1.0cm, yshift=0.35cm]current page.south east) {#1};
@@ -21,26 +21,33 @@
 \begin{frame}
   \titlepage
   \centering
-  {\footnotesize\textcolor{trustc}{The proof shown: \code{MLKEMBraid.correctness\_error\_le}.
+  {\footnotesize\textcolor{trustc}{The proof shown: \code{Braid.correctness\_error\_le} in secure-messaging (SM).
   Last slide: its transport to \code{SPQR.Chunked}.}}
 \end{frame}
 
 \begin{frame}[t]{What correctness means}\label{fr:meaning}
   \footnotesize
-  \vspace{1.2em}
   \begin{itemize}\footnotesize
-    \item ML-KEM Braid is an SCKA scheme. It is correct if it satisfies SCKA correctness.
+    \item ML-KEM Braid is an SCKA scheme. This slide defines SCKA correctness.
     \item Two parties, A and B, call \code{send} and \code{recv} to exchange messages. Some of
       these calls output a key $(e, k)$ for an epoch $e$.
-    \item The network may drop, delay, reorder or replay messages. Both parties are honest.
-    \item SCKA correctness:
+    \item The adversary drops, delays, reorders or replays recorded messages. It does not inject
+      messages. Both parties are honest.
+    \item The current epoch of a party is the largest sending or receiving epoch that its calls
+      reported so far. It can differ from the epoch of an output key.
+      SCKA correctness fails if one of these happens:
       \begin{itemize}\footnotesize
-        \item every message that the other party sent is accepted;
-        \item A and B output the same key for each epoch;
-        \item each party outputs one key per epoch, for epochs $1, 2, 3, \ldots$ in order.
+        \item a receive refuses a recorded message,
+        \item A and B output different keys for the same epoch,
+        \item a party outputs two keys for one epoch,
+        \item a receive reports an epoch different from the one its send reported, or a send reports an epoch below
+          the sender's current epoch,
+        \item an epoch from 1 to a party's current epoch has no key of that party.
       \end{itemize}
-    \item ML-KEM Braid satisfies it except with probability $q\varepsilon$: $q$ sends, each with
-      a KEM decapsulation failure probability $\varepsilon$.
+    \item If the four stream decoders are sound, ML-KEM Braid fails with probability at most
+      $q\varepsilon$, for at most $q$ sends, where
+      $\varepsilon$ is the correctness error of the KEM. The bound does not promise progress: a
+      decoder that never decodes meets its premises.
   \end{itemize}
   \links{Docs: \href{\smdocs/SCKA-Definitions/\#--informal-preview-scka_correctness--statement}{SCKA protocol correctness (the definition)}}
 \end{frame}
@@ -68,17 +75,17 @@
       ([yshift=-0.5cm]game.west);
     \node[proof, text width=5.2cm, align=left, anchor=west, minimum height=2.6cm] at (8.3, 0)
       {A failed assert sets \code{correct} to false.\\[0.3em]
-      Example, \emph{consistent keys}: A and B output the same key for $e$.};
+      Example, \emph{consistent keys}: if A and B both output a key for $e$, the keys are equal.};
   \end{tikzpicture}
   \vspace{1.2em}
 
   \raggedright
   \begin{itemize}\footnotesize
-    \item \code{MLKEMBraid.correctness\_error\_le}: with at most $q$ sends,
-      $1 - \Pr[\code{correct}] \le q\varepsilon$.
+    \item \code{Braid.correctness\_error\_le}: if the four stream decoders are sound and the
+      adversary makes at most $q$ sends, then $1 - \Pr[\code{correct}] \le q\varepsilon$.
   \end{itemize}
-  \links{Lean: \href{\smlean/Defs.lean\#L799}{\code{correctnessExp}},
-    \href{\smlean/MLKEMBraid/Correctness.lean\#L93}{\code{MLKEMBraid.correctness\_error\_le}}.
+  \links{Lean: \href{\smlean/Defs.lean\#L804}{\code{correctnessExp}},
+    \href{\smlean/MLKEMBraid/Correctness.lean\#L101}{\code{Braid.correctness\_error\_le}}.
     Docs: \href{\smdocs/ML-KEM-Braid/\#--informal-preview-mlkem_braid_correctness--statement}{ML-KEM Braid correctness}}
 \end{frame}
 
@@ -97,7 +104,7 @@
     \node[text=gapc, align=center] at (5, -3.2) {adversary: delays, reorders,\\drops, replays chunks};
     % calls
     \node[call] (kg) at (0, 0) {A: \code{send}\\KeyGen};
-    \node[call] (en) at (10, -2.1) {B: \code{send}\\Encaps};
+    \node[call] (en) at (10, -2.1) {B: \code{send}\\Encaps1};
     \node[call] (de) at (0, -4.3) {A: \code{recv}\\Decaps};
     % party lines
     \draw[ink!40, thick] (kg) -- (de);
@@ -108,30 +115,30 @@
     \draw[msg] (en.west) -- node[above, pos=0.6] {$\mathit{ct}$ chunks} (5.8, -2.1);
     \draw[msg] (4.2, -4.3) -- (de.east);
     % states
-    \node[note, anchor=east] (na) at (-1.6, -2.1) {A's state holds $\mathit{sk}$ and a partial decoder};
+    \node[note, anchor=east] (na) at (-1.6, -2.1) {A's state holds $\mathit{sk}$};
     \draw[trustc, densely dotted] (na.east) -- (0, -2.1);
     \node[note, anchor=west] (nb1) at (11.6, -0.6) {B's decoder collects the header};
     \draw[trustc, densely dotted] (nb1.west) -- (10, -0.6);
-    \node[note, anchor=west] (nb2) at (11.6, -3.6) {B's state holds the ciphertext};
+    \node[note, anchor=west] (nb2) at (11.6, -3.6) {B's state holds $\mathit{ct}_1$ and the encapsulation state};
     \draw[trustc, densely dotted] (nb2.west) -- (10, -3.6);
     % outputs and the check
     \node[keyout, anchor=west] (k1) at (11.6, -2.1) {outputs $(e, k)$};
     \draw[->, thick, proofc] (en) -- (k1);
-    \node[keyout] (k2) at (0, -5.6) {outputs $(e, k')$};
+    \node[keyout] (k2) at (0, -5.6) {outputs $(e, k')$ or refuses};
     \draw[->, thick, proofc] (de) -- (k2);
     \draw[proofc, very thick, dashed] (k2.east) -- node[above, text=proofc]
-      {consistent keys: $k = k'$, except with probability $\varepsilon$} (15.0, -5.6) -- (15.0, -2.1) -- (k1.east);
+      {the game fails if A refuses or $k \ne k'$: on average over the samples, probability $\le \varepsilon$} (15.0, -5.6) -- (15.0, -2.1) -- (k1.east);
   \end{tikzpicture}
 
-  {\scriptsize\textcolor{trustc}{One epoch $e$, with A as the key generator.}}
+  {\scriptsize\textcolor{trustc}{One epoch $e$, A generates the key pair. Not drawn: \code{ek}, $\mathit{ct}_2$, the MACs.}}
   \vspace{0.5em}
 
   \raggedright
   \begin{itemize}\footnotesize
-    \item $k$ and $k'$ come from calls of different parties, with any number of queries between
-      them.
-    \item Only the party states carry $\mathit{sk}$ and the ciphertext between them. So the proof
-      needs a fact about both states that every query keeps: an invariant.
+    \item $k$ and $k'$ come from calls of different parties, with any queries between them.
+    \item In between, A's state keeps $\mathit{sk}$. The public-key vector, $\mathit{ct}_1$ and
+      $\mathit{ct}_2$ move between A's state, B's state and the recorded chunks. So the proof needs an invariant of the whole
+      game state.
   \end{itemize}
 \end{frame}
 
@@ -152,40 +159,41 @@
     \newcommand{\brick}[5]{\node[#1, minimum width={#3cm-1mm}, text width={#3cm-4mm}]
       at (#2, {#4*1.05}) {#5};}
     % row 0: one call
-    \brick{o}{0}{5.4}{0}{a call follows an edge\\of the protocol graph}
-    \brick{o}{5.4}{5.4}{0}{chunks decode to nothing\\or to the payload}
-    \brick{o}{10.8}{5.4}{0}{decapsulation fails with\\probability $\le \varepsilon$}
+    \brick{o}{0}{5.4}{0}{a send or an accepted receive\\follows a graph edge}
+    \brick{o}{5.4}{5.4}{0}{chunks of one payload decode\\to nothing or to that payload}
+    \brick{o}{10.8}{5.4}{0}{\scriptsize over KeyGen and Encaps, Decaps\\fails with probability $\le \varepsilon$}
     % row 1: invariant and failure risk
-    \brick{g}{0}{10.8}{1}{invariant $\mathit{Inv}$: for each epoch, both states and all messages\\agree on one key pair and one encapsulation}
+    \brick{g}{0}{10.8}{1}{invariant $\mathit{Inv}$: the flag is false, or both states and all\\messages agree with one transcript of what the run sampled}
     \brick{g}{10.8}{5.4}{1}{failure risk: read\\from both states}
     % row 2: premises
     \brick{g}{0}{4.05}{2}{start: $\mathit{Inv}$,\\$\mathit{risk} = 0$}
     \brick{g}{4.05}{4.05}{2}{each query\\keeps $\mathit{Inv}$}
-    \brick{g}{8.1}{4.05}{2}{a send adds $\le \varepsilon$\\to the expected risk}
+    \brick{g}{8.1}{4.05}{2}{in expectation: a send\\adds $\le \varepsilon$, others 0}
     \brick{g}{12.15}{4.05}{2}{failed\\$\Rightarrow \mathit{risk} \ge 1$}
     % row 3: theorem
     \node[g, line width=1.2pt, minimum width={16.2cm-1mm}, text width={16.2cm-4mm}] at (0, {3*1.05})
-      {\code{MLKEMBraid.correctness\_error\_le}: $1 - \Pr[\code{correct}] \le q\varepsilon$};
-    \node[label, font=\footnotesize, text=realc, anchor=east] at (-0.25, 0.47) {one call};
+      {\code{Braid.correctness\_error\_le}: $1 - \Pr[\code{correct}] \le q\varepsilon$};
+    \node[label, font=\footnotesize, text=realc, anchor=east] at (-0.25, 0.47) {local facts};
     \node[label, font=\footnotesize, text=proofc, anchor=east] at (-0.25, 2.1) {game states\\along a run};
   \end{tikzpicture}
   \vspace{1.2em}
 
   \raggedright
   \begin{itemize}\footnotesize
-    \item Only the bottom row is about single calls. Every row above it is about game states
-      along a run.
+    \item The bottom row states local facts: one call, one decoder run, one KEM experiment. Every
+      row above it is about game states along a run.
   \end{itemize}
 \end{frame}
 
 \begin{frame}[t]{The invariant ties both states to one transcript}
   \footnotesize
-  \code{CorrectnessInv s := s.correct = false ∨ ∃ T, TranscriptConsistent T s}
+  {\scriptsize\code{def CorrectnessInv (ik : InitKey) (s : GameState P AuthState) : Prop :=}\\
+  \code{\ \ s.correct = false ∨ ∃ T : ℕ → EpochTranscript P, TranscriptConsistent auth ik T s}}
 
   \centering
   \vspace{1.2em}
   \begin{tikzpicture}[scale=0.8, transform shape, every node/.append style={font=\scriptsize}]
-    \node[proof, text width=4.0cm, line width=1.2pt] (T) at (0, 0) {\textbf{transcript $T$}\\for each epoch: the key pair and\\the first-stage encapsulation};
+    \node[proof, text width=4.0cm, line width=1.2pt] (T) at (0, 0) {\textbf{transcript $T$}\\for each epoch: the key pair and\\the first-stage encapsulation,\\each if sampled};
     \node[impl, text width=2.4cm] (a) at (-7.0, 1.3) {state of A};
     \node[impl, text width=2.4cm] (b) at (-7.0, -1.3) {state of B};
     \node[spec, text width=2.8cm] (m) at (7.0, 1.3) {recorded messages\\\code{msgA}, \code{msgB}};
@@ -201,17 +209,18 @@
   \raggedright
   \begin{itemize}\footnotesize
     \item $T$ exists only in the proof. It records what the run sampled.
-    \item Both key tables are read from the same $T$, so the keys are equal.
-    \item A fact about one call cannot say ``this ciphertext was made for the key pair in the
-      other party's state''. The invariant says it, through $T$.
+    \item While the flag is true, both key tables agree with the same $T$. So for an epoch that
+      both parties completed, their keys are equal.
+    \item A fact about one call cannot say that B made this ciphertext for the key pair in A's
+      state. The invariant says it, through $T$.
   \end{itemize}
 \end{frame}
 
 \begin{frame}[t]{The failure risk reads both states}
   \footnotesize
   \begin{itemize}\footnotesize
-    \item $\mathit{risk}$: the probability of failure that the states already carry. One epoch $e$, A as the
-      key generator.
+    \item $\mathit{risk}$: a failure potential read from the current game state, and 1 once the
+      flag is false. One epoch $e$, A as the key generator.
   \end{itemize}
 
   \centering
@@ -224,45 +233,45 @@
     \foreach \i/\sa/\sb in {
         0/{A: \code{keysUnsampled}}/{B: \code{noHeaderReceived}},
         1/{A: \code{keysSampled}, holds $\mathit{sk}$}/{B: \code{noHeaderReceived}},
-        2/{A: holds $\mathit{sk}$}/{B: \code{ct1Sampled}, holds the ciphertext},
-        3/{A: epoch $e + 1$}/{B: epoch $e$}} {
+        2/{A: holds $\mathit{sk}$}/{B: \code{ct1Sampled}, holds $\mathit{ct}_1$},
+        3/{A: after its final receive}/{B: epoch $e$}} {
       \node[snap] (g\i) at (4.9*\i, 0) {};
       \node[pa] at (4.9*\i, 0.47) {\sa};
       \node[pa] at (4.9*\i, -0.47) {\sb};
     }
     \draw[flow, realc] (g0) -- node[above, label, text=realc] {A: \code{send}} node[below, label, text=realc] {KeyGen} (g1);
-    \draw[flow, realc] (g1) -- node[above, label, text=realc] {B: \code{send}} node[below, label, text=realc] {Encaps} (g2);
-    \draw[flow, refc] (g2) -- node[above, label, text=refc] {A: \code{recv}} node[below, label, text=refc] {Decaps} (g3);
+    \draw[flow, realc] (g1) -- node[above, label, text=realc] {queries} node[below, label, text=realc] {\ldots B: Encaps1} (g2);
+    \draw[flow, refc] (g2) -- node[above, label, text=refc] {queries} node[below, label, text=refc] {\ldots A: Decaps} (g3);
     \node[v] (v0) at (0, -2.1) {$\mathit{risk} = 0$};
     \node[v] (v1) at (4.9, -2.1) {$\mathit{risk} =$ the failure probability of this key pair};
-    \node[v] (v2) at (9.8, -2.1) {$\mathit{risk} = 0$ or $1$: does $\mathit{sk}$ decapsulate to B's key?};
-    \node[v] (v3) at (14.7, -2.1) {keys equal: $\mathit{risk} = 0$\\if not: failed, $\mathit{risk} = 1$};
+    \node[v] (v2) at (9.8, -2.1) {$\mathit{risk} = 0$ or $1$: do Decaps with $\mathit{sk}$ and the KDF give B's key for $e$?};
+    \node[v] (v3) at (14.7, -2.1) {A accepted, keys equal: $\mathit{risk} = 0$\\else the flag is false: $\mathit{risk} = 1$};
     \foreach \i in {0,...,3} { \draw[proofc, thick] (g\i) -- (v\i); }
   \end{tikzpicture}
   \vspace{1.2em}
 
   \raggedright
   \begin{itemize}\footnotesize
-    \item $\mathit{risk}$ reads both party states. No single call has $\mathit{sk}$ and the ciphertext
-      together.
-    \item A send raises $\mathbb{E}[\mathit{risk}]$ by at most $\varepsilon$, and a failed game has
-      $\mathit{risk} \ge 1$. So $\Pr[\text{fail}] \le \mathbb{E}[\mathit{risk}] \le q\varepsilon$.
+    \item $\mathit{risk}$ reads both party states and B's key table, so it needs the game state, not one call.
+    \item A send raises $\mathbb{E}[\mathit{risk}]$ by at most $\varepsilon$, other queries do not
+      raise it, and a failed game has $\mathit{risk} = 1$. So
+      $\Pr[\text{fail}] \le \mathbb{E}[\mathit{risk}] \le q\varepsilon$.
   \end{itemize}
 \end{frame}
 
-\begin{frame}[t]{From ML-KEM Braid to \code{SPQR.Chunked}}\label{fr:transport}
+\begin{frame}[t]{From ML-KEM Braid to SPQR}\label{fr:transport}
   \footnotesize
   \begin{itemize}\footnotesize
-    \item secure-messaging \#398 proves the same bound for \code{SPQR.Chunked}, without
-      repeating the Braid proof.
+    \item SM \#398 proves the same bound, with the same decoder premises, for the chunked SPQR
+      scheme \code{SPQR.scheme}, without repeating the Braid proof.
   \end{itemize}
 
   \centering
   \vspace{1.2em}
   \begin{tikzpicture}[scale=0.85, transform shape, every node/.append style={font=\scriptsize}]
-    \node[spec, text width=3.4cm] (s) at (0, 0) {\code{SPQR.Chunked}\\game state};
-    \node[spec, text width=3.4cm] (b) at (7.5, 0) {\code{MLKEMBraid}\\game state};
-    \draw[flow, proofc] (s) -- node[above, label, text=proofc] {\code{GameState.toMLKEMBraid}} (b);
+    \node[spec, text width=3.4cm] (s) at (0, 0) {SPQR\\game state};
+    \node[spec, text width=3.4cm] (b) at (7.5, 0) {\code{Braid}\\game state};
+    \draw[flow, proofc] (s) -- node[above, label, text=proofc] {\code{GameState.toBraid}} (b);
     \node[proof, text width=4.2cm] (iv) at (7.5, -1.6) {the invariant and the failure risk of the Braid proof};
     \node[proof, text width=3.4cm] (ack) at (0, -1.6) {extra invariant:\\\code{Ct1AckInv}};
     \draw[rel] (b) -- (iv);
@@ -273,11 +282,12 @@
   \raggedright
   \begin{itemize}\footnotesize
     \item Most queries are the Braid query on the translated state, so the Braid lemmas apply.
-    \item One query differs: a plain vector chunk delivered to a party in
-      \code{ct1Acknowledged}. The translation relabels it as an acknowledging chunk.
-    \item \#398 is not merged. The bridge pins SM at \code{c16e287}, which has it.
+    \item One query differs: a plain vector chunk of the epoch in the receiver's state, delivered to a party in
+      \code{ct1Acknowledged}. For this delivery, the proof uses a second translation,
+      \code{GameState.toBraidAck}, that relabels it as an acknowledging chunk.
+    \item \#398 is merged. The bridge pins SM at \code{5cc3869e}.
   \end{itemize}
-  \links{Lean: \href{\smlean/SPQR/Correctness.lean\#L472}{\code{SPQR.correctness\_error\_le}}.
+  \links{Lean: \href{\smlean/SPQR/Correctness.lean\#L197}{\code{SPQR.correctness\_error\_le}}.
     Docs: \href{\smdocs/SPQR/\#--informal-preview-spqr_protocol_correctness--statement}{SPQR correctness}}
 \end{frame}
 

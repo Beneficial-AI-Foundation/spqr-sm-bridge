@@ -35,7 +35,9 @@
   \titlepage
   \centering
   {\footnotesize\textcolor{trustc}{Aeneas code is deterministic. VCVio proofs need
-  distributions. Where does randomness enter?}}
+  distributions. Where does randomness enter?}}\\[1em]
+  {\scriptsize Record of a design decision, November 2026. The bridge chose approach 3 in PR
+  \#10. The manual, ``Appendix A. Design notes'', gives the current state.}
 \end{frame}
 
 % ---------------------------------------------------------------------------
@@ -58,7 +60,7 @@
     \end{scope}
     % VCVio
     \node[font=\small\bfseries, text=refc, anchor=west] at (1.95, 0.75) {VCVio \code{Crypto.mask}};
-    \node[rs] at (1.95, 0.0)  {def mask (v : U8) :=};
+    \node[rs] at (1.95, 0.0)  {def mask (v : U8) := do};
     \node[rs] at (1.95, -1.0) {\ \ let pad ← \$ᵗ U8};
     \node[rs] at (1.95, -1.5) {\ \ return (pad, v ⊕ pad)};
     \begin{scope}[on background layer]
@@ -91,17 +93,18 @@
     \node[trust, text width=1.4cm, minimum height=1.3cm] (os) at (11.9, 0) {kernel};
     \draw[flow] (app) -- (entry);
     \draw[flow] (entry) -- node[above, label] {\code{OsRng}} (send);
-    \draw[flow, trustc] ($(send.east)+(0,0.25)$) -- node[above, label, text=trustc] {system call} ($(os.west)+(0,0.25)$);
+    \draw[flow, trustc] ($(send.east)+(0,0.25)$) -- node[above, label, text=trustc] {\code{getrandom}} ($(os.west)+(0,0.25)$);
     \draw[flow, trustc] ($(os.west)+(0,-0.25)$) -- node[below, label, text=trustc] {random bytes} ($(send.east)+(0,-0.25)$);
     \draw[decorate, decoration={brace, amplitude=5pt, mirror}, realc, thick]
-      (entry.west |- 0,-0.95) -- (send.east |- 0,-0.95)
-      node[midway, below=6pt, label, text=realc] {Aeneas sees this};
+      (send.west |- 0,-0.95) -- (send.east |- 0,-0.95)
+      node[midway, below=6pt, label, text=realc] {extracted by Aeneas};
     \draw[decorate, decoration={brace, amplitude=5pt, mirror}, trustc, thick]
       (os.west |- 0,-0.95) -- (os.east |- 0,-0.95)
       node[midway, below=6pt, label, text=trustc] {outside Lean};
   \end{tikzpicture}
   \vfill
-  \slidenote{Inside \code{send}, each \code{fill\_bytes} on \code{OsRng} is a system call.\\[0.3em]
+  \slidenote{Inside \code{send}, each \code{fill\_bytes} on \code{OsRng} asks the operating system
+    (\code{getrandom}) for new bytes.\\[0.3em]
     \code{OsRng} holds no state. Every approach trusts:
     \textcolor{trustc}{``the kernel's bytes are uniform''}.}
   \vfill
@@ -124,8 +127,8 @@
     \draw[gapc, dashed, thick] (l) -- (g) -- (r);
   \end{tikzpicture}
 
-  \slidenote{Goal: \emph{if} the generator gives uniform bytes, \emph{then} Rust \code{mask} $=$
-    \code{Crypto.mask}.\\[0.3em] Next, we go through several approaches that differ in how they state that ``if''.}
+  \slidenote{Goal: \emph{if} the generator gives uniform bytes, \emph{then} Rust \code{mask}, run
+    on a sampled generator state, has the distribution of \code{Crypto.mask}.\\[0.3em] Next, we go through several approaches that differ in how they state that ``if''.}
   \vfill
 \end{frame}
 
@@ -179,7 +182,7 @@
     \draw[proved] (run) -- (cr);
   \end{tikzpicture}
 
-  \slidenote{Roll all the dice first. The code reads them.}
+  \slidenote{Sample all bytes first. The code reads the bytes it needs.}
   \vfill
   \proscons{%
     \pro\ No change to Aeneas\\[0.2em]
@@ -227,17 +230,18 @@
     \node[proof, text width=7.2cm] (p) at (0, 0) {\code{maskProg v = b <- query ; maskRest v b}};
     \node[impl, text width=2.8cm] (l) at (-4.6, -1.2) {Rust \code{mask}};
     \node[spec, text width=2.8cm] (r) at (4.6, -1.2) {\code{Crypto.mask}};
-    \draw[proved] (p.west) -| (l.north);
-    \draw[proved] (p.east) -| (r.north);
+    \draw[proved] (p.west) -| node[pos=0.75, left, label, text=proofc] {run with\\the generator} (l.north);
+    \draw[proved] (p.east) -| node[pos=0.75, right, label, text=proofc] {uniform\\answers} (r.north);
     \draw[proved, line width=2pt] (l.south) -- ++(0,-0.45) -| (r.south);
     \node[label, text=proofc, above] at (0, -2.05) {\textbf{one theorem}};
-    \node[trust, text width=8.4cm] (h) at (0, -2.6) {\code{IdealRng}: the generator answers like uniform bytes};
+    \node[trust, text width=11.5cm] (h) at (0, -2.85) {\code{IdealRng}: from a sampled state, every program within a byte budget gets jointly
+      uniform answers, and \code{fill\_bytes} does not fail};
     \draw[flow, trustc] (h.north) -- (0, -2.05);
   \end{tikzpicture}
 
   \slidenote{\code{maskRest v b}: the unchanged extracted \code{mask}, with a generator that returns \code{b}.\\
     So the bytes are an argument (\code{sendRest} in \#10).}
-  \vspace{-0.4em}
+  \vspace{-0.9em}
   \proscons{%
     \scriptsize
     \pro\ No change to Aeneas\\[0.1em]
@@ -245,7 +249,7 @@
     \pro\ \code{IdealRng} is not empty:\\\ \ \ a uniform tape meets it}{%
     \scriptsize
     \con\ Q2: a program per function\\[0.1em]
-    \con\ A budget, one state per program\\[0.1em]
+    \con\ A byte budget, a new state per program\\[0.1em]
     \con\ Randomness must come from the state.\\\ \ \ \code{OsRng} keeps it in the OS}
   \vfill
 \end{frame}
@@ -259,13 +263,13 @@
     \node[gap, text width=6.4cm] (patch) at (0, 0) {patch Aeneas: a \code{Result} can draw a uniform value};
     \node[impl, text width=2.8cm] (l) at (-4.6, -1.3) {Rust \code{mask}};
     \node[spec, text width=2.8cm] (r) at (4.6, -1.3) {\code{Crypto.mask}};
-    \draw[proved, line width=2pt] (l) -- node[pos=0.22, below, label, text=proofc] {\textbf{one theorem}} (r);
-    \node[trust, text width=5.0cm] (h) at (0, -2.5) {H(G): \code{fill\_bytes} draws uniform bytes};
+    \draw[gapc, dashed, line width=2pt] (l) -- node[pos=0.22, below, label, text=gapc] {\textbf{one theorem, if patched}} (r);
+    \node[trust, text width=8.0cm] (h) at (0, -2.6) {H(G): each \code{fill\_bytes} draws new uniform bytes, independent of earlier calls};
     \draw[flow, trustc] (h.north) -- (0, -1.45);
     \draw[flow, gapc, dashed] (patch.south) -- (0, -1.15);
   \end{tikzpicture}
 
-  \slidenote{Roll the dice inside the code, at the call.}
+  \slidenote{Sample inside the code, at each call.}
   \vfill
   \proscons{%
     \pro\ Q1: yes\\[0.2em]
@@ -273,7 +277,7 @@
     \pro\ Fits a stateless \code{OsRng}}{%
     \con\ Changes \code{Result} for all users\\[0.2em]
     \con\ Functional proofs stop at a draw\\[0.2em]
-    \con\ First patch withdrawn, new one not seen}
+    \con\ Its author withdrew the first patch}
   \vfill
 \end{frame}
 
@@ -283,9 +287,9 @@
   \centering
   \begin{tikzpicture}[every node/.append style={font=\footnotesize}]
     \node[font=\small\bfseries, text=proofc] at (-3.4, 0.6) {3 \code{IdealRng}};
-    \node[trust, text width=5.0cm] at (-3.4, -0.3) {all answers of a program\\look uniform};
+    \node[trust, text width=5.0cm] at (-3.4, -0.3) {the answers of a program have\\the joint distribution of\\uniform answers};
     \node[font=\small\bfseries, text=gapc] at (3.4, 0.6) {4 H(G)};
-    \node[trust, text width=5.0cm] at (3.4, -0.3) {each call\\draws uniform bytes};
+    \node[trust, text width=5.0cm] at (3.4, -0.3) {each call draws new\\uniform bytes, independent\\of earlier calls};
     \node[label, text width=5.0cm] at (-3.4, -1.6) {global, with a budget\\Aeneas unchanged};
     \node[label, text width=5.0cm] at (3.4, -1.6) {local, no budget\\Aeneas patched};
   \end{tikzpicture}
@@ -307,7 +311,7 @@
     1 (Tape)          & \yes & \no  & tape length \\
     2 (Contract)      & \yes & \yes & draw counts \\
     3 (Oracle)        & \yes & \yes & program per function \\
-    4 (Effect)        & \no  & \yes & none \\
+    4 (Effect)        & \no  & \yes & proofs stop at draws \\
     \hline
   \end{tabular}
   \vfill
