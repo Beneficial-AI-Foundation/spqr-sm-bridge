@@ -24,13 +24,13 @@
   \begin{tikzpicture}[scale=0.8, transform shape, every node/.append style={font=\scriptsize}]
     % one square
     \node[impl, minimum width=1.5cm] (s) at (0, 1.0) {$s$};
-    \node[impl, minimum width=1.5cm] (s') at (4.2, 1.0) {$s',\ m,\ k$};
+    \node[impl, minimum width=1.5cm] (s') at (4.2, 1.0) {$s',\ m,\ e,\ k$};
     \node[spec, minimum width=1.5cm] (t) at (0, -0.6) {$t$};
-    \node[spec, minimum width=1.5cm] (t') at (4.2, -0.6) {$t',\ m',\ k'$};
+    \node[spec, minimum width=1.5cm] (t') at (4.2, -0.6) {$t',\ m',\ e',\ k'$};
     \draw[flow, realc] (s) -- node[above, label, text=realc] {code \code{send}} (s');
     \draw[flow, refc] (t) -- node[below, label, text=refc] {\code{Chunked.send}} (t');
     \draw[rel] (s) -- node[left, label, text=proofc] {$RA$} (t);
-    \draw[rel] (s') -- node[right, label, text=proofc] {$RA$, $RM$, $=$} (t');
+    \draw[rel] (s') -- node[right, label, text=proofc] {$RA$, $RM$, $=$, $=$} (t');
 
     \node[gap, font=\scriptsize, text width=6.4cm, align=left, anchor=west] (p1) at (6.6, 1.35)
       {\textbf{1.} $RA\ s\ t$: related inputs. The types differ, so equality is not possible.};
@@ -63,7 +63,7 @@
   \raggedright
   \begin{itemize}\footnotesize
     \item The output of a send depends on its input state, and that state depends on the earlier
-      calls. So the proof carries $RA$ from \code{init} to step $n$.
+      calls. So the proof carries $RA$ from \code{init} along the whole run.
     \item One square for each function, chained along a run, is a simulation between two state
       machines. The per-function mapping is one step of it.
   \end{itemize}

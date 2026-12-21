@@ -135,8 +135,9 @@
   \raggedright
   \begin{itemize}\footnotesize
     \item $k$ and $k'$ come from calls of different parties, with any queries between them.
-    \item In between, A's state carries $\mathit{sk}$, and B's state and the recorded chunks carry
-      the ciphertext. So the proof needs an invariant of the whole game state.
+    \item In between, A's state carries $\mathit{sk}$ and the public-key vector, and B's state and
+      the recorded chunks carry $\mathit{ct}_1$. $\mathit{ct}_2$ can need the vector from A's state.
+      So the proof needs an invariant of the whole game state.
   \end{itemize}
 \end{frame}
 
