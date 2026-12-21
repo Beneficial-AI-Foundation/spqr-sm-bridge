@@ -27,14 +27,14 @@
 
 \begin{frame}[t]{What correctness means}\label{fr:meaning}
   \footnotesize
-  \vspace{1.2em}
   \begin{itemize}\footnotesize
     \item ML-KEM Braid is an SCKA scheme. This slide defines SCKA correctness.
     \item Two parties, A and B, call \code{send} and \code{recv} to exchange messages. Some of
       these calls output a key $(e, k)$ for an epoch $e$.
     \item The adversary drops, delays, reorders or replays recorded messages. It does not inject
       messages. Both parties are honest.
-    \item The current epoch of a party is the largest epoch that its calls reported so far.
+    \item The current epoch of a party is the largest sending or receiving epoch that its calls
+      reported so far. It can differ from the epoch of an output key.
       SCKA correctness fails if one of these happens:
       \begin{itemize}\footnotesize
         \item a receive refuses a recorded message,
@@ -136,8 +136,8 @@
   \raggedright
   \begin{itemize}\footnotesize
     \item $k$ and $k'$ come from calls of different parties, with any queries between them.
-    \item In between, $\mathit{sk}$, the public-key vector, $\mathit{ct}_1$ and $\mathit{ct}_2$ move between
-      A's state, B's state and the recorded chunks. So the proof needs an invariant of the whole
+    \item In between, A's state keeps $\mathit{sk}$. The public-key vector, $\mathit{ct}_1$ and
+      $\mathit{ct}_2$ move between A's state, B's state and the recorded chunks. So the proof needs an invariant of the whole
       game state.
   \end{itemize}
 \end{frame}
