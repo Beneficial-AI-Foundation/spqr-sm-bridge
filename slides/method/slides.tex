@@ -101,8 +101,9 @@ theorem code_correctness_error_le ... (hq : SendQueryBound adv q) (hq64 : q + 2 
   Extra axioms: HKDF, HMAC.\\
   $\varepsilon \le 2^{-164.8}$ under \code{CoefficientFailureBound}, an open premise (slide
   \ref{fr:eps}).\\
-  The adversary delivers recorded messages unmodified. Not covered: injected messages, liveness,
-  serialization, the public API.\\
+  SM's correctness game: the adversary picks which recorded message to deliver, so reordering and
+  replay are covered. Not covered: injected or modified messages, liveness, serialization, the
+  public API.\\
   A real generator (\code{real\_correctness\_error\_le}) must meet \code{IdealRng} for 64 bytes,
   with a new, independent generator state for each send. Not covered: one generator over the
   whole run.\par}
