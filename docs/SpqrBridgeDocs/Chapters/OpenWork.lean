@@ -56,10 +56,13 @@ tag := "open-work"
 *
   * A number for $`\varepsilon`
   * secure-messaging and this repository
-  * {bpref "bridge_codekem_bound"}[Proved], under {ref "coefficient-failure-bound"}[`CoefficientFailureBound`]
+  * {bpref "bridge_fips203_correctness"}[Proved], under {ref "coefficient-failure-bound"}[`CoefficientFailureBound`]
 :::
 
 # The premise of the numerical bound
+%%%
+tag := "coefficient-failure-bound"
+%%%
 
 {bpref "bridge_fips203_correctness"}[] gives $`q \cdot 2^{-164.8}` under
 `CoefficientFailureBound .MLKEM768 concreteNTTRingOps specPrims`. This premise compares the

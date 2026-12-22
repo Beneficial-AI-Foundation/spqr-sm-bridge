@@ -38,11 +38,11 @@ The correctness bound on the extracted code.
 :::
 
 ::::theorem "bridge_code_correctness" (parent := "bridge_result") (lean := "SpqrBridge.code_correctness_error_le, SpqrBridge.spqr_potential_ge_one, SpqrBridge.spqr_potential_init") (uses := "bridge_budgeted_transfer, bridge_code_obligations, bridge_decoder_sound, bridge_obligations_proof, bridge_code_scheme, bridge_code_params")
-Let `sampleInitKey` be a distribution on initial keys `InitKey`. Let $`\adv` be an SCKA
-correctness adversary. Assume that $`\adv` makes at most $`q` send queries, counted over both
-parties, and that $`q + 2 < 2^{64}`. Then
-$$`1 - \Pr\bigl[\Exp{\textsf{cor}}{\mathsf{codeScheme}}(\adv) = 1\bigr] \le q \cdot \varepsilon,`
-where $`\varepsilon` is the correctness error of `codeKem`, the KEM of the code's ML-KEM-768
+Let `sampleInitKey` be any distribution on the {bpref "bridge_code_scheme"}[initial keys]. Let
+$`\adv` be an SCKA correctness adversary. Assume that $`\adv` makes at most $`q` send queries,
+counted over both parties, and that $`q + 2 < 2^{64}`. Then
+$$`1 - \Pr\bigl[\Exp{\textsf{cor}}{\mathsf{codeScheme}(\mathsf{sampleInitKey})}(\adv) = 1\bigr] \le q \cdot \varepsilon,`
+where $`\varepsilon` is the correctness error of {bpref "bridge_code_params"}[`codeKem`], the KEM of the code's ML-KEM-768
 models.
 
 In `codeScheme`, the game answers each call of `fill_bytes` with uniform bytes. A send calls it
@@ -92,31 +92,39 @@ theorem real_correctness_error_le (sampleInitKey : ProbComp InitKey)
 ```
 ::::
 
-# The FIPS 203 failure rate
+The correctness error $`\varepsilon` of {bpref "bridge_code_params"}[`codeKem`] is at most the
+probability that K-PKE decryption fails to recover the message, in an honest run on uniform seeds
+$`d`, $`z` and a uniform message $`m`. secure-messaging bounds this probability by the FIPS 203
+Table 1 rate $`2^{-164.8}` of ML-KEM-768
+([`underlyingCorrectnessError_le_fips203`](https://github.com/Beneficial-AI-Foundation/secure-messaging/blob/5cc3869e0126c69c4816b3c9fe97eaa3f68b3fa0/SecureMessaging/KEM/MLKEM/Correctness/NoiseModel.lean#L303)),
+under one hypothesis.
 
-secure-messaging bounds the K-PKE recovery error of its ML-KEM by the FIPS 203 Table 1 rate
-$`2^{-164.8}` (`underlyingCorrectnessError_le_fips203`). Its ML-KEM takes the hash functions and
-samplers as a parameter `prims`. `specPrims` fills this parameter with the FIPS 203 models of
-SparsePostQuantumRatchet-verify, which are the functions that the code calls. So no premise says
-that the hash functions of the two projects agree.
+Decryption recovers each of the 256 message bits from one coefficient. That coefficient is the
+encoded bit plus a decryption noise $`N_i`, which comes from the secret, the errors and the
+compression. Decoding of bit $`i` fails when $`N_i` pushes the value past the rounding boundary.
+FIPS 203 computes its rate in a model in which the noise coefficients are independent.
+[`CoefficientFailureBound`](https://github.com/Beneficial-AI-Foundation/secure-messaging/blob/5cc3869e0126c69c4816b3c9fe97eaa3f68b3fa0/SecureMessaging/KEM/MLKEM/Correctness/NoiseModel.lean#L206)
+states that in the honest run, each pair of a bit and a noise value at which decoding fails is at
+most as likely as in that model. A union bound over the 256 coefficients then gives the FIPS 203
+rate. The hypothesis is a strong condition on the failing pairs. It is not the same as the
+assumption that the hash functions are random functions. No axiom asserts it, and no proof of it
+exists yet ({ref "coefficient-failure-bound"}[Open work]).
 
-:::defTitle "bridge_codekem_bound" "The error of the code's ML-KEM"
-:::
-
-::::theorem "bridge_codekem_bound" (parent := "bridge_result") (lean := "SpqrBridge.specPrims, SpqrBridge.codeKem_correctnessError_le, SpqrBridge.codeKem_correctnessError_le_fips203") (uses := "bridge_code_params")
-The correctness error $`\varepsilon` of `codeKem` is at most the probability that K-PKE
-decryption with `specPrims` fails to recover the message, in an honest run on uniform seeds
-$`d`, $`z` and a uniform message $`m`. If `CoefficientFailureBound .MLKEM768
-concreteNTTRingOps specPrims` holds, then $`\varepsilon \le 2^{-164.8}`.
-::::
+secure-messaging uses the ML-KEM of VCVio. It takes the hash functions and samplers as a
+parameter `prims` of type
+[`MLKEM.Primitives`](https://github.com/Verified-zkEVM/VCVio/blob/8781becff83faa559bfd1f1abf376d6e3ecd8f2d/LatticeCrypto/MLKEM/Primitives.lean#L24).
+`specPrims` fills this parameter with the
+[FIPS 203 models](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/tree/f9dea52f8315265567537ef11a75ea4fd46952fd/Spqr/Crypto/Fips203)
+of SparsePostQuantumRatchet-verify, which are the functions that the code calls. So no hypothesis
+says that the hash functions of the two projects agree.
 
 :::defTitle "bridge_fips203_correctness" "Correctness with the FIPS 203 rate"
 :::
 
-::::theorem "bridge_fips203_correctness" (parent := "bridge_result") (lean := "SpqrBridge.code_correctness_error_le_fips203, SpqrBridge.real_correctness_error_le_fips203") (uses := "bridge_code_correctness, bridge_real_correctness, bridge_codekem_bound")
+::::theorem "bridge_fips203_correctness" (parent := "bridge_result") (lean := "SpqrBridge.code_correctness_error_le_fips203, SpqrBridge.real_correctness_error_le_fips203, SpqrBridge.specPrims, SpqrBridge.codeKem_correctnessError_le, SpqrBridge.codeKem_correctnessError_le_fips203") (uses := "bridge_code_correctness, bridge_real_correctness, bridge_code_params")
 Let `sampleInitKey`, $`\adv` and $`q` be as in {bpref "bridge_code_correctness"}[]. If
 `CoefficientFailureBound .MLKEM768 concreteNTTRingOps specPrims` holds, then
-$$`1 - \Pr\bigl[\Exp{\textsf{cor}}{\mathsf{codeScheme}}(\adv) = 1\bigr] \le q \cdot 2^{-164.8}.`
+$$`1 - \Pr\bigl[\Exp{\textsf{cor}}{\mathsf{codeScheme}(\mathsf{sampleInitKey})}(\adv) = 1\bigr] \le q \cdot 2^{-164.8}.`
 The same bound holds for `realScheme` under `IdealRng`.
 
 :::leanPillCaption "Correctness error bound with the FIPS 203 rate"
@@ -132,17 +140,6 @@ theorem code_correctness_error_le_fips203
       (q : ℝ≥0∞) * MLKEM.fips203DecapsulationFailureBound .MLKEM768
 ```
 ::::
-
-## The premise `CoefficientFailureBound`
-%%%
-tag := "coefficient-failure-bound"
-%%%
-
-`CoefficientFailureBound` is a premise, not an axiom. For each coefficient and each pair of
-message bit and decryption noise at which decoding fails, it bounds the probability of that pair
-in the honest run by its probability in the independent-coefficient model of FIPS 203. secure-messaging needs the same premise for its own
-ML-KEM-768. No proof of it exists for either set of primitives, because the hash functions are
-opaque.
 
 # Scope
 

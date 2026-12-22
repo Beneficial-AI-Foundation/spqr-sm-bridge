@@ -58,11 +58,10 @@ where `codeScheme` ({bpref "bridge_code_scheme"}[]) is `States` as an SCKA schem
 random number generator (RNG).
 `States` is the Lean translation of the Rust state machine, which SparsePostQuantumRatchet-verify
 produces with Charon and Aeneas. $`\varepsilon` is the
-correctness error of the code's model of ML-KEM-768. Under the premise
-{ref "coefficient-failure-bound"}[`CoefficientFailureBound`],
-$`\varepsilon \le 2^{-164.8}` ({bpref "bridge_codekem_bound"}[]). No proof of this premise
-exists yet ({ref "open-work"}[Open work]). {bpref "bridge_real_correctness"}[] gives the same
-bound for a real generator that meets the assumption `IdealRng`.
+correctness error of the code's model of ML-KEM-768. Under the hypothesis
+`CoefficientFailureBound`, $`\varepsilon \le 2^{-164.8}`, so the bound is $`q \cdot 2^{-164.8}`
+({bpref "bridge_fips203_correctness"}[]). No proof of this hypothesis exists yet
+({ref "open-work"}[Open work]). {bpref "bridge_real_correctness"}[] gives the same bound for a real generator that meets the assumption `IdealRng`.
 
 The theorem rests on two axioms about external Rust functions and on Lean models of libcrux
 ML-KEM ({ref "assumptions"}[Assumptions and limits]).
