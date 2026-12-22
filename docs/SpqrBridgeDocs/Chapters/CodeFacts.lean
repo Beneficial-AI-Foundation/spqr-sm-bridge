@@ -48,7 +48,7 @@ statement 1.
 :::leanPillCaption "A reachable send succeeds"
 :::
 
-```anchor send_total (project := ".") (module := SpqrBridge.Obligations)
+```anchor send_total (project := ".") (module := SpqrBridge.Obligations.Obligations)
 theorem send_total (s : States) (n : ℕ) (buf : Slice Std.U8) (hreach : ReachParty s n)
     (_hep : s.epochOf.val + 1 < 2 ^ 64) (hbuf : buf.length = sendLen s) :
     ∃ out, codeSend s buf = some out
@@ -70,7 +70,7 @@ statement 2.
 :::leanPillCaption "A reachable receive is complete"
 :::
 
-```anchor recv_complete (project := ".") (module := SpqrBridge.Obligations)
+```anchor recv_complete (project := ".") (module := SpqrBridge.Obligations.Obligations)
 theorem recv_complete (s : States) (n : ℕ)
     (σ σ' : BraidModel.State encoding.polynomial.PolyEncoder encoding.polynomial.PolyDecoder)
     (msg : Message) (k : Option Key) (hreach : ReachRecv s msg n) (hσ : Refines s σ)
@@ -103,7 +103,7 @@ statement 5. It names the bytes that `send_refines` leaves open.
 :::leanPillCaption "A reachable send uses the bytes of the RNG"
 :::
 
-```anchor send_refines_bytes (project := ".") (module := SpqrBridge.Obligations)
+```anchor send_refines_bytes (project := ".") (module := SpqrBridge.Obligations.Obligations)
 theorem send_refines_bytes (s : States) (n : ℕ)
     (σ : BraidModel.State encoding.polynomial.PolyEncoder encoding.polynomial.PolyDecoder)
     (buf : Slice Std.U8) (out : v1.chunked.states.Send) (hreach : ReachParty s n)
@@ -132,7 +132,7 @@ theorem send_refines_bytes (s : States) (n : ℕ)
 :::leanPillCaption "The facts hold"
 :::
 
-```anchor bridgeObligations (project := ".") (module := SpqrBridge.Obligations)
+```anchor bridgeObligations (project := ".") (module := SpqrBridge.Obligations.Obligations)
 theorem bridgeObligations : BridgeObligations
 ```
 ::::

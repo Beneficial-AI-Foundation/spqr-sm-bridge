@@ -4,7 +4,7 @@ import SecureMessagingDocs.Bibliography
 import SecureMessagingDocs.Visuals.GameBoxes
 import SecureMessagingDocs.Visuals.AnchorPill
 import SpqrBridgeDocs.Visuals.Figures
-import SpqrBridge.RealScheme
+import SpqrBridge.Rng.RealScheme
 
 /-! # Blueprint chapter: randomness -/
 
@@ -58,7 +58,7 @@ answer is a slice of bytes. `sendLen s` is the number of bytes that a send from 
 :::leanPillCaption "the calls of fill_bytes"
 :::
 
-```anchor sendBuf (project := ".") (module := SpqrBridge.Adapter)
+```anchor sendBuf (project := ".") (module := SpqrBridge.Code.Adapter)
 def sendBuf : States → OracleComp fillSpec (Slice Std.U8)
   | .KeysUnsampled _ => liftM (fillSpec.query buf64)
   | .HeaderReceived _ => liftM (fillSpec.query buf32)
@@ -68,7 +68,7 @@ def sendBuf : States → OracleComp fillSpec (Slice Std.U8)
 :::leanPillCaption "the send program"
 :::
 
-```anchor sendProg (project := ".") (module := SpqrBridge.Adapter)
+```anchor sendProg (project := ".") (module := SpqrBridge.Code.Adapter)
 noncomputable def sendProg (s : States) :
     OracleComp fillSpec
       (Slice Std.U8 × Result (core.result.Result v1.chunked.states.Send spqr.Error)) := do
@@ -90,7 +90,7 @@ component of `sendProg s`.
 :::leanPillCaption "send equals its oracle program"
 :::
 
-```anchor send_eq_prog (project := ".") (module := SpqrBridge.RngMonad)
+```anchor send_eq_prog (project := ".") (module := SpqrBridge.Code.RngMonad)
 theorem send_eq_prog {R : Type} (i₁ : rand_1.rng.Rng R) (i₂ : rand_core_1.CryptoRng R)
     (s : States) (rng : R) :
     States.send i₁ i₂ s rng = runProg i₁ (sendResult s) rng
@@ -113,7 +113,7 @@ randomness. Equivalently, `codeSendA s` samples a buffer $`b` and returns the de
 :::leanPillCaption "uniform answers to fill_bytes"
 :::
 
-```anchor unifImpl (project := ".") (module := SpqrBridge.Adapter)
+```anchor unifImpl (project := ".") (module := SpqrBridge.Code.Adapter)
 def unifImpl : QueryImpl fillSpec ProbComp := fun s => do
   let t ← sampleB s.length
   return sliceOf t s.property
@@ -122,7 +122,7 @@ def unifImpl : QueryImpl fillSpec ProbComp := fun s => do
 :::leanPillCaption "the probabilistic send of the code"
 :::
 
-```anchor codeSendA (project := ".") (module := SpqrBridge.Adapter)
+```anchor codeSendA (project := ".") (module := SpqrBridge.Code.Adapter)
 noncomputable def codeSendA (s : States) :
     ProbComp (Option (Option (ℕ × B 32) × Message × ℕ × States)) := do
   let p ← simulateQ unifImpl (sendProg s)
@@ -145,7 +145,7 @@ state unchanged. A refused receive of a recorded message sets the flag `correct`
 :::leanPillCaption "the code as an SCKA scheme"
 :::
 
-```anchor codeScheme (project := ".") (module := SpqrBridge.Adapter)
+```anchor codeScheme (project := ".") (module := SpqrBridge.Code.Adapter)
 noncomputable def codeScheme (sampleInitKey : ProbComp InitKey) :
     SCKAScheme ProbComp InitKey States States (B 32) Message (Slice Std.U8) where
   initKeyGen := sampleInitKey
@@ -159,7 +159,7 @@ noncomputable def codeScheme (sampleInitKey : ProbComp InitKey) :
   recvB := recvStep
 ```
 
-```anchor InitKey (project := ".") (module := SpqrBridge.Adapter)
+```anchor InitKey (project := ".") (module := SpqrBridge.Code.Adapter)
 def InitKey : Type := {k : Slice Std.U8 // k.length + 32 ≤ Std.Usize.max}
 ```
 ::::
@@ -192,7 +192,7 @@ uniform bytes and `tapeRng` answers each call of `fill_bytes` with the next byte
 :::leanPillCaption "bounded byte budget"
 :::
 
-```anchor ByteBound (project := ".") (module := SpqrBridge.IdealRng)
+```anchor ByteBound (project := ".") (module := SpqrBridge.Rng.IdealRng)
 def ByteBound {α : Type} (p : OracleComp fillSpec α) (n : ℕ) : Prop :=
   p.IsQueryBound n (fun s b => s.length ≤ b) (fun s b => b - s.length)
 ```
@@ -200,7 +200,7 @@ def ByteBound {α : Type} (p : OracleComp fillSpec α) (n : ℕ) : Prop :=
 :::leanPillCaption "ideal generator"
 :::
 
-```anchor IdealRng (project := ".") (module := SpqrBridge.IdealRng)
+```anchor IdealRng (project := ".") (module := SpqrBridge.Rng.IdealRng)
 def IdealRng {R : Type} (i : rand_1.rng.Rng R) (seed : ProbComp R) (n : ℕ) : Prop :=
   ∀ {α : Type} (p : OracleComp fillSpec (Result α)), ByteBound p n →
     (do let rng ← seed
@@ -223,7 +223,7 @@ and `codeSendA s` have the same distribution.
 :::leanPillCaption "extracted send under an ideal generator"
 :::
 
-```anchor send_bridge (project := ".") (module := SpqrBridge.IdealRng)
+```anchor send_bridge (project := ".") (module := SpqrBridge.Rng.IdealRng)
 theorem send_bridge {R : Type} (i₁ : rand_1.rng.Rng R) (i₂ : rand_core_1.CryptoRng R)
     (seed : ProbComp R) (h : IdealRng i₁ seed 64) (s : States) :
     realSendA i₁ i₂ seed s =ᵈ codeSendA s
@@ -241,7 +241,7 @@ leaking sends are those of `codeScheme`.
 :::leanPillCaption "the scheme with a real generator"
 :::
 
-```anchor realScheme (project := ".") (module := SpqrBridge.IdealRng)
+```anchor realScheme (project := ".") (module := SpqrBridge.Rng.IdealRng)
 noncomputable def realScheme (sampleInitKey : ProbComp InitKey) {R : Type}
     (i₁ : rand_1.rng.Rng R) (i₂ : rand_core_1.CryptoRng R) (seed : ProbComp R) :
     SCKAScheme ProbComp InitKey States States (B 32) Message (Slice Std.U8) :=
@@ -262,7 +262,7 @@ Let `IdealRng i₁ seed 64`. Then, for every correctness adversary `adv`,
 :::leanPillCaption "equal game distributions"
 :::
 
-```anchor realScheme_correctnessExp (project := ".") (module := SpqrBridge.RealScheme)
+```anchor realScheme_correctnessExp (project := ".") (module := SpqrBridge.Rng.RealScheme)
 theorem realScheme_correctnessExp (sampleInitKey : ProbComp InitKey) {R : Type}
     (i₁ : rand_1.rng.Rng R) (i₂ : rand_core_1.CryptoRng R) (seed : ProbComp R)
     (h : IdealRng i₁ seed 64) (adv : SCKACorrectnessAdversary Message) :

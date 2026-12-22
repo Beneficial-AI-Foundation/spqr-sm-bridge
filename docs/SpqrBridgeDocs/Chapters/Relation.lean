@@ -63,7 +63,7 @@ the other states, as the code does.
 :::leanPillCaption "the KEM of the code"
 :::
 
-```anchor codeKem (project := ".") (module := SpqrBridge.CodeParams)
+```anchor codeKem (project := ".") (module := SpqrBridge.Code.CodeParams)
 noncomputable abbrev codeKem : KEMScheme ProbComp (B 32) PK (B 2400) (B 960 × B 128) :=
   codeDet.toKEM
 ```
@@ -71,7 +71,7 @@ noncomputable abbrev codeKem : KEMScheme ProbComp (B 32) PK (B 2400) (B 960 × B
 :::leanPillCaption "the parameter record"
 :::
 
-```anchor codeParams (project := ".") (module := SpqrBridge.CodeParams)
+```anchor codeParams (project := ".") (module := SpqrBridge.Code.CodeParams)
 noncomputable def codeParams : SPQR.Parameters ProbComp where
   K := B 32
   PK := PK
@@ -118,7 +118,7 @@ of slot $`j` lies on the polynomial of slot $`j` for the payload chunks `msg`.
 :::leanPillCaption "decoder invariant"
 :::
 
-```anchor Inv (project := ".") (module := SpqrBridge.PolyCodec)
+```anchor Inv (project := ".") (module := SpqrBridge.ErasureCode.PolyCodec)
 def Inv {K : ℕ} (msg : Fin K → Sym) (d : PolyDecoder) : Prop :=
   d.pts_needed.val = 16 * K ∧ PolyDecoder.PointsValid d.pts ∧
     ∀ s < 16, ∀ pt ∈ (d.pts.val[s]!).val, pt.y.toGF216 = (codePoly msg s).eval pt.x.toGF216
@@ -135,7 +135,7 @@ Let $`0 < K \le 2^{16}`, and let `cd` be a codec. Then `polyStreamDecoder K cd` 
 :::leanPillCaption "soundness of the Rust decoder"
 :::
 
-```anchor polyStreamDecoder_sound (project := ".") (module := SpqrBridge.PolyDecoderSound)
+```anchor polyStreamDecoder_sound (project := ".") (module := SpqrBridge.ErasureCode.PolyDecoderSound)
 theorem polyStreamDecoder_sound {M : Type} (K : ℕ) (hK : 0 < K) (hKN : K ≤ 2 ^ 16)
     (cd : Codec M K) :
     (polyStreamDecoder K hKN cd).Sound (ecp K hK hKN cd)
@@ -166,7 +166,7 @@ by Lagrange interpolation. So the decoded value is $`p`. `StreamDecoder.Sound.of
 :::leanPillCaption "the relation"
 :::
 
-```anchor ChunkedRel (project := ".") (module := SpqrBridge.ChunkedRel)
+```anchor ChunkedRel (project := ".") (module := SpqrBridge.Relation.ChunkedRel)
 def ChunkedRel (σ : BState) (st : SMState) : Prop :=
   (authOf σ).macKey.length = 32 ∧ SameState σ st
 ```
@@ -184,7 +184,7 @@ Both parties use `RA`.
 :::leanPillCaption "the composed relation"
 :::
 
-```anchor RA (project := ".") (module := SpqrBridge.ChunkedRel)
+```anchor RA (project := ".") (module := SpqrBridge.Relation.ChunkedRel)
 def RA (s : States) (st : SMState) : Prop := ∃ σ, Refines s σ ∧ ChunkedRel σ st
 ```
 ::::
@@ -200,16 +200,16 @@ This is `absMsg` followed by the chunk map.
 :::leanPillCaption "the message relation"
 :::
 
-```anchor RM (project := ".") (module := SpqrBridge.ChunkedRel)
+```anchor RM (project := ".") (module := SpqrBridge.Relation.ChunkedRel)
 def RM (m : Message) (m' : SPQR.Chunked.Message L2.Sym) : Prop :=
   m.epoch.val = m'.epoch ∧ PayloadRel m.payload m'.payload
 ```
 
-```anchor chunkOfCode (project := ".") (module := SpqrBridge.ChunkedRel)
+```anchor chunkOfCode (project := ".") (module := SpqrBridge.Relation.ChunkedRel)
 def chunkOfCode (c : encoding.Chunk) : ℕ × L2.Sym := (c.index.val, c.data)
 ```
 
-```anchor PayloadRel (project := ".") (module := SpqrBridge.ChunkedRel)
+```anchor PayloadRel (project := ".") (module := SpqrBridge.Relation.ChunkedRel)
 def PayloadRel : MessagePayload → SPQR.Chunked.Payload L2.Sym → Prop
   | .None, .none => True
   | .Ct1Ack false, .none => True
@@ -238,12 +238,12 @@ Let `k : InitKey`. Then `RA (initAState k) (SPQR.Chunked.initA codeParams codeAu
 :::leanPillCaption "the initial states"
 :::
 
-```anchor ra_initA (project := ".") (module := SpqrBridge.ChunkedSendAll)
+```anchor ra_initA (project := ".") (module := SpqrBridge.Relation.ChunkedSendAll)
 theorem ra_initA (k : InitKey) :
     RA (initAState k) (SPQR.Chunked.initA codeParams codeAuth k)
 ```
 
-```anchor ra_initB (project := ".") (module := SpqrBridge.ChunkedSendAll)
+```anchor ra_initB (project := ".") (module := SpqrBridge.Relation.ChunkedSendAll)
 theorem ra_initB (k : InitKey) :
     RA (initBState k) (SPQR.Chunked.initB codeParams codeAuth k)
 ```
@@ -262,7 +262,7 @@ related next states.
 :::leanPillCaption "send coupling"
 :::
 
-```anchor send_chunked (project := ".") (module := SpqrBridge.ChunkedSendAll)
+```anchor send_chunked (project := ".") (module := SpqrBridge.Relation.ChunkedSendAll)
 theorem send_chunked (hB : BridgeObligations) (sampleInitKey : ProbComp InitKey) (s : States)
     (n : ℕ) (st : SMState) (hreach : ReachParty s n) (hep : s.epochOf.val + 1 < 2 ^ 64)
     (hRA : RA s st) :
@@ -296,7 +296,7 @@ related next state.
 :::leanPillCaption "receive agreement"
 :::
 
-```anchor receive_chunked (project := ".") (module := SpqrBridge.ChunkedRecvAll)
+```anchor receive_chunked (project := ".") (module := SpqrBridge.Relation.ChunkedRecvAll)
 theorem receive_chunked (hB : BridgeObligations) (s : States) (n : ℕ) (st : SMState)
     (msg : Message) (msg' : SPQR.Chunked.Message L2.Sym) (hreach : ReachRecv s msg n)
     (hep : msg.epoch.val + 1 < 2 ^ 64) (hRA : RA s st) (hRM : RM msg msg') :

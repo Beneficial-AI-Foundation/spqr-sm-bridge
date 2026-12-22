@@ -88,7 +88,7 @@ new generator state.
 :::leanPillCaption "Correctness error bound with a real generator"
 :::
 
-```anchor real_correctness_error_le (project := ".") (module := SpqrBridge.RealScheme)
+```anchor real_correctness_error_le (project := ".") (module := SpqrBridge.Rng.RealScheme)
 theorem real_correctness_error_le (sampleInitKey : ProbComp InitKey)
     {R : Type} (i₁ : rand_1.rng.Rng R) (i₂ : rand_core_1.CryptoRng R) (seed : ProbComp R)
     (hI : IdealRng i₁ seed 64) (adv : SCKACorrectnessAdversary Message) (q : ℕ)

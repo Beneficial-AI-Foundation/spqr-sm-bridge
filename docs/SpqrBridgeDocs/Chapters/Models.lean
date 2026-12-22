@@ -4,7 +4,7 @@ import SecureMessagingDocs.Bibliography
 import SecureMessagingDocs.Visuals.GameBoxes
 import SecureMessagingDocs.Visuals.AnchorPill
 import SpqrBridgeDocs.Visuals.Figures
-import SpqrBridge.ChunkedRel
+import SpqrBridge.Relation.ChunkedRel
 
 /-! # Blueprint chapter: the three models of SPQR -/
 

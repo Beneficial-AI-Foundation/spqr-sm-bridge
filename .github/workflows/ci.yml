@@ -95,11 +95,11 @@ jobs:
             exit 1
           fi
           # A panic is allowed only if it is "index out of bounds" and the last Lake job line
-          # before it is the highlighting of `SpqrBridge.NextChunkWrap`.
+          # before it is the highlighting of `SpqrBridge.ErasureCode.NextChunkWrap`.
           if ! awk '
             /\[[0-9]+\/[0-9]+\]/ { job = $0 }
             /^(PANIC|backtrace:)/ {
-              if (!(job ~ /SpqrBridge\.NextChunkWrap:highlighted/ &&
+              if (!(job ~ /SpqrBridge\.ErasureCode\.NextChunkWrap:highlighted/ &&
                     prev == "Error: index out of bounds")) {
                 print NR ": " prev " (in: " job ")"; bad = 1
               }

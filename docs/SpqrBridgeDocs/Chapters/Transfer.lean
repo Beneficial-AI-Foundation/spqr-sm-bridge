@@ -59,7 +59,7 @@ We write $`s_1 \sim s_2`.
 :::leanPillCaption "related game states"
 :::
 
-```anchor GameRel (project := ".") (module := SpqrBridge.PotentialTransfer)
+```anchor GameRel (project := ".") (module := SpqrBridge.Transfer.PotentialTransfer)
 structure GameRel (RA : StA₁ → StA₂ → Prop) (RB : StB₁ → StB₂ → Prop)
     (RM : Rho₁ → Rho₂ → Prop)
     (s₁ : GameState StA₁ StB₁ I Rho₁) (s₂ : GameState StA₂ StB₂ I Rho₂) : Prop where
@@ -91,7 +91,7 @@ $`S_1`, because it already fails the game of $`S_2`.
 :::leanPillCaption "send results"
 :::
 
-```anchor SendRel (project := ".") (module := SpqrBridge.PotentialTransfer)
+```anchor SendRel (project := ".") (module := SpqrBridge.Transfer.PotentialTransfer)
 def SendRel {St₁ St₂ : Type} (R : St₁ → St₂ → Prop) (RM : Rho₁ → Rho₂ → Prop) :
     Option (Option (ℕ × I) × Rho₁ × ℕ × St₁) → Option (Option (ℕ × I) × Rho₂ × ℕ × St₂) → Prop
   | none, none => True
@@ -103,7 +103,7 @@ def SendRel {St₁ St₂ : Type} (R : St₁ → St₂ → Prop) (RM : Rho₁ →
 :::leanPillCaption "receive results"
 :::
 
-```anchor RecvRel (project := ".") (module := SpqrBridge.PotentialTransfer)
+```anchor RecvRel (project := ".") (module := SpqrBridge.Transfer.PotentialTransfer)
 def RecvRel {St₁ St₂ : Type} (R : St₁ → St₂ → Prop) :
     Option (Option (ℕ × I) × ℕ × St₁) → Option (Option (ℕ × I) × ℕ × St₂) → Prop
   | _, none => True
@@ -124,7 +124,7 @@ An infimum over the empty set is $`\infty`, so a state with no related state has
 :::leanPillCaption "transferred potential"
 :::
 
-```anchor transferPotential (project := ".") (module := SpqrBridge.PotentialTransfer)
+```anchor transferPotential (project := ".") (module := SpqrBridge.Transfer.PotentialTransfer)
 noncomputable def transferPotential (s₁ : GameState StA₁ StB₁ I Rho₁) : ℝ≥0∞ :=
   if s₁.correct then
     min 1 (⨅ (s₂ : GameState StA₂ StB₂ I Rho₂)
@@ -162,7 +162,7 @@ states, recorded messages and send counters of the game state `s` come from one 
 :::leanPillCaption "reachable runs"
 :::
 
-```anchor CodeReach (project := ".") (module := SpqrBridge.Adapter)
+```anchor CodeReach (project := ".") (module := SpqrBridge.Code.Adapter)
 inductive CodeReach : States → States → List Message → List Message → ℕ → Prop
   | init (k : InitKey) : CodeReach (initAState k) (initBState k) [] [] 0
   | sendA {sA sB mA mB n} (buf : Slice Std.U8) (out : v1.chunked.states.Send) :
@@ -182,7 +182,7 @@ inductive CodeReach : States → States → List Message → List Message → �
 :::leanPillCaption "the game invariant of the code"
 :::
 
-```anchor CodeGameInv (project := ".") (module := SpqrBridge.CodeBound)
+```anchor CodeGameInv (project := ".") (module := SpqrBridge.Obligations.CodeBound)
 def CodeGameInv (s : GameState States States (B 32) Message) : Prop :=
   ∃ mA mB, CodeReach s.stA s.stB mA mB (s.nA + s.nB) ∧
     RecordedAs s.msgA s.nA mA ∧ RecordedAs s.msgB s.nB mB
@@ -202,7 +202,7 @@ $`n_A + n_B`.
 :::leanPillCaption "epoch budget of a run"
 :::
 
-```anchor epoch_budget (project := ".") (module := SpqrBridge.EpochBound)
+```anchor epoch_budget (project := ".") (module := SpqrBridge.Code.EpochBound)
 theorem epoch_budget {sA sB : States} {mA mB : List Message} {n q : ℕ}
     (h : CodeReach sA sB mA mB n) (hn : n ≤ q) (hq64 : q + 2 < 2 ^ 64) :
     sA.epochOf.val + 1 < 2 ^ 64 ∧ sB.epochOf.val + 1 < 2 ^ 64 ∧
@@ -235,7 +235,7 @@ budget of sends. `BudgetedTransferObligations S₁ S₂ Inv₂ Inv₁ RA RB RM B
 :::leanPillCaption "the budgeted obligations"
 :::
 
-```anchor BudgetedTransferObligations (project := ".") (module := SpqrBridge.CodeBound)
+```anchor BudgetedTransferObligations (project := ".") (module := SpqrBridge.Obligations.CodeBound)
 structure BudgetedTransferObligations
     (S₁ : SCKAScheme ProbComp IK₁ StA₁ StB₁ I Rho₁ Rand₁)
     (S₂ : SCKAScheme ProbComp IK₂ StA₂ StB₂ I Rho₂ Rand₂)
@@ -285,7 +285,7 @@ correctness error at most $`q\varepsilon`.
 :::leanPillCaption "budgeted transfer"
 :::
 
-```anchor correctness_error_le_of_budgeted_transfer (project := ".") (module := SpqrBridge.CodeBound)
+```anchor correctness_error_le_of_budgeted_transfer (project := ".") (module := SpqrBridge.Obligations.CodeBound)
 theorem correctness_error_le_of_budgeted_transfer
     (S₁ : SCKAScheme ProbComp IK₁ StA₁ StB₁ I Rho₁ Rand₁)
     (S₂ : SCKAScheme ProbComp IK₂ StA₂ StB₂ I Rho₂ Rand₂)
