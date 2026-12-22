@@ -198,16 +198,6 @@ Let `CodeReach sA sB mA mB n`. Then the epochs of `sA`, of `sB` and of every mes
 plus one is less than $`2^{64}`. Moreover, `CodeGameInv` holds initially, every query keeps it,
 and under it the party epochs are at most $`n_A + n_B + 1` and the message epochs at most
 $`n_A + n_B`.
-
-:::leanPillCaption "epoch budget of a run"
-:::
-
-```anchor epoch_budget (project := ".") (module := SpqrBridge.Code.EpochBound)
-theorem epoch_budget {sA sB : States} {mA mB : List Message} {n q : ℕ}
-    (h : CodeReach sA sB mA mB n) (hn : n ≤ q) (hq64 : q + 2 < 2 ^ 64) :
-    sA.epochOf.val + 1 < 2 ^ 64 ∧ sB.epochOf.val + 1 < 2 ^ 64 ∧
-      ∀ m ∈ mA ++ mB, m.epoch.val + 1 < 2 ^ 64
-```
 ::::
 
 *Remark.* The code's `u64` epochs and the natural-number epochs of `SPQR.Chunked` differ only at
@@ -306,15 +296,6 @@ theorem correctness_error_le_of_budgeted_transfer
 ```
 ::::
 
-:::proof "bridge_budgeted_transfer"
-The potential is $`V_1` of {bpref "bridge_transfer_potential"}[]. The remark after that
-definition gives its step premise. The proof indexes the invariant by
-the number $`k` of send queries left (`wp_simulateQ_run_le_budget`):
-$`\mathit{Inv}_1\ s \wedge n_A + n_B + k \le q`. A send raises $`n_A + n_B` by at most one and
-uses one unit of $`k`, and other queries keep $`n_A + n_B` (`nA_add_nB_le`). So a send sees
-$`n_A + n_B < q < \mathit{Bud}`, and every query sees $`n_A + n_B \le q`.
-:::
-
 :::defTitle "bridge_code_obligations" "The code meets the budgeted obligations"
 :::
 
@@ -323,12 +304,8 @@ Let `sampleInitKey` be a distribution on `InitKey`. Then `codeScheme sampleInitK
 `BudgetedTransferObligations` against `smScheme sampleInitKey`,
 with the invariant of `SPQR.correctness_error_le`, the code invariant `CodeGameInv`, the
 relations `RA`, `RA` and `RM`, and the budget $`2^{64} - 2`.
-::::
 
-:::proof "bridge_code_obligations"
-*init* is {uses "bridge_init_rel"}[]. *pres* is `codeGameInv_pres`. For *send*,
-`CodeGameInv` gives `ReachParty` (`reachParty_of_codeGameInv`), and the budget with
-{uses "bridge_epoch_bound"}[] gives the epoch bound, so {uses "bridge_send_chunked"}[] applies.
-For *recv*, `CodeGameInv` gives `ReachRecv` for a recorded message (`reachRecv_of_codeGameInv`),
-so {uses "bridge_receive_chunked"}[] applies.
-:::
+The field *init* comes from {bpref "bridge_init_rel"}[], *send* from
+{bpref "bridge_send_chunked"}[] and *recv* from {bpref "bridge_receive_chunked"}[]. Below the
+budget, {bpref "bridge_epoch_bound"}[] gives the epoch bounds that these theorems need.
+::::

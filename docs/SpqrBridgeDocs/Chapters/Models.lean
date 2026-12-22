@@ -144,15 +144,12 @@ In the last three items, let `Refines s σ`.
 * `run_refines`: a run of the code from `s` gives a run of `BraidModel` from $`\sigma` with the
   same keys.
 
+SparsePostQuantumRatchet-verify proves them in `Spqr/Specs/Braid/StateMachine/Refinement.lean`.
+
 *Remark.* These theorems go from a successful code step to a model step. They do not say that the
 code succeeds, and `send_refines` does not name the bytes `r`, so they give no distribution for
 `r`. The facts {bpref "bridge_obligations"}[] close both gaps.
 ::::
-
-:::proof "bridge_refinement_theorems"
-SparsePostQuantumRatchet-verify, `Spqr/Specs/Braid/StateMachine/Refinement.lean`, by cases on the
-states and the arms of `send` and `recv`.
-:::
 
 # The secure-messaging model `SPQR.Chunked`
 %%%

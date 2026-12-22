@@ -27,10 +27,10 @@ set_option pp.rawOnError true
 tag := "relation"
 %%%
 
-This chapter defines the relations `RA` and `RM`. Assume `BridgeObligations`, a reachable state
-and an epoch below $`2^{64} - 1`. Then the chapter couples each send of the code with a send of
-`SPQR.Chunked`, and proves that the code accepts every message of the run that `SPQR.Chunked`
-accepts.
+This chapter defines the relations `RA` and `RM` between the code and `SPQR.Chunked`. Assume
+`BridgeObligations`, a reachable state and an epoch below $`2^{64} - 1`. Then each send of the
+code is coupled with a send of `SPQR.Chunked`, and the code accepts every message of the run that
+`SPQR.Chunked` accepts.
 
 ::: bridgeRelationsFigure
 :::
@@ -145,12 +145,6 @@ theorem polyStreamDecoder_sound {M : Type} (K : ℕ) (hK : 0 < K) (hKN : K ≤ 2
 ```
 ::::
 
-:::proof "bridge_decoder_sound"
-The empty decoder satisfies `Inv (cd.ser p)`, and `add_chunk` keeps it on honest chunks. A
-decoder that decodes holds $`K` points with distinct $`x` in each slot, which fix the polynomial
-by Lagrange interpolation. So the decoded value is $`p`. `StreamDecoder.Sound.of_inv` concludes.
-:::
-
 # The relations
 
 :::defTitle "bridge_chunked_rel" "Relation `ChunkedRel`"
@@ -258,7 +252,7 @@ theorem ra_initB (k : InitKey) :
 :::defTitle "bridge_send_chunked" "The sends are coupled"
 :::
 
-::::theorem "bridge_send_chunked" (parent := "bridge_relation") (lean := "SpqrBridge.send_chunked, SpqrBridge.next_chunk_wrap") (uses := "bridge_ra, bridge_rm, bridge_uniform_send, bridge_code_params, bridge_obligations, bridge_send_total, bridge_send_refines_bytes, bridge_reach")
+::::theorem "bridge_send_chunked" (parent := "bridge_relation") (lean := "SpqrBridge.send_chunked") (uses := "bridge_ra, bridge_rm, bridge_uniform_send, bridge_code_params, bridge_obligations, bridge_send_total, bridge_send_refines_bytes, bridge_reach")
 Let `ReachParty s n` and `RA s st`. Assume that `BridgeObligations` holds and that the epoch of
 `s` plus one is less than $`2^{64}`. Then
 $$`\mathsf{RelTriple}\ (\mathsf{codeSendA}\ s)\ (\mathsf{smScheme.sendA}\ \mathit{st})\ (\mathsf{SendRel}\ RA\ RM).`
@@ -275,19 +269,6 @@ theorem send_chunked (hB : BridgeObligations) (sampleInitKey : ProbComp InitKey)
     RelTriple (codeSendA s) ((smScheme sampleInitKey).sendA st) (SendRel RA RM)
 ```
 ::::
-
-:::proof "bridge_send_chunked"
-Let $`\sigma` be the `BraidModel` state between `s` and `st`. All three read `sendLen s` bytes
-(`sendLen_of_refines`, `seedLen_of_chunkedRel`).
-
-* If `sendLen s` is 64 or 32, couple the two samples as the same bytes $`t`. On $`t`, the code
-  succeeds (`send_total`) with the `BraidModel` step (`send_refines_bytes`), which agrees with the
-  `SPQR.Chunked` step (`keysUnsampled_agree`, `headerReceived_agree`).
-* If it is 0, both results are fixed. Where the state sends a chunk, the encoder counter of the
-  code is a `u32`, and that of `SPQR.Chunked` is a natural number. Both machines emit the chunk
-  whose index is the counter modulo $`2^{16}`, so they emit the same chunk (`next_chunk_wrap`).
-  The proof needs no bound on the counter.
-:::
 
 :::defTitle "bridge_receive_chunked" "The receives agree"
 :::
@@ -309,9 +290,3 @@ theorem receive_chunked (hB : BridgeObligations) (s : States) (n : ℕ) (st : SM
     RecvRel RA (recvStep s msg) (SPQR.recvSCKA codeParams codeAuth st msg')
 ```
 ::::
-
-:::proof "bridge_receive_chunked"
-If `SPQR.Chunked` accepts `msg'`, then `BraidModel` accepts `absMsg msg` with a related state
-(`chunked_recv_braid`, one lemma for each arm). By `recv_complete`, the code accepts `msg` with a
-refining state and the same key. `codeRecv_key_length` gives the 32-byte key.
-:::

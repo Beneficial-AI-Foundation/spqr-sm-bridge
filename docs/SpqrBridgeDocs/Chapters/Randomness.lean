@@ -86,15 +86,6 @@ The next theorem proves that `sendBuf` makes the calls of the extracted `send`.
 Let `R` be an RNG type with instances `i₁` and `i₂`, let `s` be a state, and let `rng : R`. Then
 `States.send i₁ i₂ s rng = runProg i₁ (sendResult s) rng`, where `sendResult s` is the second
 component of `sendProg s`.
-
-:::leanPillCaption "send equals its oracle program"
-:::
-
-```anchor send_eq_prog (project := ".") (module := SpqrBridge.Code.RngMonad)
-theorem send_eq_prog {R : Type} (i₁ : rand_1.rng.Rng R) (i₂ : rand_core_1.CryptoRng R)
-    (s : States) (rng : R) :
-    States.send i₁ i₂ s rng = runProg i₁ (sendResult s) rng
-```
 ::::
 
 # Layer 3: uniform answers

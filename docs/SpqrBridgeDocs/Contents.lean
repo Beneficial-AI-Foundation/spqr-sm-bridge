@@ -134,7 +134,8 @@ composed relation.
    same premises while the run stays within a budget of sends.
 
 The chapters {ref "result"}[The result] and {ref "assumptions"}[Assumptions and limits] state the
-theorems and their assumptions. The next six chapters give the proof in the order of the outline.
+theorems and their assumptions. The next six chapters state the definitions and theorems of each
+step, in the order of the outline. The Lean code holds the proofs.
 The appendices discuss the design and the open work.
 
 {blueprint_graph}

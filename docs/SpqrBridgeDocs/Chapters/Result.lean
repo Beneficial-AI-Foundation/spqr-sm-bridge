@@ -37,7 +37,7 @@ The correctness bound on the extracted code.
 :::defTitle "bridge_code_correctness" "Correctness of the extracted code"
 :::
 
-::::theorem "bridge_code_correctness" (parent := "bridge_result") (lean := "SpqrBridge.code_correctness_error_le, SpqrBridge.spqr_potential_ge_one, SpqrBridge.spqr_potential_init") (uses := "bridge_obligations_proof, bridge_code_scheme, bridge_code_params")
+::::theorem "bridge_code_correctness" (parent := "bridge_result") (lean := "SpqrBridge.code_correctness_error_le, SpqrBridge.spqr_potential_ge_one, SpqrBridge.spqr_potential_init") (uses := "bridge_budgeted_transfer, bridge_code_obligations, bridge_decoder_sound, bridge_obligations_proof, bridge_code_scheme, bridge_code_params")
 Let `sampleInitKey` be a distribution on initial keys `InitKey`. Let $`\adv` be an SCKA
 correctness adversary. Assume that $`\adv` makes at most $`q` send queries, counted over both
 parties, and that $`q + 2 < 2^{64}`. Then
@@ -48,6 +48,13 @@ models.
 In `codeScheme`, the game answers each call of `fill_bytes` with uniform bytes. A send calls it
 once for 64 bytes (key generation), once for 32 bytes (the first encapsulation stage), or not at
 all.
+
+The theorem is an instance of {bpref "bridge_budgeted_transfer"}[], with `codeScheme` as $`S_1`,
+`smScheme` as $`S_2` and the budget $`2^{64} - 2`. On the side of `SPQR.Chunked`, it takes the
+invariant and the potential of
+[`spqr_protocol_correctness`](https://beneficial-ai-foundation.github.io/secure-messaging/Sparse-Continuous-Key-Agreement/SPQR/#--informal-preview-spqr_protocol_correctness--statement).
+They need sound stream decoders, and {bpref "bridge_decoder_sound"}[] gives the four decoders of
+`codeParams`. On the side of the code, {bpref "bridge_code_obligations"}[] gives the obligations.
 
 :::leanPillCaption "Correctness error bound for the code"
 :::
@@ -61,23 +68,10 @@ theorem code_correctness_error_le (sampleInitKey : ProbComp InitKey)
 ```
 ::::
 
-:::proof "bridge_code_correctness"
-Apply {uses "bridge_budgeted_transfer"}[] with `codeScheme sampleInitKey` as $`S_1` and
-`smScheme sampleInitKey` as $`S_2`. On the side of
-secure-messaging, the invariant is `CorrectnessInv` with `Ct1AckInv`, and the potential is
-`failurePotential`. Their premises are the parts of the proof of
-[`spqr_protocol_correctness`](https://beneficial-ai-foundation.github.io/secure-messaging/Sparse-Continuous-Key-Agreement/SPQR/#--informal-preview-spqr_protocol_correctness--statement)
-in secure-messaging: the potential is at least 1 on a failed game and 0 at the start, each query keeps the invariant,
-and a send raises the expected potential by at most $`\varepsilon`. These parts need sound stream decoders, and
-{uses "bridge_decoder_sound"}[] gives the four decoders of `codeParams`. The obligations are
-{uses "bridge_code_obligations"}[], with the budget $`2^{64} - 2`. The hypothesis
-$`q + 2 < 2^{64}` gives $`q < 2^{64} - 2`.
-:::
-
 :::defTitle "bridge_real_correctness" "Correctness with a real generator"
 :::
 
-::::theorem "bridge_real_correctness" (parent := "bridge_result") (lean := "SpqrBridge.real_correctness_error_le") (uses := "bridge_code_correctness, bridge_real_scheme, bridge_ideal_rng")
+::::theorem "bridge_real_correctness" (parent := "bridge_result") (lean := "SpqrBridge.real_correctness_error_le") (uses := "bridge_code_correctness, bridge_real_scheme, bridge_real_scheme_exp, bridge_ideal_rng")
 Let `sampleInitKey`, $`\adv` and $`q` be as in {bpref "bridge_code_correctness"}[]. Let `i₁` and
 `i₂` be RNG instances on a type `R`, and let `seed` be a distribution on `R` with
 `IdealRng i₁ seed 64`. Then
@@ -98,11 +92,6 @@ theorem real_correctness_error_le (sampleInitKey : ProbComp InitKey)
 ```
 ::::
 
-:::proof "bridge_real_correctness"
-By {uses "bridge_real_scheme_exp"}[], the game of `realScheme` has the distribution of the game
-of `codeScheme`. Then apply {uses "bridge_code_correctness"}[].
-:::
-
 # The FIPS 203 failure rate
 
 secure-messaging bounds the K-PKE recovery error of its ML-KEM by the FIPS 203 Table 1 rate
@@ -120,16 +109,6 @@ decryption with `specPrims` fails to recover the message, in an honest run on un
 $`d`, $`z` and a uniform message $`m`. If `CoefficientFailureBound .MLKEM768
 concreteNTTRingOps specPrims` holds, then $`\varepsilon \le 2^{-164.8}`.
 ::::
-
-:::proof "bridge_codekem_bound"
-Both experiments draw three independent uniform 32-byte strings: the code splits its 64
-key-generation bytes into $`d` and $`z`. On each draw, if K-PKE recovers $`m`, then the code's
-decapsulation returns the key of the first encapsulation stage. The proof compares the two FIPS
-203 models of K-PKE as polynomials: the NTT, the secret, the noise, $`u`, $`v` and the message
-decoding. It reuses the round trip of SparsePostQuantumRatchet-verify with the recovery as
-premise. The second claim follows from `underlyingCorrectnessError_le_fips203` of
-secure-messaging, with the ring laws `concreteNTTRingLaws` of VCVio.
-:::
 
 :::defTitle "bridge_fips203_correctness" "Correctness with the FIPS 203 rate"
 :::
@@ -153,11 +132,6 @@ theorem code_correctness_error_le_fips203
       (q : ℝ≥0∞) * MLKEM.fips203DecapsulationFailureBound .MLKEM768
 ```
 ::::
-
-:::proof "bridge_fips203_correctness"
-Combine {uses "bridge_code_correctness"}[] and {uses "bridge_real_correctness"}[] with
-{uses "bridge_codekem_bound"}[].
-:::
 
 ## The premise `CoefficientFailureBound`
 %%%

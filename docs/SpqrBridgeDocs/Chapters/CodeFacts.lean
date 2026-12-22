@@ -28,11 +28,11 @@ tag := "code-facts"
 %%%
 
 :::group "bridge_code_facts"
-The facts about the extracted code that the transfer uses, and their proofs.
+The facts about the extracted code that the transfer uses.
 :::
 
 `BridgeObligations` has three fields, each a statement about the code. Theorems of
-SparsePostQuantumRatchet-verify prove them, with its shape invariant `ShapeInv`.
+SparsePostQuantumRatchet-verify prove them.
 
 :::defTitle "bridge_send_total" "A reachable send succeeds"
 :::
@@ -79,13 +79,6 @@ theorem recv_complete (s : States) (n : ℕ)
     ∃ out, codeRecv s msg = some out ∧ Refines out.state σ' ∧ out.key.map absKey = k
 ```
 ::::
-
-:::proof "bridge_recv_complete"
-`recv_ok` bounds the epoch of the state, not of the message. The bounds differ only for a stale
-message, which leaves the state unchanged and outputs no key (`codeRecv_stale`), and there
-`recv_refines` applies. For other messages, the bound on the message gives the bound on the state
-(`recv_complete_of_state_epoch`), and `recv_ok` applies with `ShapeInv s`.
-:::
 
 :::defTitle "bridge_send_refines_bytes" "A reachable send uses the bytes of the RNG"
 :::
@@ -136,6 +129,3 @@ theorem send_refines_bytes (s : States) (n : ℕ)
 theorem bridgeObligations : BridgeObligations
 ```
 ::::
-
-*Remark.* A refused send leaves the game unchanged, so the bound alone does not exclude a code
-that refuses every send. `send_total` excludes it.
