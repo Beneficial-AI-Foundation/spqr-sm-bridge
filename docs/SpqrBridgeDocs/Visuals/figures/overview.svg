@@ -1,4 +1,4 @@
-<svg role="img" aria-label="The chain of the proof. The extracted code refines the abstract machine BraidModel (Refines, in SparsePostQuantumRatchet-verify), BraidModel is related to the secure-messaging model SPQR.Chunked (ChunkedRel, in this repository), and the secure-messaging proof bounds 1 minus the probability of success by q times epsilon, for q + 2 &lt; 2^64." xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="100%" height="auto" viewBox="0 0 493.80 47.76">
+<svg role="img" aria-label="The chain of the proof. The extracted code refines the abstract machine BraidModel (Refines, in SparsePostQuantumRatchet-verify), ChunkedRel (in this repository) relates BraidModel to the secure-messaging model SPQR.Chunked, and the secure-messaging proof, transferred along this chain, bounds 1 minus the probability of success by q times epsilon, for q + 2 &lt; 2^64." xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="100%" height="auto" viewBox="0 0 493.80 47.76">
 <defs>
 <g>
 <g id="overview-glyph-0-0">

@@ -126,7 +126,8 @@ composed relation.
 1. *The code and `BraidModel`.* SparsePostQuantumRatchet-verify proves that the code refines
    `BraidModel`. The transfer needs three more facts, `BridgeObligations`: below the epoch
    $`2^{64} - 1`, a reachable send succeeds, it uses the bytes of the RNG, and the code accepts
-   every message of its run that `BraidModel` accepts. Theorems of SparsePostQuantumRatchet-verify prove them.
+   every message of its run that `BraidModel` accepts. Theorems of SparsePostQuantumRatchet-verify,
+   with lemmas of this repository, prove them.
 2. *`BraidModel` and `SPQR.Chunked`.* SpqrBridge relates `BraidModel` to `SPQR.Chunked` for every
    transition. The composition is a relation `RA` between code states and secure-messaging states.
 3. *The bound.* secure-messaging proves its bound with an invariant and a potential. SpqrBridge
@@ -135,7 +136,7 @@ composed relation.
 
 The chapters {ref "result"}[The result] and {ref "assumptions"}[Assumptions and limits] state the
 theorems and their assumptions. The next six chapters state the definitions and theorems of each
-step, in the order of the outline. The Lean code holds the proofs.
+step. The Lean code holds the proofs.
 The appendices discuss the design and the open work.
 
 {blueprint_graph}

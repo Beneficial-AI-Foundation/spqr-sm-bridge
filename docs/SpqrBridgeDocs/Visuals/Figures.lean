@@ -26,7 +26,7 @@ scripts/tikz-to-verso-svg.py \
 open Verso Genre Manual Doc Elab
 open Lean
 
-/-- SVG of `overview.tex` (SHA-256 prefix `62c4735a4ca2`). -/
+/-- SVG of `overview.tex` (SHA-256 prefix `fa9a11b6ed7b`). -/
 private def bridgeOverviewFigureSvg : String := include_str "figures/overview.svg"
 
 /-- Embed `overview.tex` with Verso's SVG renderer. -/
@@ -46,7 +46,7 @@ def bridgeGapFigure : DirectiveExpanderOf Unit
     ``(Block.other
       (Block.diagram $(quote bridgeGapFigureSvg) "100%" "\\textwidth" false) #[])
 
-/-- SVG of `bridge.tex` (SHA-256 prefix `3b9a62559dd9`). -/
+/-- SVG of `bridge.tex` (SHA-256 prefix `b5026a89a9f2`). -/
 private def bridgeBridgeFigureSvg : String := include_str "figures/bridge.svg"
 
 /-- Embed `bridge.tex` with Verso's SVG renderer. -/
@@ -56,7 +56,7 @@ def bridgeBridgeFigure : DirectiveExpanderOf Unit
     ``(Block.other
       (Block.diagram $(quote bridgeBridgeFigureSvg) "100%" "\\textwidth" false) #[])
 
-/-- SVG of `relations.tex` (SHA-256 prefix `d5ef1322f52b`). -/
+/-- SVG of `relations.tex` (SHA-256 prefix `93f2f30aa4b5`). -/
 private def bridgeRelationsFigureSvg : String := include_str "figures/relations.svg"
 
 /-- Embed `relations.tex` with Verso's SVG renderer. -/
@@ -76,7 +76,7 @@ def bridgeTransferStepFigure : DirectiveExpanderOf Unit
     ``(Block.other
       (Block.diagram $(quote bridgeTransferStepFigureSvg) "100%" "\\textwidth" false) #[])
 
-/-- SVG of `send-layers.tex` (SHA-256 prefix `a177af287845`). -/
+/-- SVG of `send-layers.tex` (SHA-256 prefix `493c2f030df6`). -/
 private def bridgeSendLayersFigureSvg : String := include_str "figures/send-layers.svg"
 
 /-- Embed `send-layers.tex` with Verso's SVG renderer. -/
@@ -96,7 +96,7 @@ def bridgeDecoderFigure : DirectiveExpanderOf Unit
     ``(Block.other
       (Block.diagram $(quote bridgeDecoderFigureSvg) "100%" "\\textwidth" false) #[])
 
-/-- SVG of `trust.tex` (SHA-256 prefix `c8ce3725b516`). -/
+/-- SVG of `trust.tex` (SHA-256 prefix `4640f51d3d51`). -/
 private def bridgeTrustFigureSvg : String := include_str "figures/trust.svg"
 
 /-- Embed `trust.tex` with Verso's SVG renderer. -/

@@ -32,7 +32,7 @@ The facts about the extracted code that the transfer uses.
 :::
 
 `BridgeObligations` has three fields, each a statement about the code. Theorems of
-SparsePostQuantumRatchet-verify prove them.
+SparsePostQuantumRatchet-verify, with lemmas of this repository, prove them.
 
 :::defTitle "bridge_send_total" "A reachable send succeeds"
 :::

@@ -1,4 +1,4 @@
-<svg role="img" aria-label="Three layers of one send. Layer 1 is the extracted States.send, with the RNG as an argument of any type. Layer 2 is sendProg, an oracle program whose only oracle is fill_bytes; it is equal to layer 1 for every RNG. Layer 3 is codeSendA, which answers the oracle with uniform bytes and is a probabilistic computation." xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="100%" height="auto" viewBox="0 0 485.56 137.58">
+<svg role="img" aria-label="Three layers of one send. Layer 1 is the extracted States.send, with the RNG as an argument of any type. Layer 2 is sendProg, an oracle program whose only oracle is fill_bytes. Run with the RNG, its result sendResult equals layer 1, for every RNG. Layer 3 is codeSendA, which answers the oracle with uniform bytes and is a probabilistic computation." xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="100%" height="auto" viewBox="0 0 485.56 137.58">
 <defs>
 <g>
 <g id="send-layers-glyph-0-0">
@@ -254,54 +254,60 @@
 <path d="M 0.58 -4.95 L 0.58 0 L 1.17 0 L 1.17 -4.95 Z M 0.58 -4.95 "/>
 </g>
 <g id="send-layers-glyph-5-5">
-<path d="M 1.14 -2.64 L 1.14 -3.14 L 0.58 -3.14 L 0.58 0 L 1.19 0 L 1.19 -1.58 C 1.19 -2.02 1.27 -2.70 1.91 -2.70 C 2.33 -2.70 2.62 -2.52 2.62 -1.97 C 2.62 -1.89 2.62 -1.78 2.62 -1.70 L 2.62 0 L 3.22 0 L 3.22 -1.64 C 3.22 -1.77 3.23 -1.88 3.23 -2 C 3.23 -2.56 3.08 -3.16 2.22 -3.16 C 1.77 -3.16 1.44 -2.98 1.14 -2.64 Z M 1.14 -2.64 "/>
+<path d="M 0.70 -0.64 L 0.70 0 L 0.91 0 L 0.70 0.89 L 1.03 0.89 L 1.33 0 L 1.33 -0.64 Z M 0.70 -0.64 "/>
 </g>
 <g id="send-layers-glyph-5-6">
-<path d="M 0.58 -3.09 L 0.58 0 L 1.17 0 L 1.17 -3.09 Z M 0.52 -4.78 L 0.52 -4.08 L 1.22 -4.08 L 1.22 -4.78 Z M 0.52 -4.78 "/>
-</g>
-<g id="send-layers-glyph-5-7">
-<path d="M 0.73 -3.09 L 0.19 -3.09 L 0.19 -2.66 L 0.73 -2.66 L 0.73 0 L 1.31 0 L 1.31 -2.66 L 2.11 -2.66 L 2.11 -3.09 L 1.30 -3.09 L 1.30 -3.81 C 1.30 -3.86 1.28 -3.92 1.28 -3.98 C 1.28 -4.41 1.64 -4.56 1.98 -4.56 C 2.20 -4.56 2.38 -4.52 2.56 -4.44 L 2.56 -4.95 C 2.38 -5 2.19 -5.03 2 -5.03 C 1.55 -5.03 0.98 -4.81 0.80 -4.19 C 0.73 -4 0.73 -3.81 0.73 -3.61 Z M 0.73 -3.09 "/>
-</g>
-<g id="send-layers-glyph-5-8">
-<path d="M 1.73 -3.20 C 0.89 -3.11 0.20 -2.42 0.20 -1.53 C 0.20 -0.72 0.86 0.06 1.86 0.06 C 2.72 0.06 3.48 -0.62 3.48 -1.52 C 3.48 -2.39 2.78 -3.20 1.83 -3.20 C 1.80 -3.20 1.77 -3.20 1.73 -3.20 Z M 0.81 -1.5 C 0.81 -1.55 0.81 -1.58 0.81 -1.62 C 0.81 -2.22 1.20 -2.73 1.84 -2.73 C 2.47 -2.73 2.88 -2.22 2.88 -1.61 C 2.88 -0.98 2.5 -0.42 1.83 -0.42 C 1.27 -0.42 0.89 -0.86 0.81 -1.5 Z M 0.81 -1.5 "/>
-</g>
-<g id="send-layers-glyph-5-9">
 <path d="M 1.12 -2.5 L 1.12 -3.14 L 0.58 -3.14 L 0.58 0 L 1.17 0 L 1.17 -1.39 C 1.17 -2.11 1.64 -2.66 2.41 -2.66 L 2.41 -3.16 C 1.89 -3.16 1.48 -2.92 1.12 -2.5 Z M 1.12 -2.5 "/>
 </g>
+<g id="send-layers-glyph-5-7">
+<path d="M 1.14 -2.64 L 1.14 -3.14 L 0.58 -3.14 L 0.58 0 L 1.19 0 L 1.19 -1.58 C 1.19 -2.02 1.27 -2.70 1.91 -2.70 C 2.33 -2.70 2.62 -2.52 2.62 -1.97 C 2.62 -1.89 2.62 -1.78 2.62 -1.70 L 2.62 0 L 3.22 0 L 3.22 -1.64 C 3.22 -1.77 3.23 -1.88 3.23 -2 C 3.23 -2.56 3.08 -3.16 2.22 -3.16 C 1.77 -3.16 1.44 -2.98 1.14 -2.64 Z M 1.14 -2.64 "/>
+</g>
+<g id="send-layers-glyph-5-8">
+<path d="M 0.11 -3.09 C 0.16 -2.89 0.23 -2.69 0.31 -2.48 C 0.56 -1.73 0.78 -0.98 1.05 -0.23 C 1.08 -0.11 1.09 0 1.19 0 C 1.20 0 1.23 0 1.25 0 L 1.64 0 C 1.75 0 1.77 -0.19 1.80 -0.27 C 2.02 -1 2.27 -1.70 2.45 -2.42 C 2.47 -2.52 2.48 -2.61 2.48 -2.70 L 2.69 -1.88 L 3.28 0 L 3.86 0 L 3.92 -0.02 L 4.94 -3.09 L 4.41 -3.09 L 3.77 -1.12 L 3.58 -0.39 C 3.55 -0.64 3.47 -0.91 3.39 -1.14 C 3.20 -1.73 3 -2.34 2.81 -2.94 C 2.80 -2.97 2.78 -3.08 2.73 -3.09 L 2.30 -3.09 C 2.23 -3.09 2.22 -3.08 2.20 -3.02 L 2.16 -2.89 C 1.92 -2.19 1.70 -1.47 1.52 -0.75 C 1.48 -0.62 1.45 -0.52 1.45 -0.39 C 1.45 -0.53 1.41 -0.66 1.38 -0.78 C 1.25 -1.33 1.08 -1.86 0.91 -2.39 C 0.83 -2.62 0.73 -2.86 0.67 -3.09 Z M 0.11 -3.09 "/>
+</g>
+<g id="send-layers-glyph-5-9">
+<path d="M 0.58 -3.09 L 0.58 0 L 1.17 0 L 1.17 -3.09 Z M 0.52 -4.78 L 0.52 -4.08 L 1.22 -4.08 L 1.22 -4.78 Z M 0.52 -4.78 "/>
+</g>
 <g id="send-layers-glyph-5-10">
-<path d="M 1.14 -2.64 L 1.14 -3.14 L 0.58 -3.14 L 0.58 0 L 1.19 0 L 1.19 -1.58 C 1.19 -2.02 1.28 -2.70 1.91 -2.70 C 2.33 -2.70 2.64 -2.52 2.64 -1.97 C 2.64 -1.89 2.62 -1.78 2.62 -1.70 L 2.62 0 L 3.23 0 L 3.23 -1.58 C 3.23 -2.02 3.33 -2.70 3.95 -2.70 C 4.38 -2.70 4.69 -2.52 4.69 -1.97 C 4.69 -1.89 4.67 -1.78 4.67 -1.70 L 4.67 0 L 5.28 0 L 5.28 -1.66 C 5.28 -1.77 5.30 -1.89 5.30 -2 C 5.30 -2.28 5.25 -2.61 5.09 -2.83 C 4.91 -3.09 4.56 -3.16 4.27 -3.16 C 3.81 -3.16 3.41 -2.94 3.16 -2.59 C 3 -3.03 2.64 -3.16 2.23 -3.16 C 1.84 -3.16 1.34 -2.98 1.14 -2.64 Z M 1.14 -2.64 "/>
-</g>
-<g id="send-layers-glyph-5-11">
-<path d="M 3.03 -0.77 C 2.92 -0.72 2.81 -0.64 2.70 -0.59 C 2.44 -0.47 2.14 -0.42 1.84 -0.42 L 1.78 -0.42 C 1.16 -0.48 0.86 -1.02 0.86 -1.56 C 0.86 -2.16 1.20 -2.72 1.92 -2.72 C 2.16 -2.72 2.39 -2.67 2.59 -2.59 C 2.72 -2.53 2.83 -2.45 2.94 -2.41 C 2.98 -2.53 3.03 -2.72 3.03 -2.84 C 3.03 -3.11 1.97 -3.20 1.89 -3.20 C 0.95 -3.20 0.30 -2.47 0.25 -1.64 L 0.25 -1.55 C 0.25 -0.70 0.95 0.06 1.84 0.06 C 2.25 0.06 2.61 -0.02 2.97 -0.20 C 3.02 -0.22 3.08 -0.25 3.08 -0.31 C 3.08 -0.45 3.03 -0.62 3.03 -0.77 Z M 3.03 -0.77 "/>
-</g>
-<g id="send-layers-glyph-5-12">
-<path d="M 1.17 -2.77 L 1.17 -3.09 L 0.58 -3.09 L 0.58 1.34 L 1.19 1.34 L 1.19 -0.33 C 1.48 -0.08 1.83 0.06 2.22 0.06 C 3.08 0.06 3.55 -0.83 3.55 -1.58 C 3.55 -2.16 3.25 -3.16 2.44 -3.16 C 1.98 -3.16 1.52 -3.05 1.17 -2.77 Z M 2.94 -1.45 C 2.89 -0.92 2.48 -0.39 1.89 -0.39 C 1.64 -0.39 1.44 -0.52 1.28 -0.70 C 1.23 -0.77 1.19 -0.81 1.19 -0.89 L 1.19 -1.91 C 1.19 -1.98 1.19 -2.08 1.19 -2.16 C 1.19 -2.47 1.62 -2.69 1.95 -2.69 C 2.53 -2.69 2.95 -2.11 2.95 -1.58 C 2.95 -1.53 2.95 -1.5 2.94 -1.45 Z M 2.94 -1.45 "/>
-</g>
-<g id="send-layers-glyph-5-13">
-<path d="M 0.58 -4.95 L 0.58 0 L 1.19 0 L 1.19 -0.33 C 1.48 -0.08 1.81 0.06 2.23 0.06 C 3.08 0.06 3.55 -0.83 3.55 -1.58 C 3.55 -2.22 3.20 -3.17 2.36 -3.17 C 1.95 -3.17 1.5 -3.02 1.17 -2.77 L 1.17 -4.95 Z M 2.94 -1.44 C 2.91 -0.88 2.52 -0.39 1.89 -0.39 C 1.59 -0.39 1.19 -0.66 1.19 -0.91 L 1.19 -1.92 C 1.19 -2 1.19 -2.08 1.19 -2.16 C 1.19 -2.5 1.62 -2.70 1.95 -2.70 C 2.59 -2.70 2.95 -2.16 2.95 -1.59 C 2.95 -1.55 2.95 -1.48 2.94 -1.44 Z M 2.94 -1.44 "/>
-</g>
-<g id="send-layers-glyph-5-14">
 <path d="M 0.77 -3.98 L 0.77 -3.09 L 0.14 -3.09 L 0.14 -2.66 L 0.75 -2.66 L 0.75 -0.95 C 0.75 -0.56 0.78 0.06 1.36 0.06 C 1.75 0.06 2.11 -0.03 2.47 -0.19 L 2.34 -0.64 C 2.11 -0.5 1.92 -0.42 1.67 -0.42 C 1.33 -0.42 1.30 -0.83 1.30 -1.06 L 1.30 -2.66 L 2.34 -2.66 L 2.34 -3.09 L 1.30 -3.09 L 1.30 -3.98 Z M 0.77 -3.98 "/>
 </g>
-<g id="send-layers-glyph-5-15">
-<path d="M 0.30 -0.77 C 0.27 -0.61 0.20 -0.44 0.20 -0.28 C 0.20 -0.11 0.98 0.02 1.08 0.03 C 1.20 0.06 1.34 0.06 1.48 0.06 C 1.98 0.06 2.66 -0.14 2.66 -0.88 C 2.66 -1.45 2.19 -1.81 1.62 -1.89 C 1.34 -1.94 0.78 -1.97 0.78 -2.36 C 0.78 -2.66 1.12 -2.75 1.38 -2.75 C 1.77 -2.75 2.06 -2.66 2.45 -2.48 L 2.53 -2.98 C 2.17 -3.12 1.83 -3.20 1.45 -3.20 C 0.92 -3.20 0.25 -2.98 0.25 -2.28 C 0.25 -1.62 0.86 -1.42 1.38 -1.33 C 1.64 -1.27 2.11 -1.22 2.11 -0.84 C 2.11 -0.5 1.70 -0.41 1.44 -0.41 C 1.02 -0.41 0.67 -0.56 0.30 -0.77 Z M 0.30 -0.77 "/>
-</g>
-<g id="send-layers-glyph-5-16">
-<path d="M 0.70 -3.09 L 0.70 -2.47 L 1.34 -2.47 L 1.34 -3.09 Z M 0.70 -0.64 L 0.70 0 L 1.34 0 L 1.34 -0.64 Z M 0.70 -0.64 "/>
-</g>
-<g id="send-layers-glyph-5-17">
+<g id="send-layers-glyph-5-11">
 <path d="M 0.58 -4.95 L 0.58 0 L 1.19 0 L 1.19 -1.58 C 1.19 -2.02 1.27 -2.70 1.91 -2.70 C 2.33 -2.70 2.62 -2.52 2.62 -1.97 C 2.62 -1.89 2.62 -1.78 2.62 -1.70 L 2.62 0 L 3.22 0 L 3.22 -1.97 C 3.22 -2.23 3.22 -2.5 3.09 -2.72 C 2.92 -3.05 2.58 -3.16 2.22 -3.16 C 1.86 -3.16 1.39 -3.02 1.17 -2.67 L 1.16 -4.95 Z M 0.58 -4.95 "/>
 </g>
-<g id="send-layers-glyph-5-18">
+<g id="send-layers-glyph-5-12">
 <path d="M 0.69 -4.83 L 0.69 0 L 1.36 0 L 1.36 -2.19 L 2.41 -2.19 L 2.5 -2.17 L 3.86 -0.02 L 3.94 0 L 4.56 0 L 3.11 -2.27 C 3.67 -2.39 4.36 -2.86 4.36 -3.52 C 4.36 -4.47 3.20 -4.83 2.41 -4.83 Z M 1.36 -2.66 L 1.36 -4.42 L 2.20 -4.42 C 2.69 -4.42 3.48 -4.39 3.69 -3.78 C 3.70 -3.70 3.73 -3.64 3.73 -3.56 C 3.73 -2.75 2.80 -2.66 2.20 -2.66 Z M 1.36 -2.66 "/>
 </g>
-<g id="send-layers-glyph-5-19">
+<g id="send-layers-glyph-5-13">
 <path d="M 0.70 -4.83 L 0.70 0 L 1.28 0 L 1.28 -4.30 L 3.5 -0.12 L 3.58 -0.02 L 3.66 0 L 4.52 0 L 4.52 -4.83 L 3.92 -4.83 L 3.92 -0.55 L 1.70 -4.72 L 1.64 -4.81 L 1.55 -4.83 Z M 0.70 -4.83 "/>
 </g>
-<g id="send-layers-glyph-5-20">
+<g id="send-layers-glyph-5-14">
 <path d="M 4.42 -2.09 L 2.86 -2.09 L 2.86 -1.62 L 3.81 -1.62 L 3.81 -0.56 C 3.81 -0.38 3 -0.34 2.89 -0.34 C 1.83 -0.34 1.17 -1.42 1.17 -2.41 C 1.17 -3.33 1.73 -4.48 2.89 -4.48 C 3.22 -4.48 3.56 -4.42 3.86 -4.27 C 4 -4.19 4.11 -4.09 4.25 -4 L 4.36 -4.64 C 3.88 -4.86 3.44 -4.98 2.88 -4.98 C 1.59 -4.98 0.47 -3.88 0.47 -2.42 C 0.47 -1.25 1.25 -0.06 2.59 0.12 C 2.69 0.14 2.78 0.14 2.89 0.14 C 3.34 0.14 4.42 -0.06 4.42 -0.28 C 4.42 -0.31 4.42 -0.34 4.42 -0.38 Z M 4.42 -2.09 "/>
 </g>
+<g id="send-layers-glyph-5-15">
+<path d="M 0.73 -3.09 L 0.19 -3.09 L 0.19 -2.66 L 0.73 -2.66 L 0.73 0 L 1.31 0 L 1.31 -2.66 L 2.11 -2.66 L 2.11 -3.09 L 1.30 -3.09 L 1.30 -3.81 C 1.30 -3.86 1.28 -3.92 1.28 -3.98 C 1.28 -4.41 1.64 -4.56 1.98 -4.56 C 2.20 -4.56 2.38 -4.52 2.56 -4.44 L 2.56 -4.95 C 2.38 -5 2.19 -5.03 2 -5.03 C 1.55 -5.03 0.98 -4.81 0.80 -4.19 C 0.73 -4 0.73 -3.81 0.73 -3.61 Z M 0.73 -3.09 "/>
+</g>
+<g id="send-layers-glyph-5-16">
+<path d="M 1.73 -3.20 C 0.89 -3.11 0.20 -2.42 0.20 -1.53 C 0.20 -0.72 0.86 0.06 1.86 0.06 C 2.72 0.06 3.48 -0.62 3.48 -1.52 C 3.48 -2.39 2.78 -3.20 1.83 -3.20 C 1.80 -3.20 1.77 -3.20 1.73 -3.20 Z M 0.81 -1.5 C 0.81 -1.55 0.81 -1.58 0.81 -1.62 C 0.81 -2.22 1.20 -2.73 1.84 -2.73 C 2.47 -2.73 2.88 -2.22 2.88 -1.61 C 2.88 -0.98 2.5 -0.42 1.83 -0.42 C 1.27 -0.42 0.89 -0.86 0.81 -1.5 Z M 0.81 -1.5 "/>
+</g>
+<g id="send-layers-glyph-5-17">
+<path d="M 1.14 -2.64 L 1.14 -3.14 L 0.58 -3.14 L 0.58 0 L 1.19 0 L 1.19 -1.58 C 1.19 -2.02 1.28 -2.70 1.91 -2.70 C 2.33 -2.70 2.64 -2.52 2.64 -1.97 C 2.64 -1.89 2.62 -1.78 2.62 -1.70 L 2.62 0 L 3.23 0 L 3.23 -1.58 C 3.23 -2.02 3.33 -2.70 3.95 -2.70 C 4.38 -2.70 4.69 -2.52 4.69 -1.97 C 4.69 -1.89 4.67 -1.78 4.67 -1.70 L 4.67 0 L 5.28 0 L 5.28 -1.66 C 5.28 -1.77 5.30 -1.89 5.30 -2 C 5.30 -2.28 5.25 -2.61 5.09 -2.83 C 4.91 -3.09 4.56 -3.16 4.27 -3.16 C 3.81 -3.16 3.41 -2.94 3.16 -2.59 C 3 -3.03 2.64 -3.16 2.23 -3.16 C 1.84 -3.16 1.34 -2.98 1.14 -2.64 Z M 1.14 -2.64 "/>
+</g>
+<g id="send-layers-glyph-5-18">
+<path d="M 3.03 -0.77 C 2.92 -0.72 2.81 -0.64 2.70 -0.59 C 2.44 -0.47 2.14 -0.42 1.84 -0.42 L 1.78 -0.42 C 1.16 -0.48 0.86 -1.02 0.86 -1.56 C 0.86 -2.16 1.20 -2.72 1.92 -2.72 C 2.16 -2.72 2.39 -2.67 2.59 -2.59 C 2.72 -2.53 2.83 -2.45 2.94 -2.41 C 2.98 -2.53 3.03 -2.72 3.03 -2.84 C 3.03 -3.11 1.97 -3.20 1.89 -3.20 C 0.95 -3.20 0.30 -2.47 0.25 -1.64 L 0.25 -1.55 C 0.25 -0.70 0.95 0.06 1.84 0.06 C 2.25 0.06 2.61 -0.02 2.97 -0.20 C 3.02 -0.22 3.08 -0.25 3.08 -0.31 C 3.08 -0.45 3.03 -0.62 3.03 -0.77 Z M 3.03 -0.77 "/>
+</g>
+<g id="send-layers-glyph-5-19">
+<path d="M 1.17 -2.77 L 1.17 -3.09 L 0.58 -3.09 L 0.58 1.34 L 1.19 1.34 L 1.19 -0.33 C 1.48 -0.08 1.83 0.06 2.22 0.06 C 3.08 0.06 3.55 -0.83 3.55 -1.58 C 3.55 -2.16 3.25 -3.16 2.44 -3.16 C 1.98 -3.16 1.52 -3.05 1.17 -2.77 Z M 2.94 -1.45 C 2.89 -0.92 2.48 -0.39 1.89 -0.39 C 1.64 -0.39 1.44 -0.52 1.28 -0.70 C 1.23 -0.77 1.19 -0.81 1.19 -0.89 L 1.19 -1.91 C 1.19 -1.98 1.19 -2.08 1.19 -2.16 C 1.19 -2.47 1.62 -2.69 1.95 -2.69 C 2.53 -2.69 2.95 -2.11 2.95 -1.58 C 2.95 -1.53 2.95 -1.5 2.94 -1.45 Z M 2.94 -1.45 "/>
+</g>
+<g id="send-layers-glyph-5-20">
+<path d="M 0.58 -4.95 L 0.58 0 L 1.19 0 L 1.19 -0.33 C 1.48 -0.08 1.81 0.06 2.23 0.06 C 3.08 0.06 3.55 -0.83 3.55 -1.58 C 3.55 -2.22 3.20 -3.17 2.36 -3.17 C 1.95 -3.17 1.5 -3.02 1.17 -2.77 L 1.17 -4.95 Z M 2.94 -1.44 C 2.91 -0.88 2.52 -0.39 1.89 -0.39 C 1.59 -0.39 1.19 -0.66 1.19 -0.91 L 1.19 -1.92 C 1.19 -2 1.19 -2.08 1.19 -2.16 C 1.19 -2.5 1.62 -2.70 1.95 -2.70 C 2.59 -2.70 2.95 -2.16 2.95 -1.59 C 2.95 -1.55 2.95 -1.48 2.94 -1.44 Z M 2.94 -1.44 "/>
+</g>
 <g id="send-layers-glyph-5-21">
+<path d="M 0.30 -0.77 C 0.27 -0.61 0.20 -0.44 0.20 -0.28 C 0.20 -0.11 0.98 0.02 1.08 0.03 C 1.20 0.06 1.34 0.06 1.48 0.06 C 1.98 0.06 2.66 -0.14 2.66 -0.88 C 2.66 -1.45 2.19 -1.81 1.62 -1.89 C 1.34 -1.94 0.78 -1.97 0.78 -2.36 C 0.78 -2.66 1.12 -2.75 1.38 -2.75 C 1.77 -2.75 2.06 -2.66 2.45 -2.48 L 2.53 -2.98 C 2.17 -3.12 1.83 -3.20 1.45 -3.20 C 0.92 -3.20 0.25 -2.98 0.25 -2.28 C 0.25 -1.62 0.86 -1.42 1.38 -1.33 C 1.64 -1.27 2.11 -1.22 2.11 -0.84 C 2.11 -0.5 1.70 -0.41 1.44 -0.41 C 1.02 -0.41 0.67 -0.56 0.30 -0.77 Z M 0.30 -0.77 "/>
+</g>
+<g id="send-layers-glyph-5-22">
+<path d="M 0.70 -3.09 L 0.70 -2.47 L 1.34 -2.47 L 1.34 -3.09 Z M 0.70 -0.64 L 0.70 0 L 1.34 0 L 1.34 -0.64 Z M 0.70 -0.64 "/>
+</g>
+<g id="send-layers-glyph-5-23">
 <path d="M 2.64 -4.95 L 2.64 -2.80 C 2.30 -3.02 1.95 -3.16 1.53 -3.16 C 0.72 -3.16 0.25 -2.33 0.25 -1.56 C 0.25 -0.89 0.64 0.06 1.45 0.06 C 1.89 0.06 2.30 -0.08 2.61 -0.38 L 2.61 0 L 3.22 0 L 3.22 -4.95 Z M 0.86 -1.44 C 0.86 -1.48 0.84 -1.52 0.84 -1.56 C 0.84 -2.11 1.19 -2.70 1.91 -2.70 C 2.16 -2.70 2.39 -2.61 2.56 -2.41 C 2.59 -2.38 2.61 -2.34 2.61 -2.31 L 2.61 -0.95 C 2.61 -0.61 2.06 -0.39 1.83 -0.39 C 1.22 -0.39 0.91 -0.89 0.86 -1.44 Z M 0.86 -1.44 "/>
 </g>
 <g id="send-layers-glyph-6-0">
@@ -962,32 +968,54 @@
 <path fill-rule="nonzero" fill="rgb(18.43%, 52.16%, 35.29%)" fill-opacity="1" stroke-width="1.15" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(18.43%, 52.16%, 35.29%)" stroke-opacity="1" stroke-miterlimit="10" d="M 5.17 0.00 L 1.85 1.26 L 2.97 0.00 L 1.85 -1.26 Z M 5.17 0.00 " transform="matrix(-1.00, 0, 0, 1.00, 145.90, 57.23)"/>
 <path fill-rule="nonzero" fill="rgb(18.43%, 52.16%, 35.29%)" fill-opacity="1" stroke-width="1.15" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(18.43%, 52.16%, 35.29%)" stroke-opacity="1" stroke-miterlimit="10" d="M 5.17 -0.00 L 1.86 1.26 L 2.97 -0.00 L 1.86 -1.26 Z M 5.17 -0.00 " transform="matrix(1.00, 0, 0, -1.00, 169.65, 57.23)"/>
 <g fill="rgb(18.43%, 52.16%, 35.29%)" fill-opacity="1">
-<use xlink:href="#send-layers-glyph-5-0" x="149.67" y="51.97"/>
-<use xlink:href="#send-layers-glyph-5-1" x="152.95" y="51.97"/>
-<use xlink:href="#send-layers-glyph-5-2" x="156.76" y="51.97"/>
-<use xlink:href="#send-layers-glyph-5-3" x="160.58" y="51.97"/>
-<use xlink:href="#send-layers-glyph-5-4" x="164.13" y="51.97"/>
+<use xlink:href="#send-layers-glyph-5-0" x="148.64" y="37.43"/>
+<use xlink:href="#send-layers-glyph-5-1" x="151.92" y="37.43"/>
+<use xlink:href="#send-layers-glyph-5-2" x="155.74" y="37.43"/>
+<use xlink:href="#send-layers-glyph-5-3" x="159.55" y="37.43"/>
+<use xlink:href="#send-layers-glyph-5-4" x="163.10" y="37.43"/>
+<use xlink:href="#send-layers-glyph-5-5" x="164.86" y="37.43"/>
+</g>
+<g fill="rgb(18.43%, 52.16%, 35.29%)" fill-opacity="1">
+<use xlink:href="#send-layers-glyph-5-6" x="144.83" y="45.37"/>
+<use xlink:href="#send-layers-glyph-5-2" x="147.35" y="45.37"/>
+<use xlink:href="#send-layers-glyph-5-7" x="151.16" y="45.37"/>
+</g>
+<g fill="rgb(18.43%, 52.16%, 35.29%)" fill-opacity="1">
+<use xlink:href="#send-layers-glyph-5-8" x="157.44" y="45.37"/>
+<use xlink:href="#send-layers-glyph-5-9" x="162.48" y="45.37"/>
+<use xlink:href="#send-layers-glyph-5-10" x="164.25" y="45.37"/>
+<use xlink:href="#send-layers-glyph-5-11" x="166.91" y="45.37"/>
+</g>
+<g fill="rgb(18.43%, 52.16%, 35.29%)" fill-opacity="1">
+<use xlink:href="#send-layers-glyph-5-10" x="144.21" y="53.32"/>
+<use xlink:href="#send-layers-glyph-5-11" x="146.87" y="53.32"/>
+<use xlink:href="#send-layers-glyph-5-0" x="150.69" y="53.32"/>
+</g>
+<g fill="rgb(18.43%, 52.16%, 35.29%)" fill-opacity="1">
+<use xlink:href="#send-layers-glyph-5-12" x="156.43" y="53.32"/>
+<use xlink:href="#send-layers-glyph-5-13" x="161.21" y="53.32"/>
+<use xlink:href="#send-layers-glyph-5-14" x="166.42" y="53.32"/>
 </g>
 <path fill="none" stroke-width="0.80" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(37.14%, 38.78%, 42.08%)" stroke-opacity="1" stroke-miterlimit="10" d="M 236.41 -0.00 L 269.57 -0.00 " transform="matrix(1.00, 0, 0, -1.00, 73.00, 57.23)"/>
 <path fill-rule="nonzero" fill="rgb(37.14%, 38.78%, 42.08%)" fill-opacity="1" stroke-width="0.80" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(37.14%, 38.78%, 42.08%)" stroke-opacity="1" stroke-miterlimit="10" d="M 5.67 -0.00 L 1.29 1.66 L 2.74 -0.00 L 1.29 -1.66 Z M 5.67 -0.00 " transform="matrix(1.00, 0, 0, -1.00, 339.22, 57.23)"/>
 <g fill="rgb(37.14%, 38.78%, 42.08%)" fill-opacity="1">
 <use xlink:href="#send-layers-glyph-5-2" x="315.58" y="45.57"/>
-<use xlink:href="#send-layers-glyph-5-5" x="319.40" y="45.57"/>
-<use xlink:href="#send-layers-glyph-5-6" x="323.21" y="45.57"/>
-<use xlink:href="#send-layers-glyph-5-7" x="324.97" y="45.57"/>
-<use xlink:href="#send-layers-glyph-5-8" x="327.23" y="45.57"/>
+<use xlink:href="#send-layers-glyph-5-7" x="319.40" y="45.57"/>
+<use xlink:href="#send-layers-glyph-5-9" x="323.21" y="45.57"/>
+<use xlink:href="#send-layers-glyph-5-15" x="324.97" y="45.57"/>
+<use xlink:href="#send-layers-glyph-5-16" x="327.23" y="45.57"/>
 </g>
 <g fill="rgb(37.14%, 38.78%, 42.08%)" fill-opacity="1">
-<use xlink:href="#send-layers-glyph-5-9" x="330.71" y="45.57"/>
-<use xlink:href="#send-layers-glyph-5-10" x="333.23" y="45.57"/>
+<use xlink:href="#send-layers-glyph-5-6" x="330.71" y="45.57"/>
+<use xlink:href="#send-layers-glyph-5-17" x="333.23" y="45.57"/>
 </g>
 <g fill="rgb(37.14%, 38.78%, 42.08%)" fill-opacity="1">
-<use xlink:href="#send-layers-glyph-5-8" x="318.40" y="53.52"/>
+<use xlink:href="#send-layers-glyph-5-16" x="318.40" y="53.52"/>
 </g>
 <g fill="rgb(37.14%, 38.78%, 42.08%)" fill-opacity="1">
-<use xlink:href="#send-layers-glyph-5-9" x="321.89" y="53.52"/>
+<use xlink:href="#send-layers-glyph-5-6" x="321.89" y="53.52"/>
 <use xlink:href="#send-layers-glyph-5-3" x="324.41" y="53.52"/>
-<use xlink:href="#send-layers-glyph-5-11" x="327.96" y="53.52"/>
+<use xlink:href="#send-layers-glyph-5-18" x="327.96" y="53.52"/>
 <use xlink:href="#send-layers-glyph-5-4" x="331.24" y="53.52"/>
 <use xlink:href="#send-layers-glyph-5-0" x="333.00" y="53.52"/>
 </g>
@@ -995,64 +1023,64 @@
 <path fill="none" stroke-width="0.80" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(75.29%, 33.72%, 12.94%)" stroke-opacity="1" stroke-miterlimit="10" d="M -66.32 -55.68 C -65.58 -57.17 -63.84 -58.16 -61.34 -58.16 L 80.06 -58.16 C 82.55 -58.16 84.29 -59.16 85.04 -60.66 C 85.79 -59.16 87.53 -58.16 90.02 -58.16 L 231.43 -58.16 C 233.91 -58.16 235.66 -57.17 236.41 -55.68 " transform="matrix(1.00, 0, 0, -1.00, 73.00, 57.23)"/>
 </g>
 <g fill="rgb(75.29%, 33.72%, 12.94%)" fill-opacity="1">
-<use xlink:href="#send-layers-glyph-5-5" x="100.95" y="126.35"/>
-<use xlink:href="#send-layers-glyph-5-8" x="104.76" y="126.35"/>
+<use xlink:href="#send-layers-glyph-5-7" x="100.95" y="126.35"/>
+<use xlink:href="#send-layers-glyph-5-16" x="104.76" y="126.35"/>
 </g>
 <g fill="rgb(75.29%, 33.72%, 12.94%)" fill-opacity="1">
-<use xlink:href="#send-layers-glyph-5-12" x="110.91" y="126.35"/>
+<use xlink:href="#send-layers-glyph-5-19" x="110.91" y="126.35"/>
 </g>
 <g fill="rgb(75.29%, 33.72%, 12.94%)" fill-opacity="1">
-<use xlink:href="#send-layers-glyph-5-9" x="114.52" y="126.35"/>
+<use xlink:href="#send-layers-glyph-5-6" x="114.52" y="126.35"/>
 </g>
 <g fill="rgb(75.29%, 33.72%, 12.94%)" fill-opacity="1">
-<use xlink:href="#send-layers-glyph-5-8" x="117.04" y="126.35"/>
-<use xlink:href="#send-layers-glyph-5-13" x="120.73" y="126.35"/>
+<use xlink:href="#send-layers-glyph-5-16" x="117.04" y="126.35"/>
+<use xlink:href="#send-layers-glyph-5-20" x="120.73" y="126.35"/>
 <use xlink:href="#send-layers-glyph-5-3" x="124.55" y="126.35"/>
-<use xlink:href="#send-layers-glyph-5-13" x="128.09" y="126.35"/>
-<use xlink:href="#send-layers-glyph-5-6" x="131.91" y="126.35"/>
+<use xlink:href="#send-layers-glyph-5-20" x="128.09" y="126.35"/>
+<use xlink:href="#send-layers-glyph-5-9" x="131.91" y="126.35"/>
 <use xlink:href="#send-layers-glyph-5-4" x="133.67" y="126.35"/>
-<use xlink:href="#send-layers-glyph-5-6" x="135.43" y="126.35"/>
-<use xlink:href="#send-layers-glyph-5-14" x="137.19" y="126.35"/>
-<use xlink:href="#send-layers-glyph-5-6" x="139.86" y="126.35"/>
+<use xlink:href="#send-layers-glyph-5-9" x="135.43" y="126.35"/>
+<use xlink:href="#send-layers-glyph-5-10" x="137.19" y="126.35"/>
+<use xlink:href="#send-layers-glyph-5-9" x="139.86" y="126.35"/>
 <use xlink:href="#send-layers-glyph-5-0" x="141.62" y="126.35"/>
-<use xlink:href="#send-layers-glyph-5-15" x="144.90" y="126.35"/>
-<use xlink:href="#send-layers-glyph-5-16" x="147.74" y="126.35"/>
+<use xlink:href="#send-layers-glyph-5-21" x="144.90" y="126.35"/>
+<use xlink:href="#send-layers-glyph-5-22" x="147.74" y="126.35"/>
 </g>
 <g fill="rgb(75.29%, 33.72%, 12.94%)" fill-opacity="1">
-<use xlink:href="#send-layers-glyph-5-14" x="153.08" y="126.35"/>
-<use xlink:href="#send-layers-glyph-5-17" x="155.74" y="126.35"/>
+<use xlink:href="#send-layers-glyph-5-10" x="153.08" y="126.35"/>
+<use xlink:href="#send-layers-glyph-5-11" x="155.74" y="126.35"/>
 <use xlink:href="#send-layers-glyph-5-0" x="159.56" y="126.35"/>
 </g>
 <g fill="rgb(75.29%, 33.72%, 12.94%)" fill-opacity="1">
-<use xlink:href="#send-layers-glyph-5-18" x="165.30" y="126.35"/>
-<use xlink:href="#send-layers-glyph-5-19" x="170.08" y="126.35"/>
-<use xlink:href="#send-layers-glyph-5-20" x="175.29" y="126.35"/>
+<use xlink:href="#send-layers-glyph-5-12" x="165.30" y="126.35"/>
+<use xlink:href="#send-layers-glyph-5-13" x="170.08" y="126.35"/>
+<use xlink:href="#send-layers-glyph-5-14" x="175.29" y="126.35"/>
 </g>
 <g fill="rgb(75.29%, 33.72%, 12.94%)" fill-opacity="1">
-<use xlink:href="#send-layers-glyph-5-6" x="182.68" y="126.35"/>
-<use xlink:href="#send-layers-glyph-5-15" x="184.44" y="126.35"/>
+<use xlink:href="#send-layers-glyph-5-9" x="182.68" y="126.35"/>
+<use xlink:href="#send-layers-glyph-5-21" x="184.44" y="126.35"/>
 </g>
 <g fill="rgb(75.29%, 33.72%, 12.94%)" fill-opacity="1">
 <use xlink:href="#send-layers-glyph-5-3" x="189.73" y="126.35"/>
-<use xlink:href="#send-layers-glyph-5-13" x="193.28" y="126.35"/>
-<use xlink:href="#send-layers-glyph-5-15" x="197.09" y="126.35"/>
-<use xlink:href="#send-layers-glyph-5-14" x="199.92" y="126.35"/>
-<use xlink:href="#send-layers-glyph-5-9" x="202.59" y="126.35"/>
+<use xlink:href="#send-layers-glyph-5-20" x="193.28" y="126.35"/>
+<use xlink:href="#send-layers-glyph-5-21" x="197.09" y="126.35"/>
+<use xlink:href="#send-layers-glyph-5-10" x="199.92" y="126.35"/>
+<use xlink:href="#send-layers-glyph-5-6" x="202.59" y="126.35"/>
 <use xlink:href="#send-layers-glyph-5-3" x="205.11" y="126.35"/>
-<use xlink:href="#send-layers-glyph-5-11" x="208.66" y="126.35"/>
-<use xlink:href="#send-layers-glyph-5-14" x="211.94" y="126.35"/>
+<use xlink:href="#send-layers-glyph-5-18" x="208.66" y="126.35"/>
+<use xlink:href="#send-layers-glyph-5-10" x="211.94" y="126.35"/>
 </g>
 <g clip-path="url(#send-layers-clip-3)">
 <path fill="none" stroke-width="0.80" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(18.43%, 52.16%, 35.29%)" stroke-opacity="1" stroke-miterlimit="10" d="M 273.84 -55.68 C 274.58 -57.17 276.33 -58.16 278.82 -58.16 L 335.18 -58.16 C 337.67 -58.16 339.41 -59.16 340.16 -60.66 C 340.91 -59.16 342.65 -58.16 345.14 -58.16 L 401.51 -58.16 C 404.00 -58.16 405.74 -57.17 406.49 -55.68 " transform="matrix(1.00, 0, 0, -1.00, 73.00, 57.23)"/>
 </g>
 <g fill="rgb(18.43%, 52.16%, 35.29%)" fill-opacity="1">
-<use xlink:href="#send-layers-glyph-5-9" x="380.05" y="126.35"/>
+<use xlink:href="#send-layers-glyph-5-6" x="380.05" y="126.35"/>
 <use xlink:href="#send-layers-glyph-5-3" x="382.58" y="126.35"/>
-<use xlink:href="#send-layers-glyph-5-5" x="386.12" y="126.35"/>
-<use xlink:href="#send-layers-glyph-5-21" x="389.94" y="126.35"/>
-<use xlink:href="#send-layers-glyph-5-8" x="393.75" y="126.35"/>
-<use xlink:href="#send-layers-glyph-5-10" x="397.44" y="126.35"/>
-<use xlink:href="#send-layers-glyph-5-16" x="403.31" y="126.35"/>
+<use xlink:href="#send-layers-glyph-5-7" x="386.12" y="126.35"/>
+<use xlink:href="#send-layers-glyph-5-23" x="389.94" y="126.35"/>
+<use xlink:href="#send-layers-glyph-5-16" x="393.75" y="126.35"/>
+<use xlink:href="#send-layers-glyph-5-17" x="397.44" y="126.35"/>
+<use xlink:href="#send-layers-glyph-5-22" x="403.31" y="126.35"/>
 </g>
 <g fill="rgb(18.43%, 52.16%, 35.29%)" fill-opacity="1">
 <use xlink:href="#send-layers-glyph-5-3" x="408.64" y="126.35"/>
