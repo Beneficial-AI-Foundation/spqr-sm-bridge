@@ -68,10 +68,10 @@ All files are in `SpqrBridge/`. The subfolders follow the chapters of the bluepr
 | `Rng/IdealRng.lean` | `IdealRng`, `send_bridge`, `idealRng_tape` and `realScheme` |
 | `Obligations/Obligations.lean` | `bridgeObligations`, the proof of `BridgeObligations` |
 | `Obligations/CodeBound.lean` | `BridgeObligations`, the game invariant of the code, the budgeted transfer |
-| `Obligations/CodeContracts.lean` | the total wrappers of the primitives agree with the code where the code succeeds |
+| `Obligations/CodeContracts.lean` | the contracts of the code calls that the proof uses, from the agreement in `Code/CodePrims.lean` |
 | `Code/Adapter.lean`, `Code/EpochBound.lean` | the code as an SCKA scheme, and its epoch bound |
 | `Code/RngMonad.lean` | the extracted `send` equals the send program `sendResult` run with the RNG, for every RNG |
-| `Code/CodePrims.lean`, `Code/CodeParams.lean` | the primitives of the code, and the secure-messaging parameters built from them |
+| `Code/CodePrims.lean`, `Code/CodeParams.lean` | the primitives of the code with their total wrappers, which agree with the code where it succeeds, and the secure-messaging parameters built from them |
 | `Code/SendFacts.lean`, `Code/KeyLength.lean`, `Code/GameInvSteps.lean`, `Code/CodePrimsFacts.lean` | facts about the code |
 | `Relation/ChunkedRel.lean`, `Relation/ChunkedSend*.lean`, `Relation/ChunkedRecv*.lean`, `Relation/ChunkedFacts.lean` | the relation between `BraidModel` and `SPQR.Chunked`, with every arm |
 | `ErasureCode/PolyCodec.lean` | the Rust erasure code as secure-messaging objects |

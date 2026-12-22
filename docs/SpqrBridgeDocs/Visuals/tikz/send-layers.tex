@@ -1,5 +1,5 @@
 % directive: bridgeSendLayersFigure
-% aria-label: Three layers of one send. Layer 1 is the extracted States.send, with the RNG as an argument of any type. Layer 2 is sendProg, an oracle program whose only oracle is fill_bytes. Run with the RNG, its result sendResult equals layer 1, for every RNG. Layer 3 is codeSendA, which answers the oracle with uniform bytes and is a probabilistic computation.
+% aria-label: Three layers of one send. Layer 1 is the extracted States.send, with the RNG as an argument of any type. Layer 2 is sendProg, an oracle program whose only oracle is fill_bytes. Run with the RNG, its result component sendResult equals layer 1, for every RNG. Layer 3 is codeSendA, which answers the oracle with uniform bytes and is a probabilistic computation.
 \documentclass[tikz,border=6pt]{standalone}
 \input{preamble}
 \begin{document}
@@ -25,7 +25,7 @@
     \code{\ \ \ \ unifImpl (sendProg s)}\\
     \code{\ \ return stepOf p.2}\\[3pt]
     The oracle answers with uniform bytes.};
-  \draw[proved] (a) -- node[above, label, text=proofc] {equal,\\run with\\the RNG} (b);
+  \draw[proved] (a) -- node[above, label, text=proofc] {result\\equal,\\run with\\the RNG} (b);
   \draw[flow] (b) -- node[above, label] {uniform\\oracle} (c);
   \draw[decorate, decoration={brace, amplitude=5pt, mirror}, realc, thick]
     ($(a.south west)+(0,-0.15)$) -- ($(b.south east)+(0,-0.15)$)

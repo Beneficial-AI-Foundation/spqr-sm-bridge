@@ -71,8 +71,8 @@ the Rust code to that model.
   `libcrux_hmac.hmac` have no definition. The theorems hold for every function of their type that
   meets the axioms.
 * *Total wrappers.* `pick` and `fit` make the primitives of the code total.
-  `SpqrBridge/Obligations/CodeContracts.lean` proves that they agree with the code where the code
-  succeeds.
+  `SpqrBridge/Code/CodePrims.lean` proves that they agree with the code where the code succeeds.
+  `SpqrBridge/Obligations/CodeContracts.lean` applies this to the calls that the proof uses.
 * *The RNG.* `codeScheme` answers each request with uniform bytes, as secure-messaging does.
   `IdealRng` states this assumption in Lean for a real generator. The chapter
   {ref "randomness"}[Randomness] lists what stays outside Lean.

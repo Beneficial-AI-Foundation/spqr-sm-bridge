@@ -80,7 +80,8 @@ safety property: a decoder that never decodes is sound.
 
 [`spqr_protocol_correctness`](https://beneficial-ai-foundation.github.io/secure-messaging/Sparse-Continuous-Key-Agreement/SPQR/#--informal-preview-spqr_protocol_correctness--statement)
 (`SPQR.correctness_error_le`) proves the bound $`q\varepsilon` for `SPQR.scheme P auth sampleInitKey`
-with sound stream decoders. It applies {bpref "sm_potential_method"}[] with the invariant
+with sound stream decoders. Here $`\varepsilon` is the correctness error of the KEM of the
+parameters `P`. It applies {bpref "sm_potential_method"}[] with the invariant
 `CorrectnessInv`, the extra invariant `Ct1AckInv`, and the potential `failurePotential`.
 `CorrectnessInv` and `failurePotential` come from the proof of
 [`mlkem_braid_correctness`](https://beneficial-ai-foundation.github.io/secure-messaging/Sparse-Continuous-Key-Agreement/ML-KEM-Braid/#--informal-preview-mlkem_braid_correctness--statement)

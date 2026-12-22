@@ -76,7 +76,7 @@ def bridgeTransferStepFigure : DirectiveExpanderOf Unit
     ``(Block.other
       (Block.diagram $(quote bridgeTransferStepFigureSvg) "100%" "\\textwidth" false) #[])
 
-/-- SVG of `send-layers.tex` (SHA-256 prefix `493c2f030df6`). -/
+/-- SVG of `send-layers.tex` (SHA-256 prefix `226017a61c84`). -/
 private def bridgeSendLayersFigureSvg : String := include_str "figures/send-layers.svg"
 
 /-- Embed `send-layers.tex` with Verso's SVG renderer. -/

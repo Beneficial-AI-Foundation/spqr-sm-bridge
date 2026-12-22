@@ -306,6 +306,8 @@ with the invariant of `SPQR.correctness_error_le`, the code invariant `CodeGameI
 relations `RA`, `RA` and `RM`, and the budget $`2^{64} - 2`.
 
 The field *init* comes from {bpref "bridge_init_rel"}[], *send* from
-{bpref "bridge_send_chunked"}[] and *recv* from {bpref "bridge_receive_chunked"}[]. Below the
-budget, {bpref "bridge_epoch_bound"}[] gives the epoch bounds that these theorems need.
+{bpref "bridge_send_chunked"}[] and *recv* from {bpref "bridge_receive_chunked"}[]. For a send
+below the budget and for a receive up to the budget, {bpref "bridge_epoch_bound"}[] gives the
+epoch bounds that these theorems need. At the budget, a receive uses the bound $`n_A + n_B` on the
+message epochs.
 ::::
