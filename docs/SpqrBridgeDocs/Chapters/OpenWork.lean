@@ -30,9 +30,9 @@ tag := "open-work"
   * SparsePostQuantumRatchet-verify
   * {bpref "bridge_refinement_theorems"}[Proved]
 *
-  * Generic stream decoders
+  * The bound of `SPQR.Chunked` for every sound stream decoder
   * secure-messaging
-  * [Proved](https://beneficial-ai-foundation.github.io/secure-messaging/Erasure-Codes/Erasure-Code-Payloads-and-Streaming/#--informal-preview-erasure_code_streaming--statement)
+  * [Proved](https://beneficial-ai-foundation.github.io/secure-messaging/Sparse-Continuous-Key-Agreement/SPQR/#--informal-preview-spqr_protocol_correctness--statement)
 *
   * `BraidModel` related to `SPQR.Chunked`
   * This repository
@@ -56,7 +56,7 @@ tag := "open-work"
 *
   * A number for $`\varepsilon`
   * secure-messaging and this repository
-  * {bpref "bridge_fips203_correctness"}[Proved], under {ref "coefficient-failure-bound"}[`CoefficientFailureBound`]
+  * {bpref "bridge_codekem_bound"}[Proved], under {ref "coefficient-failure-bound"}[`CoefficientFailureBound`]
 :::
 
 # The premise of the numerical bound

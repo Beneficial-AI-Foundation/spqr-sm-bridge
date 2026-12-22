@@ -46,7 +46,7 @@ def bridgeGapFigure : DirectiveExpanderOf Unit
     ``(Block.other
       (Block.diagram $(quote bridgeGapFigureSvg) "100%" "\\textwidth" false) #[])
 
-/-- SVG of `bridge.tex` (SHA-256 prefix `d6874ff5e54e`). -/
+/-- SVG of `bridge.tex` (SHA-256 prefix `3b9a62559dd9`). -/
 private def bridgeBridgeFigureSvg : String := include_str "figures/bridge.svg"
 
 /-- Embed `bridge.tex` with Verso's SVG renderer. -/
@@ -56,7 +56,7 @@ def bridgeBridgeFigure : DirectiveExpanderOf Unit
     ``(Block.other
       (Block.diagram $(quote bridgeBridgeFigureSvg) "100%" "\\textwidth" false) #[])
 
-/-- SVG of `relations.tex` (SHA-256 prefix `15ea3741c4f3`). -/
+/-- SVG of `relations.tex` (SHA-256 prefix `d5ef1322f52b`). -/
 private def bridgeRelationsFigureSvg : String := include_str "figures/relations.svg"
 
 /-- Embed `relations.tex` with Verso's SVG renderer. -/

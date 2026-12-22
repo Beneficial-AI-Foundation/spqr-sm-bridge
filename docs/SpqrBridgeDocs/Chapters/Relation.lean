@@ -27,10 +27,13 @@ set_option pp.rawOnError true
 tag := "relation"
 %%%
 
-This chapter defines the relations `RA` and `RM` between the code and `SPQR.Chunked`. Assume
-`BridgeObligations`, a reachable state and an epoch below $`2^{64} - 1`. Then each send of the
-code is coupled with a send of `SPQR.Chunked`, and the code accepts every message of the run that
-`SPQR.Chunked` accepts.
+This chapter defines the relation `RA` between party states and the relation `RM` between
+messages of the code and of `SPQR.Chunked`. Assume `BridgeObligations`, and a reachable code state
+`s` that `RA` relates to a state `st` of `SPQR.Chunked`. If the epoch of `s` is below
+$`2^{64} - 1`, then `send_chunked` couples a send from `s` with a send from `st`. If `RM` relates a
+code message `msg` to a message `msg'` and the epoch of `msg` is below $`2^{64} - 1`, then
+`receive_chunked` shows: if `SPQR.Chunked` accepts `msg'`, then the code accepts `msg` with the same
+key and a related state.
 
 ::: bridgeRelationsFigure
 :::

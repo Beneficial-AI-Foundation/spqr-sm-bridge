@@ -17,7 +17,8 @@ import Spqr.Auxiliary.Aeneas.SpecImpExists
 The decoder and the encoder of `src/encoding/polynomial.rs` both evaluate Lagrange
 interpolants over `GF216`. This file holds the facts that both proofs use: the decoder's
 interpolant `lagrangeInterpolantSum` is Mathlib's `Lagrange.interpolate` on sorted points, and
-the polynomial `codePoly` of slot `j` takes word `j` of chunk `k` at node `k`.
+for `K ≤ 2 ^ 16` chunks and `k < K`, the polynomial `codePoly` of slot `j` takes word `j` of
+chunk `k` at node `k`.
 -/
 
 open Aeneas Aeneas.Std Polynomial spqr.encoding.polynomial spqr.encoding.gf
