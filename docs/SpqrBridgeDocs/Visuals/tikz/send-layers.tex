@@ -9,21 +9,21 @@
     \textbf{Layer 1: \code{States.send}}\\
     \textcolor{realc}{spqr-verify, extracted}\\[3pt]
     \code{States.send i$_1$ i$_2$ s rng}\\
-    \code{\ \ = ok (.Ok out, rng')}\\[3pt]
+    \code{\ \ : Result (Result Send Error $\times$ R)}\\[3pt]
     The RNG is an argument \code{rng} of any type \code{R}, with its \code{fill\_bytes}.};
   \node[proof, layer] (b) at (6.0, 0) {%
     \textbf{Layer 2: \code{sendProg}}\\
-    \textcolor{proofc}{this repository}\\[3pt]
+    \textcolor{proofc}{this repository, adapter}\\[3pt]
     \code{sendProg s : OracleComp}\\
     \code{\ \ fillSpec (buf $\times$ Result ..)}\\[3pt]
     One program. Its only oracle is \code{fill\_bytes}.};
   \node[proof, layer] (c) at (12.0, 0) {%
     \textbf{Layer 3: \code{codeSendA}}\\
-    \textcolor{proofc}{this repository}\\[3pt]
+    \textcolor{proofc}{this repository, adapter}\\[3pt]
     \code{codeSendA s := do}\\
     \code{\ \ let p $\leftarrow$ simulateQ}\\
     \code{\ \ \ \ unifImpl (sendProg s)}\\
-    \code{\ \ pure (stepOf p.2)}\\[3pt]
+    \code{\ \ return stepOf p.2}\\[3pt]
     The oracle answers with uniform bytes.};
   \draw[proved] (a) -- node[above, label, text=proofc] {equal} (b);
   \draw[flow] (b) -- node[above, label] {uniform\\oracle} (c);

@@ -28,35 +28,35 @@ tag := "open-work"
 *
   * The code refines `BraidModel`
   * SparsePostQuantumRatchet-verify
-  * Proved
+  * {bpref "bridge_refinement_theorems"}[Proved]
 *
   * Generic stream decoders
   * secure-messaging
-  * Proved
+  * [Proved](https://beneficial-ai-foundation.github.io/secure-messaging/Erasure-Codes/Erasure-Code-Payloads-and-Streaming/#--informal-preview-erasure_code_streaming--statement)
 *
   * `BraidModel` related to `SPQR.Chunked`
   * This repository
-  * Proved, every arm
+  * {ref "step-theorems"}[Proved], every arm
 *
   * The Rust decoder is sound
   * This repository
-  * Proved
+  * {bpref "bridge_decoder_sound"}[Proved]
 *
   * Transfer of the bound
   * This repository
-  * Proved, for $`q + 2 < 2^{64}`
+  * {bpref "bridge_budgeted_transfer"}[Proved], for $`q + 2 < 2^{64}`
 *
   * The extracted `send` with a generator
   * This repository
-  * Proved, under `IdealRng`
+  * {bpref "bridge_send_bridge"}[Proved], under `IdealRng`
 *
   * `BridgeObligations`
   * SparsePostQuantumRatchet-verify #830, #831, #847, and this repository
-  * Proved
+  * {bpref "bridge_obligations_proof"}[Proved]
 *
   * A number for $`\varepsilon`
   * secure-messaging and this repository
-  * Proved, under `CoefficientFailureBound`
+  * {bpref "bridge_fips203_correctness"}[Proved], under {ref "coefficient-failure-bound"}[`CoefficientFailureBound`]
 :::
 
 # The premise of the numerical bound

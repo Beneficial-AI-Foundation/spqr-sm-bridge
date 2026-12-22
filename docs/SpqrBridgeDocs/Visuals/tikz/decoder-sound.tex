@@ -1,0 +1,18 @@
+% directive: bridgeDecoderSoundFigure
+% aria-label: The decoder law Sound. Chunks of a payload p arrive in any order and with repeats, for example c5, c2, c5, c9. The Rust decoder PolyDecoder outputs nothing or p, never another value.
+\documentclass[tikz,border=6pt]{standalone}
+\input{preamble}
+\begin{document}
+\begin{tikzpicture}[every node/.append style={font=\scriptsize},
+    ch/.style={impl, inner sep=3pt, minimum width=1.0cm}]
+  \node[ch] (c1) at (0, 0) {$c_5(p)$};
+  \node[ch] (c2) at (1.2, 0) {$c_2(p)$};
+  \node[ch] (c3) at (2.4, 0) {$c_5(p)$};
+  \node[ch] (c4) at (3.6, 0) {$c_9(p)$};
+  \node[label, text=realc] at (1.8, -0.6) {chunks of $p$, any order, with repeats};
+  \node[impl, right=1.1cm of c4] (dec) {Rust decoder\\(\code{PolyDecoder})};
+  \node[proof, right=1.1cm of dec] (out) {nothing or $p$,\\never another value};
+  \draw[flow] (c4) -- (dec);
+  \draw[flow] (dec) -- (out);
+\end{tikzpicture}
+\end{document}

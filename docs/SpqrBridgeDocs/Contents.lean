@@ -41,29 +41,31 @@ authors := ["Beneficial AI Foundation"]
 shortTitle := "SpqrBridge"
 %%%
 
-SpqrBridge proves a correctness bound for the chunked SPQR protocol of Signal, as the Rust
-crate [SparsePostQuantumRatchet](https://github.com/signalapp/SparsePostQuantumRatchet) v1.6.0
-implements it. The repository
+SpqrBridge transfers a correctness bound for the chunked SPQR protocol of Signal from a Lean
+model to the code. The repository
 [secure-messaging](https://github.com/Beneficial-AI-Foundation/secure-messaging) proves the bound
-for `SPQR.Chunked`, its own Lean model of the protocol. SpqrBridge proves the same bound for the
-*extracted code*: the Lean translation of the Rust state machine by Charon and Aeneas, which
+for `SPQR.Chunked`, its own Lean model of the protocol. SpqrBridge transfers this bound to the
+*extracted code*: the Lean translation, by Charon and Aeneas, of the state machine of the Rust
+crate [SparsePostQuantumRatchet](https://github.com/signalapp/SparsePostQuantumRatchet) v1.6.0.
 [SparsePostQuantumRatchet-verify](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify)
-produces and verifies. The source is on
+produces and verifies this translation. The source is on
 [GitHub](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge).
 
 *Main result* ({bpref "bridge_code_correctness"}[]). Let $`\adv` be an SCKA correctness
 adversary that makes at most $`q` send queries, with $`q + 2 < 2^{64}`. Then
 $$`1 - \Pr\bigl[\Exp{\textsf{cor}}{\mathsf{codeScheme}}(\adv) = 1\bigr] \le q \cdot \varepsilon,`
-where `codeScheme` is the extracted code as an SCKA scheme with an ideal random number generator
-(RNG), and $`\varepsilon` is the correctness error of the code's model of ML-KEM-768.
-{bpref "bridge_real_correctness"}[] gives the same bound for a real generator that meets the
-assumption `IdealRng`.
+where `codeScheme` ({bpref "bridge_code_scheme"}[]) is `States` as an SCKA scheme with an ideal
+random number generator (RNG).
+`States` is the Lean translation of the Rust state machine, which SparsePostQuantumRatchet-verify
+produces with Charon and Aeneas. $`\varepsilon` is the
+correctness error of the code's model of ML-KEM-768. Under the premise
+{ref "coefficient-failure-bound"}[`CoefficientFailureBound`],
+$`\varepsilon \le 2^{-164.8}` ({bpref "bridge_fips203_correctness"}[]). No proof of this premise
+exists yet ({ref "open-work"}[Open work]). {bpref "bridge_real_correctness"}[] gives the same
+bound for a real generator that meets the assumption `IdealRng`.
 
-The theorem has no premise about the code. It rests on two axioms about external Rust functions
-and on Lean models of libcrux ML-KEM ({ref "assumptions"}[Assumptions and limits]). Under the
-premise `CoefficientFailureBound`, $`\varepsilon \le 2^{-164.8}`
-({bpref "bridge_fips203_correctness"}[]). No proof of this premise exists yet
-({ref "open-work"}[Open work]).
+The theorem rests on two axioms about external Rust functions and on Lean models of libcrux
+ML-KEM ({ref "assumptions"}[Assumptions and limits]).
 
 ::: bridgeOverviewFigure
 :::
@@ -84,30 +86,31 @@ secure-messaging for a continuous key agreement: an initial state for each party
   * Definition
   * Repository
 *
-  * The extracted code
-  * `spqr.v1.chunked.states.States`
+  * {bpref "bridge_code_machine"}[The extracted code]
+  * [`spqr.v1.chunked.states.States`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/f9dea52f8315265567537ef11a75ea4fd46952fd/SrcTranslated/Types.lean#L962)
   * The Charon and Aeneas translation of `States` in `src/v1/chunked/states.rs`. Deterministic:
     `send` takes an RNG as an argument.
   * SparsePostQuantumRatchet-verify
 *
-  * `BraidModel`
-  * `BraidModel.State`
+  * {bpref "bridge_braid_model"}[`BraidModel`]
+  * [`BraidModel.State`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/f9dea52f8315265567537ef11a75ea4fd46952fd/Spqr/Specs/Braid/StateMachine/Model.lean#L114)
   * An abstract machine that follows ML-KEM Braid §2.5. `send` takes the random bytes as an
     argument.
   * SparsePostQuantumRatchet-verify
 *
-  * `SPQR.Chunked`
-  * `SPQR.Chunked.PartyState`, `SPQR.scheme`
+  * {ref "model-chunked"}[`SPQR.Chunked`]
+  * [`SPQR.Chunked.PartyState`](https://github.com/Beneficial-AI-Foundation/secure-messaging/blob/5cc3869e0126c69c4816b3c9fe97eaa3f68b3fa0/SecureMessaging/SCKA/SPQR/Chunked.lean#L138),
+    [`SPQR.scheme`](https://github.com/Beneficial-AI-Foundation/secure-messaging/blob/5cc3869e0126c69c4816b3c9fe97eaa3f68b3fa0/SecureMessaging/SCKA/SPQR/Construction.lean#L128)
   * secure-messaging's model, with typed keys and ciphertexts. `send` is probabilistic.
   * secure-messaging
 *
-  * `codeScheme`
-  * `SpqrBridge.codeScheme`
+  * {bpref "bridge_code_scheme"}[`codeScheme`]
+  * [`SpqrBridge.codeScheme`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/a11cb6b3f7b89e2289a5143c7376e75a8c8e48b0/SpqrBridge/Adapter.lean#L362)
   * The extracted code as an SCKA scheme. Each request for random bytes gets uniform bytes.
   * SpqrBridge
 *
-  * `realScheme`
-  * `SpqrBridge.realScheme`
+  * {bpref "bridge_real_scheme"}[`realScheme`]
+  * [`SpqrBridge.realScheme`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/a11cb6b3f7b89e2289a5143c7376e75a8c8e48b0/SpqrBridge/IdealRng.lean#L268)
   * The extracted code as an SCKA scheme with a real RNG.
   * SpqrBridge
 :::
@@ -131,11 +134,8 @@ composed relation.
    same premises while the run stays within a budget of sends.
 
 The chapters {ref "result"}[The result] and {ref "assumptions"}[Assumptions and limits] state the
-theorems and their assumptions. They are enough for a first reading. The next six chapters give the
-proof in the order of the outline. The appendices discuss the design and the open work.
-
-Each definition and theorem is a blueprint node. A node links to its Lean declarations. Most
-nodes also quote the Lean statements, and the build fails if a quote differs from the source. Every node of the proof has a Lean proof.
+theorems and their assumptions. The next six chapters give the proof in the order of the outline.
+The appendices discuss the design and the open work.
 
 {blueprint_graph}
 

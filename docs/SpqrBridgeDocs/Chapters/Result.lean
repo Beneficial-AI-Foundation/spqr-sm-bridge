@@ -159,6 +159,11 @@ Combine {uses "bridge_code_correctness"}[] and {uses "bridge_real_correctness"}[
 {uses "bridge_codekem_bound"}[].
 :::
 
+## The premise `CoefficientFailureBound`
+%%%
+tag := "coefficient-failure-bound"
+%%%
+
 `CoefficientFailureBound` is a premise, not an axiom. For each coefficient and each pair of
 message bit and decryption noise at which decoding fails, it bounds the probability of that pair
 in the honest run by its probability in the independent-coefficient model of FIPS 203. secure-messaging needs the same premise for its own

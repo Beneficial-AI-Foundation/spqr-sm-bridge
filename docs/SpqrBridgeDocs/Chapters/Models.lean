@@ -155,6 +155,9 @@ states and the arms of `send` and `recv`.
 :::
 
 # The secure-messaging model `SPQR.Chunked`
+%%%
+tag := "model-chunked"
+%%%
 
 `SPQR.Chunked` is the node
 [`spqr_chunked_scheme`](https://beneficial-ai-foundation.github.io/secure-messaging/Sparse-Continuous-Key-Agreement/SPQR/#--informal-preview-spqr_chunked_scheme--statement)

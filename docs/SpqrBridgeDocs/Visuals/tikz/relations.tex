@@ -1,5 +1,5 @@
 % directive: bridgeRelationsFigure
-% aria-label: The relation of party states. A code state s refines a BraidModel state sigma (proved in SparsePostQuantumRatchet-verify), and sigma is related to an SPQR.Chunked state t by ChunkedRel (this repository). RA s t holds if such a sigma exists.
+% aria-label: The relation of party states. A code state s refines a BraidModel state sigma (proved in SparsePostQuantumRatchet-verify), and sigma is related to an SPQR.Chunked state t by ChunkedRel (this repository). RA s t holds if such a sigma exists. ChunkedRel says that both are in the same one of the eleven states, with equal values, a 32-byte MAC key, and each encoder counter equal to the secure-messaging counter modulo 2^32. A code message m and an SPQR.Chunked message m' are related by RM if they have the same epoch and related payloads: the same kind, with each chunk c as the pair of its index and data.
 \documentclass[tikz,border=6pt]{standalone}
 \input{preamble}
 \begin{document}
@@ -11,6 +11,14 @@
   \draw[rel] (sg) -- node[above, label, text=proofc] {\code{ChunkedRel}\\this repository} (st);
   \draw[decorate, decoration={brace, mirror, amplitude=6pt}, proofc, thick]
     ($(s.south west)+(0,-0.2)$) -- ($(st.south east)+(0,-0.2)$)
-    node[midway, below=8pt, label, text=proofc] {$RA\;s\;t \iff \exists \sigma,\ \code{Refines}\ s\ \sigma \wedge \code{ChunkedRel}\ \sigma\ t$};
+    node[midway, below=8pt, label, text=proofc] {state relation: $RA\;s\;t \iff \exists \sigma,\ \code{Refines}\ s\ \sigma \wedge \code{ChunkedRel}\ \sigma\ t$\\
+      {\tiny \code{ChunkedRel}: the same one of the eleven states, with equal values, a 32-byte MAC key,}\\{\tiny each encoder counter equal to SM's counter modulo $2^{32}$}};
+  \node[impl, minimum width=2.8cm] (m) at (0, -3.4) {code msg $m$};
+  \node[spec, minimum width=2.8cm] (mt) at (11, -3.4) {\code{SPQR.Chunked} msg $m'$};
+  \draw[rel] (m) -- node[above, label, text=proofc] {$RM$\\this repository} (mt);
+  \draw[decorate, decoration={brace, mirror, amplitude=6pt}, proofc, thick]
+    ($(m.south west)+(0,-0.2)$) -- ($(mt.south east)+(0,-0.2)$)
+    node[midway, below=8pt, label, text=proofc] {message relation: $RM\;m\;m' \iff m.\code{epoch} = m'.\code{epoch} \wedge \code{PayloadRel}\ m.\code{payload}\ m'.\code{payload}$\\
+      {\tiny \code{PayloadRel}: the same kind, each chunk $c$ as $(c.\code{index}, c.\code{data})$}};
 \end{tikzpicture}
 \end{document}

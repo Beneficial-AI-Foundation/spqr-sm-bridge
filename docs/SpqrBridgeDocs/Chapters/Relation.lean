@@ -132,6 +132,9 @@ def Inv {K : ℕ} (msg : Fin K → Sym) (d : PolyDecoder) : Prop :=
 Let $`0 < K \le 2^{16}`, and let `cd` be a codec. Then `polyStreamDecoder K cd` is sound for
 `ecp K cd`.
 
+::: bridgeDecoderSoundFigure
+:::
+
 :::leanPillCaption "soundness of the Rust decoder"
 :::
 
@@ -224,6 +227,9 @@ def PayloadRel : MessagePayload → SPQR.Chunked.Payload L2.Sym → Prop
 ::::
 
 # The step theorems
+%%%
+tag := "step-theorems"
+%%%
 
 The step theorems relate one query of the code to the same query of `SPQR.Chunked`, on states
 that a run of the code reaches ({bpref "bridge_reach"}[]).

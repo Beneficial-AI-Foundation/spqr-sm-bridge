@@ -19,17 +19,12 @@ Let `adv` be an SCKA correctness adversary that makes at most `q` send queries, 
 ```
 
 This is `code_correctness_error_le` in `SpqrBridge/CodeCorrectness.lean`. Here `codeScheme` is
-the extracted code as an SCKA scheme whose random number generator returns uniform bytes. `ε` is
-the correctness error of the code's ML-KEM-768 model. The game is the correctness experiment of
-§3.1 of [ADJKS25]. `real_correctness_error_le` gives the same bound for a real generator that
-meets the assumption `IdealRng`.
-
-The theorem has no premise about the code. It rests on:
-
-- two axioms of SparsePostQuantumRatchet-verify, which give the contracts of the HMAC and HKDF
-  functions that the code calls,
-- Lean models of libcrux ML-KEM that follow FIPS 203, and opaque SHA3, SHAKE and HMAC,
-- the correctness of Charon, Aeneas, VCVio and Lean.
+`States` as an SCKA scheme whose random number generator returns uniform bytes. `States` is the
+Lean translation of the Rust state machine, which SparsePostQuantumRatchet-verify produces.
+`ε` is the correctness error of the code's
+ML-KEM-768 model. The game is the correctness experiment of §3.1 of [ADJKS25].
+`real_correctness_error_le` gives the same bound for a real generator that meets the assumption
+`IdealRng`.
 
 `code_correctness_error_le_fips203` in `SpqrBridge/Fips203Bound.lean` gives a number. If the
 premise `CoefficientFailureBound .MLKEM768 concreteNTTRingOps specPrims` holds, then
@@ -43,6 +38,13 @@ premise `CoefficientFailureBound .MLKEM768 concreteNTTRingOps specPrims` holds, 
 honest run. secure-messaging needs it for its own ML-KEM-768 too, and no proof of it exists yet.
 `real_correctness_error_le_fips203` gives the same number for a real generator that meets
 `IdealRng`.
+
+Both theorems rest on:
+
+- two axioms of SparsePostQuantumRatchet-verify, which give the contracts of the HMAC and HKDF
+  functions that the code calls,
+- Lean models of libcrux ML-KEM that follow FIPS 203, and opaque SHA3, SHAKE and HMAC,
+- the correctness of Charon, Aeneas, VCVio and Lean.
 
 The result covers the correctness game only, not security, liveness, serialization or the public
 API.

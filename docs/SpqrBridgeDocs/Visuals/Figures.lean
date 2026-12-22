@@ -18,14 +18,15 @@ scripts/tikz-to-verso-svg.py \
   docs/SpqrBridgeDocs/Visuals/tikz/send-layers.tex \
   docs/SpqrBridgeDocs/Visuals/tikz/decoder.tex \
   docs/SpqrBridgeDocs/Visuals/tikz/trust.tex \
-  docs/SpqrBridgeDocs/Visuals/tikz/routes.tex
+  docs/SpqrBridgeDocs/Visuals/tikz/routes.tex \
+  docs/SpqrBridgeDocs/Visuals/tikz/decoder-sound.tex
 ```
 -/
 
 open Verso Genre Manual Doc Elab
 open Lean
 
-/-- SVG of `overview.tex` (SHA-256 prefix `90640731a7d0`). -/
+/-- SVG of `overview.tex` (SHA-256 prefix `62c4735a4ca2`). -/
 private def bridgeOverviewFigureSvg : String := include_str "figures/overview.svg"
 
 /-- Embed `overview.tex` with Verso's SVG renderer. -/
@@ -35,7 +36,7 @@ def bridgeOverviewFigure : DirectiveExpanderOf Unit
     ``(Block.other
       (Block.diagram $(quote bridgeOverviewFigureSvg) "100%" "\\textwidth" false) #[])
 
-/-- SVG of `gap.tex` (SHA-256 prefix `cbfe75206b7d`). -/
+/-- SVG of `gap.tex` (SHA-256 prefix `391450861d0b`). -/
 private def bridgeGapFigureSvg : String := include_str "figures/gap.svg"
 
 /-- Embed `gap.tex` with Verso's SVG renderer. -/
@@ -45,7 +46,7 @@ def bridgeGapFigure : DirectiveExpanderOf Unit
     ``(Block.other
       (Block.diagram $(quote bridgeGapFigureSvg) "100%" "\\textwidth" false) #[])
 
-/-- SVG of `bridge.tex` (SHA-256 prefix `71f3b69860e6`). -/
+/-- SVG of `bridge.tex` (SHA-256 prefix `d6874ff5e54e`). -/
 private def bridgeBridgeFigureSvg : String := include_str "figures/bridge.svg"
 
 /-- Embed `bridge.tex` with Verso's SVG renderer. -/
@@ -55,7 +56,7 @@ def bridgeBridgeFigure : DirectiveExpanderOf Unit
     ``(Block.other
       (Block.diagram $(quote bridgeBridgeFigureSvg) "100%" "\\textwidth" false) #[])
 
-/-- SVG of `relations.tex` (SHA-256 prefix `3a2e15601306`). -/
+/-- SVG of `relations.tex` (SHA-256 prefix `15ea3741c4f3`). -/
 private def bridgeRelationsFigureSvg : String := include_str "figures/relations.svg"
 
 /-- Embed `relations.tex` with Verso's SVG renderer. -/
@@ -65,7 +66,7 @@ def bridgeRelationsFigure : DirectiveExpanderOf Unit
     ``(Block.other
       (Block.diagram $(quote bridgeRelationsFigureSvg) "100%" "\\textwidth" false) #[])
 
-/-- SVG of `transfer-step.tex` (SHA-256 prefix `4354ac056a2c`). -/
+/-- SVG of `transfer-step.tex` (SHA-256 prefix `40c35017a5b7`). -/
 private def bridgeTransferStepFigureSvg : String := include_str "figures/transfer-step.svg"
 
 /-- Embed `transfer-step.tex` with Verso's SVG renderer. -/
@@ -75,7 +76,7 @@ def bridgeTransferStepFigure : DirectiveExpanderOf Unit
     ``(Block.other
       (Block.diagram $(quote bridgeTransferStepFigureSvg) "100%" "\\textwidth" false) #[])
 
-/-- SVG of `send-layers.tex` (SHA-256 prefix `4885d7ef86ae`). -/
+/-- SVG of `send-layers.tex` (SHA-256 prefix `a177af287845`). -/
 private def bridgeSendLayersFigureSvg : String := include_str "figures/send-layers.svg"
 
 /-- Embed `send-layers.tex` with Verso's SVG renderer. -/
@@ -95,7 +96,7 @@ def bridgeDecoderFigure : DirectiveExpanderOf Unit
     ``(Block.other
       (Block.diagram $(quote bridgeDecoderFigureSvg) "100%" "\\textwidth" false) #[])
 
-/-- SVG of `trust.tex` (SHA-256 prefix `79858b8964f3`). -/
+/-- SVG of `trust.tex` (SHA-256 prefix `c8ce3725b516`). -/
 private def bridgeTrustFigureSvg : String := include_str "figures/trust.svg"
 
 /-- Embed `trust.tex` with Verso's SVG renderer. -/
@@ -105,7 +106,7 @@ def bridgeTrustFigure : DirectiveExpanderOf Unit
     ``(Block.other
       (Block.diagram $(quote bridgeTrustFigureSvg) "100%" "\\textwidth" false) #[])
 
-/-- SVG of `routes.tex` (SHA-256 prefix `faa6833ac18b`). -/
+/-- SVG of `routes.tex` (SHA-256 prefix `e049fd4c337e`). -/
 private def bridgeRoutesFigureSvg : String := include_str "figures/routes.svg"
 
 /-- Embed `routes.tex` with Verso's SVG renderer. -/
@@ -114,3 +115,13 @@ def bridgeRoutesFigure : DirectiveExpanderOf Unit
   | (), _ =>
     ``(Block.other
       (Block.diagram $(quote bridgeRoutesFigureSvg) "100%" "\\textwidth" false) #[])
+
+/-- SVG of `decoder-sound.tex` (SHA-256 prefix `a60d6f741822`). -/
+private def bridgeDecoderSoundFigureSvg : String := include_str "figures/decoder-sound.svg"
+
+/-- Embed `decoder-sound.tex` with Verso's SVG renderer. -/
+@[directive]
+def bridgeDecoderSoundFigure : DirectiveExpanderOf Unit
+  | (), _ =>
+    ``(Block.other
+      (Block.diagram $(quote bridgeDecoderSoundFigureSvg) "100%" "\\textwidth" false) #[])
