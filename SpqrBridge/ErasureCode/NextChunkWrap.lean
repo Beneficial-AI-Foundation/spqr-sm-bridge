@@ -3,8 +3,8 @@ Copyright (c) 2026 Beneficial AI Foundation. All rights reserved.
 Released under MIT license as described in the file LICENSE.
 Authors: Beneficial AI Foundation
 -/
-import SpqrBridge.ErasureCode.PolyEncoderChunk
 import SpqrBridge.Code.Adapter
+import SpqrBridge.ErasureCode.PolyEncoderChunk
 
 /-!
 # `next_chunk` at every `u32` counter

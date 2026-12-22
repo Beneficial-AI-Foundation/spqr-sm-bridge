@@ -4,7 +4,6 @@ Released under MIT license as described in the file LICENSE.
 Authors: Beneficial AI Foundation
 -/
 import SpqrBridge.Kem.CodeKemBound
-import SpqrBridge.CodeCorrectness
 import SpqrBridge.Rng.RealScheme
 import SecureMessaging.KEM.MLKEM.Correctness.NoiseModel
 

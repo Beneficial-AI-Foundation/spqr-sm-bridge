@@ -4,7 +4,6 @@ Released under MIT license as described in the file LICENSE.
 Authors: Beneficial AI Foundation
 -/
 import SpqrBridge.Code.RngMonad
-import SpqrBridge.Code.Adapter
 import VCVio.OracleComp.QueryTracking.QueryBound
 import VCVio.EvalDist.EvalDistEq
 

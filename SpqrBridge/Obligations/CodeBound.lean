@@ -3,12 +3,9 @@ Copyright (c) 2026 Beneficial AI Foundation. All rights reserved.
 Released under MIT license as described in the file LICENSE.
 Authors: Beneficial AI Foundation
 -/
+import SpqrBridge.Code.Adapter
+import SpqrBridge.Code.CodePrims
 import SpqrBridge.Transfer.BudgetedPotential
-import SpqrBridge.Code.CodeParams
-import SpqrBridge.Code.EpochBound
-import SpqrBridge.ErasureCode.PolyCodec
-import SpqrBridge.Transfer.PotentialTransferSPQR
-import SpqrBridge.Code.GameInvSteps
 
 /-!
 # The invariant, the transfer statement and the assumptions

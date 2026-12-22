@@ -3,8 +3,10 @@ Copyright (c) 2026 Beneficial AI Foundation. All rights reserved.
 Released under MIT license as described in the file LICENSE.
 Authors: Beneficial AI Foundation
 -/
-import SpqrBridge.Relation.ChunkedRecvAll
+import SpqrBridge.Code.KeyLength
 import SpqrBridge.ErasureCode.NextChunkWrap
+import SpqrBridge.Obligations.CodeBound
+import SpqrBridge.Relation.ChunkedFacts
 
 /-!
 # The send arms of `Braid` → `Chunked`

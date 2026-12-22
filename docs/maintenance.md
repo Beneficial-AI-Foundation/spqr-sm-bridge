@@ -75,6 +75,17 @@ All files are in `SpqrBridge/`. The subfolders follow the chapters of the bluepr
 | `Code/SendFacts.lean`, `Code/KeyLength.lean`, `Code/GameInvSteps.lean`, `Code/CodePrimsFacts.lean` | facts about the code |
 | `Relation/ChunkedRel.lean`, `Relation/ChunkedSend*.lean`, `Relation/ChunkedRecv*.lean`, `Relation/ChunkedFacts.lean` | the relation between `BraidModel` and `SPQR.Chunked`, with every arm |
 | `ErasureCode/PolyCodec.lean` | the Rust erasure code as secure-messaging objects |
+| `ErasureCode/Interpolation.lean` | the Lagrange interpolation facts that the decoder and the encoder proofs share |
 | `ErasureCode/PolyDecoderSound.lean`, `ErasureCode/PolyEncoderChunk.lean`, `ErasureCode/NextChunkWrap.lean` | the Rust erasure code against the interface of secure-messaging |
 | `Kem/*.lean` | the KEM of the code against the ML-KEM of VCVio, and the correctness error of the KEM |
 | `Transfer/PotentialTransfer.lean`, `Transfer/PotentialTransferSPQR.lean`, `Transfer/BudgetedPotential.lean` | the transfer of the bound |
+
+## Imports
+
+Each file imports the `SpqrBridge` modules whose declarations it uses, and no import that
+another of its imports already brings. `scripts/ImportDeps.lean` finds an import that a module
+does not use. Run it after `lake build`:
+
+```bash
+lake env lean --run scripts/ImportDeps.lean
+```

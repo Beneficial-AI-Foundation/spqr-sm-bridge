@@ -3,8 +3,10 @@ Copyright (c) 2026 Beneficial AI Foundation. All rights reserved.
 Released under MIT license as described in the file LICENSE.
 Authors: Beneficial AI Foundation
 -/
-import SpqrBridge.Obligations.CodeBound
+import SpqrBridge.Code.CodeParams
+import SpqrBridge.Code.GameInvSteps
 import SpqrBridge.ErasureCode.PolyDecoderSound
+import SpqrBridge.Obligations.CodeBound
 
 /-!
 # Contracts between the total definitions and the code

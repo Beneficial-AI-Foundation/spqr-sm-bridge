@@ -3,8 +3,8 @@ Copyright (c) 2026 Beneficial AI Foundation. All rights reserved.
 Released under MIT license as described in the file LICENSE.
 Authors: Beneficial AI Foundation
 -/
-import SpqrBridge.Code.CodePrims
 import SpqrBridge.Code.Adapter
+import SpqrBridge.Code.CodePrims
 import Spqr.Specs.IncrementalMlkem768.EkMatchesHeader
 import Spqr.Auxiliary.Aeneas.Slice
 import Spqr.Specs.IncrementalMlkem768.Encaps2

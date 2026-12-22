@@ -3,10 +3,11 @@ Copyright (c) 2026 Beneficial AI Foundation. All rights reserved.
 Released under MIT license as described in the file LICENSE.
 Authors: Beneficial AI Foundation
 -/
+import SpqrBridge.ErasureCode.PolyDecoderSound
+import SpqrBridge.ErasureCode.PolyEncoderChunk
 import SpqrBridge.Relation.ChunkedRel
 import Spqr.Specs.IncrementalMlkem768.Decaps
 import Spqr.Specs.IncrementalMlkem768.ENCAPSULATION_KEY_SIZE
-import SpqrBridge.ErasureCode.PolyEncoderChunk
 
 /-!
 # Facts about `codePrims` for the `Braid` → `Chunked` relation

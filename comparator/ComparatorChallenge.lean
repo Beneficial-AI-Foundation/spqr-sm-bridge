@@ -4,10 +4,11 @@ Released under MIT license as described in the file LICENSE.
 Authors: Beneficial AI Foundation
 -/
 import SpqrBridge.Obligations.CodeBound
+import SpqrBridge.Code.CodeParams
 import SpqrBridge.Rng.IdealRng
-import SpqrBridge.ErasureCode.PolyCodec
 import SpqrBridge.Kem.SpecPrims
 import SecureMessaging.KEM.MLKEM.Correctness.NoiseModel
+import LatticeCrypto.MLKEM.Concrete.NTT
 
 /-!
 # Challenge for `lake comparator`
