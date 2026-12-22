@@ -31,15 +31,15 @@ tag := "code-facts"
 The facts about the extracted code that the transfer uses.
 :::
 
-`BridgeObligations` has three fields, each a statement about the code. Theorems of
+$`\mathsf{BridgeObligations}` has three fields, each a statement about the code. Theorems of
 SparsePostQuantumRatchet-verify, with lemmas of this repository, prove them.
 
 :::defTitle "bridge_send_total" "A reachable send succeeds"
 :::
 
 ::::theorem "bridge_send_total" (parent := "bridge_code_facts") (lean := "SpqrBridge.send_total") (uses := "bridge_reach, bridge_send_program")
-Let `ReachParty s n`, let the epoch of `s` plus one be less than $`2^{64}`, and let `buf` be a
-buffer of length `sendLen s`. Then `codeSend s buf = some out` for some `out`.
+Let $`\mathsf{ReachParty}\ s\ n`, let the epoch of $`s` plus one be less than $`2^{64}`, and let $`\mathit{buf}` be a
+buffer of length $`\mathsf{sendLen}\ s`. Then $`\mathsf{codeSend}\ s\ \mathit{buf} = \mathsf{some}\ \mathit{out}` for some $`\mathit{out}`.
 
 This is the field `send_total`, issue
 [#785](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/issues/785),
@@ -59,9 +59,9 @@ theorem send_total (s : States) (n : ℕ) (buf : Slice Std.U8) (hreach : ReachPa
 :::
 
 ::::theorem "bridge_recv_complete" (parent := "bridge_code_facts") (lean := "SpqrBridge.recv_complete") (uses := "bridge_reach, bridge_refines")
-Let `ReachRecv s msg n`, let `Refines s σ`, and let the epoch of `msg` plus one be less than
-$`2^{64}`. If `BraidModel.receive codePrims σ (absMsg msg) = some (σ', k)`, then
-`codeRecv s msg = some out` for some `out` with `Refines out.state σ'` and the key `k`.
+Let $`\mathsf{ReachRecv}\ s\ \mathit{msg}\ n`, let $`\mathsf{Refines}\ s\ \sigma`, and let the epoch of $`\mathit{msg}` plus one be less than
+$`2^{64}`. If $`\mathsf{BraidModel.receive}\ \mathsf{codePrims}\ \sigma\ (\mathsf{absMsg}\ \mathit{msg}) = \mathsf{some}\ (\sigma', k)`, then
+$`\mathsf{codeRecv}\ s\ \mathit{msg} = \mathsf{some}\ \mathit{out}` for some $`\mathit{out}` with $`\mathsf{Refines}\ \mathit{out}.\mathit{state}\ \sigma'` and the key $`k`.
 
 This is the field `recv_complete`, issue
 [#785](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/issues/785),
@@ -84,14 +84,14 @@ theorem recv_complete (s : States) (n : ℕ)
 :::
 
 ::::theorem "bridge_send_refines_bytes" (parent := "bridge_code_facts") (lean := "SpqrBridge.send_refines_bytes") (uses := "bridge_reach, bridge_refines, bridge_send_program")
-Let `ReachParty s n`, let the epoch of `s` plus one be less than $`2^{64}`, let `buf` have length
-`sendLen s`, let `Refines s σ`, and let `codeSend s buf = some out`. Let
-`(σ', m, k) = BraidModel.send codePrims σ buf`. Then `Refines out.state σ'`,
-`absMsg out.msg = m`, and the key of `out` is `k`.
+Let $`\mathsf{ReachParty}\ s\ n`, let the epoch of $`s` plus one be less than $`2^{64}`, let $`\mathit{buf}` have length
+$`\mathsf{sendLen}\ s`, let $`\mathsf{Refines}\ s\ \sigma`, and let $`\mathsf{codeSend}\ s\ \mathit{buf} = \mathsf{some}\ \mathit{out}`. Let
+$`(\sigma', m, k) = \mathsf{BraidModel.send}\ \mathsf{codePrims}\ \sigma\ \mathit{buf}`. Then $`\mathsf{Refines}\ \mathit{out}.\mathit{state}\ \sigma'`,
+$`\mathsf{absMsg}\ \mathit{out}.\mathit{msg} = m`, and the key of $`\mathit{out}` is $`k`.
 
 This is the field `send_refines_bytes`, issue
 [#787](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/issues/787),
-statement 5. It names the bytes that `send_refines` leaves open.
+statement 5. It names the bytes that {bpref "bridge_refinement_theorems"}[`send_refines`] leaves open.
 
 :::leanPillCaption "A reachable send uses the bytes of the RNG"
 :::
@@ -112,15 +112,15 @@ theorem send_refines_bytes (s : States) (n : ℕ)
 :::
 
 ::::definition "bridge_obligations" (parent := "bridge_code_facts") (lean := "SpqrBridge.BridgeObligations")
-`BridgeObligations` is the conjunction of `send_total`, `recv_complete` and
-`send_refines_bytes`. It is a premise of `send_chunked` and `receive_chunked`.
+$`\mathsf{BridgeObligations}` is the conjunction of `send_total`, `recv_complete` and
+`send_refines_bytes`. It is a premise of {bpref "bridge_send_chunked"}[`send_chunked`] and {bpref "bridge_receive_chunked"}[`receive_chunked`].
 ::::
 
 :::defTitle "bridge_obligations_proof" "The facts hold"
 :::
 
 ::::theorem "bridge_obligations_proof" (parent := "bridge_code_facts") (lean := "SpqrBridge.bridgeObligations") (uses := "bridge_obligations, bridge_send_total, bridge_recv_complete, bridge_send_refines_bytes")
-`BridgeObligations` holds.
+$`\mathsf{BridgeObligations}` holds.
 
 :::leanPillCaption "The facts hold"
 :::

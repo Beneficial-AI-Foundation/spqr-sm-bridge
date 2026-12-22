@@ -8,6 +8,9 @@ The first lines of each FIGURE.tex name the Verso directive and the accessible d
     % directive: bridgeOverviewFigure
     % aria-label: The chain of relations from the code to the bound.
 
+An optional line `% width: 75%` sets the HTML width of the figure. The default is `100%`, the
+width of the text.
+
 The script compiles each figure with pdflatex and converts the PDF with `pdftocairo -svg`
 (or `pdf2svg` if `pdftocairo` is missing). It prefixes the SVG ids with the file name, so that
 several figures can share a page. It writes each SVG to `figures/FIGURE.svg` next to OUT.lean,
@@ -52,13 +55,15 @@ private def {name}Svg : String := include_str "figures/{stem}.svg"
 def {name} : DirectiveExpanderOf Unit
   | (), _ =>
     ``(Block.other
-      (Block.diagram $(quote {name}Svg) "100%" "\\\\textwidth" false) #[])
+      (Block.diagram $(quote {name}Svg) "{width}" "\\\\textwidth" false) #[])
 '''
 
 
-def header_field(tex: str, field: str, path: pathlib.Path) -> str:
+def header_field(tex: str, field: str, path: pathlib.Path, default: str | None = None) -> str:
     match = re.search(rf"^% {field}: (.+)$", tex, re.M)
     if not match:
+        if default is not None:
+            return default
         raise SystemExit(f"{path}: missing '% {field}:' line")
     return match.group(1).strip()
 
@@ -115,10 +120,12 @@ def main() -> None:
         tex = src.read_text()
         name = header_field(tex, "directive", src)
         label = header_field(tex, "aria-label", src)
+        width = header_field(tex, "width", src, default="100%")
         svg = clean_svg(compile_svg(src.resolve()), src.stem, label)
         (fig_dir / f"{src.stem}.svg").write_text(svg)
         digest = hashlib.sha256(svg.encode()).hexdigest()[:12]
-        body.append(FIGURE.format(source=src.name, digest=digest, name=name, stem=src.stem))
+        body.append(FIGURE.format(source=src.name, digest=digest, name=name, stem=src.stem,
+                                 width=width))
     out.write_text("".join(body))
 
 

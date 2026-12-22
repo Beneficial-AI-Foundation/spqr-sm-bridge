@@ -41,16 +41,16 @@ The definitions and theorems of secure-messaging that the bridge uses.
 
 # Correctness
 
-The correctness game `SCKAScheme.correctnessExp` is the node
+The correctness game [`SCKAScheme.correctnessExp`](https://github.com/Beneficial-AI-Foundation/secure-messaging/blob/5cc3869e0126c69c4816b3c9fe97eaa3f68b3fa0/SecureMessaging/SCKA/Defs.lean#L804) is the node
 [`scka_correctness`](https://beneficial-ai-foundation.github.io/secure-messaging/Sparse-Continuous-Key-Agreement/SCKA-Definitions/#--informal-preview-scka_correctness--statement)
-of secure-messaging, §3.1 of {Informal.citet SCKA25}[]. `SendQueryBound adv q` holds if the
+of secure-messaging, §3.1 of {Informal.citet SCKA25}[]. $`\mathsf{SendQueryBound}(\adv, q)` holds if the
 adversary makes at most $`q` send queries, counted over both parties. The *correctness error* of a
 scheme $`S` against $`\adv` is $`1 - \Pr\bigl[\Exp{\textsf{cor}}{S}(\adv) = 1\bigr]`.
 
 # The potential method
 
 Correctness is a property of a run: the two keys of an epoch come from calls of different
-parties, with any number of queries between them. So the proof needs an invariant on both party
+parties, with any number of queries between them. Therefore, the proof needs an invariant on both party
 states.
 
 :::defTitle "sm_potential_method" "Correctness from an invariant and a potential"
@@ -79,11 +79,11 @@ A stream decoder is *sound*
 safety property: a decoder that never decodes is sound.
 
 [`spqr_protocol_correctness`](https://beneficial-ai-foundation.github.io/secure-messaging/Sparse-Continuous-Key-Agreement/SPQR/#--informal-preview-spqr_protocol_correctness--statement)
-(`SPQR.correctness_error_le`) proves the bound $`q\varepsilon` for `SPQR.scheme P auth sampleInitKey`
+([`SPQR.correctness_error_le`](https://github.com/Beneficial-AI-Foundation/secure-messaging/blob/5cc3869e0126c69c4816b3c9fe97eaa3f68b3fa0/SecureMessaging/SCKA/SPQR/Correctness.lean#L197)) proves the bound $`q\varepsilon` for $`\mathsf{SPQR.scheme}\ P\ \mathit{auth}\ \mathsf{sampleInitKey}`
 with sound stream decoders. Here $`\varepsilon` is the correctness error of the KEM of the
-parameters `P`. It applies {bpref "sm_potential_method"}[] with the invariant
-`CorrectnessInv`, the extra invariant `Ct1AckInv`, and the potential `failurePotential`.
-`CorrectnessInv` and `failurePotential` come from the proof of
+parameters $`P`. It applies {bpref "sm_potential_method"}[] with the invariant
+[$`\mathsf{CorrectnessInv}`](https://github.com/Beneficial-AI-Foundation/secure-messaging/blob/5cc3869e0126c69c4816b3c9fe97eaa3f68b3fa0/SecureMessaging/SCKA/MLKEMBraid/Correctness/Invariant.lean#L270), the extra invariant [$`\mathsf{Ct1AckInv}`](https://github.com/Beneficial-AI-Foundation/secure-messaging/blob/5cc3869e0126c69c4816b3c9fe97eaa3f68b3fa0/SecureMessaging/SCKA/SPQR/Correctness/Relation.lean#L133), and the potential [$`\mathsf{failurePotential}`](https://github.com/Beneficial-AI-Foundation/secure-messaging/blob/5cc3869e0126c69c4816b3c9fe97eaa3f68b3fa0/SecureMessaging/SCKA/MLKEMBraid/Correctness/Risk.lean#L84).
+$`\mathsf{CorrectnessInv}` and $`\mathsf{failurePotential}` come from the proof of
 [`mlkem_braid_correctness`](https://beneficial-ai-foundation.github.io/secure-messaging/Sparse-Continuous-Key-Agreement/ML-KEM-Braid/#--informal-preview-mlkem_braid_correctness--statement)
 for ML-KEM Braid.
 

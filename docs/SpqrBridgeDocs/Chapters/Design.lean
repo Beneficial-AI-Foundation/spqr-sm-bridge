@@ -25,18 +25,18 @@ This appendix records two design choices and their alternatives.
 
 Any proof must relate code states to secure-messaging states by a relation carried along a run,
 because `send` maps a state to a state and the two state types differ. SpqrBridge uses one
-relation `RA` for both parties. The step facts also
-need a reachability invariant (`CodeReach`), because on other states they fail or no
+relation {bpref "bridge_ra"}[$`R_A`] for both parties. The step facts also
+need a reachability invariant ({bpref "bridge_reach"}[$`\mathsf{CodeReach}`]), because on other states they fail or no
 theorem states them:
 
 * at the epoch $`2^{64} - 1`, the code can refuse a step that secure-messaging takes,
-* the facts that a step of the code succeeds assume a state of a run (`send_total`), and also a
-  message that the other party sent in it (`recv_complete`),
+* the facts that a step of the code succeeds assume a state of a run ({bpref "bridge_send_total"}[`send_total`]), and also a
+  message that the other party sent in it ({bpref "bridge_recv_complete"}[`recv_complete`]),
 * if secure-messaging refuses a message, the code can do anything, because the game of
   secure-messaging has already failed.
 
-`BraidModel` in the middle is a choice. Route A relates the code to `SPQR.Chunked` directly.
-Route B, the one taken, composes `Refines` with `ChunkedRel`.
+{bpref "bridge_braid_model"}[`BraidModel`] in the middle is a choice. Route A relates the code to {ref "model-chunked"}[`SPQR.Chunked`] directly.
+Route B, the one taken, composes {bpref "bridge_refines"}[$`\mathsf{Refines}`] with {bpref "bridge_chunked_rel"}[$`\mathsf{ChunkedRel}`].
 
 ::: bridgeRoutesFigure
 :::
@@ -65,10 +65,10 @@ A step of route A mixes two kinds of facts:
 :::
 
 Route B proves the left column once, against `BraidModel`, in SparsePostQuantumRatchet-verify,
-and the right column in this repository. So each repository proves facts about what it owns, and `BraidModel` reads like the
-specification with each deviation named. A new version of the code redoes `Refines` and its
+and the right column in this repository. Therefore, each repository proves facts about what it owns, and `BraidModel` reads like the
+specification with each deviation named. A new version of the code redoes $`\mathsf{Refines}` and its
 theorems, and the proofs of this repository that unfold extracted functions, for example
-`send_eq_prog`, `next_chunk_wrap` and the soundness of the decoder. The cost is one more model to maintain.
+{bpref "bridge_send_eq_prog"}[`send_eq_prog`], [`next_chunk_wrap`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/a11cb6b3f7b89e2289a5143c7376e75a8c8e48b0/SpqrBridge/NextChunkWrap.lean#L121) and the soundness of the decoder. The cost is one more model to maintain.
 
 # How to model the RNG
 
@@ -88,12 +88,12 @@ approach below trusts that these bytes are uniform. They differ in how they stat
   * No
   * A tape length per function, and lemmas about unread bytes
 *
-  * 2. Contract on the generator state (`RngContract`)
+  * 2. Contract on the generator state ($`\mathsf{RngContract}`)
   * Yes
   * Yes
   * Draw counts, and the randomness must live in the generator state
 *
-  * 3. Oracle program and `IdealRng` (current)
+  * 3. Oracle program and {bpref "bridge_ideal_rng"}[$`\mathsf{IdealRng}`] (current)
   * Yes
   * Yes
   * A hand-written program per function, and a fixed budget

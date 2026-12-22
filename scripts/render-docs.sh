@@ -17,7 +17,7 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
-lake build SecureMessagingDocs.Render SpqrBridgeDocs.Contents
+lake build SpqrBridgeDocs.Render SpqrBridgeDocs.Contents
 # `lake lean` loads the native code of the dependencies, which the renderer calls (MD4Lean).
 renderer=docs/SpqrBridgeDocs/Renderers/ContentsMain.lean
 lake lean "$renderer" -- --run "$renderer" --output "$output_root"
