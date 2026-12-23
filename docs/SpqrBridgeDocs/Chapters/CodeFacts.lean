@@ -64,7 +64,7 @@ theorem send_total (s : States) (n : ℕ) (buf : Slice Std.U8) (hreach : ReachPa
 :::defTitle "bridge_recv_complete" "A reachable receive is complete"
 :::
 
-::::theorem "bridge_recv_complete" (parent := "bridge_code_facts") (lean := "SpqrBridge.recv_complete") (uses := "bridge_reach, bridge_braid_model")
+::::theorem "bridge_recv_complete" (parent := "bridge_code_facts") (lean := "SpqrBridge.recv_complete") (uses := "bridge_reach")
 Let $`\mathsf{ReachRecv}\ s\ \mathit{msg}\ n`, let $`\mathsf{Refines}\ s\ \sigma`, and let the epoch of $`\mathit{msg}` plus one be less than
 $`2^{64}`. If $`\mathsf{BraidModel.receive}\ \mathsf{codePrims}\ \sigma\ (\mathsf{absMsg}\ \mathit{msg}) = \mathsf{some}\ (\sigma', k)`, then
 $`\mathsf{codeRecv}\ s\ \mathit{msg} = \mathsf{some}\ \mathit{out}` for some $`\mathit{out}` with $`\mathsf{Refines}\ \mathit{out}.\mathit{state}\ \sigma'` and the key $`k`.
@@ -89,7 +89,7 @@ theorem recv_complete (s : States) (n : ℕ)
 :::defTitle "bridge_send_refines_bytes" "A reachable send uses the bytes of the RNG"
 :::
 
-::::theorem "bridge_send_refines_bytes" (parent := "bridge_code_facts") (lean := "SpqrBridge.send_refines_bytes") (uses := "bridge_reach, bridge_braid_model, bridge_send_program")
+::::theorem "bridge_send_refines_bytes" (parent := "bridge_code_facts") (lean := "SpqrBridge.send_refines_bytes") (uses := "bridge_reach, bridge_send_program")
 Let $`\mathsf{ReachParty}\ s\ n`, let the epoch of $`s` plus one be less than $`2^{64}`, let $`\mathit{buf}` have length
 $`\mathsf{sendLen}\ s`, let $`\mathsf{Refines}\ s\ \sigma`, and let $`\mathsf{codeSend}\ s\ \mathit{buf} = \mathsf{some}\ \mathit{out}`. Let
 $`(\sigma', m, k) = \mathsf{BraidModel.send}\ \mathsf{codePrims}\ \sigma\ \mathit{buf}`. Then $`\mathsf{Refines}\ \mathit{out}.\mathit{state}\ \sigma'`,

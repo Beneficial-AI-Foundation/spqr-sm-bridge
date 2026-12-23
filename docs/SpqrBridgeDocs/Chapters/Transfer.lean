@@ -28,7 +28,7 @@ tag := "transfer"
 %%%
 
 This chapter builds a potential $`V_1` for the game of the code from the potential $`V_2` of
-{ref "model-chunked"}[`SPQR.Chunked`]. $`V_1` meets the premises of {bpref "sm_potential_method"}[] in a budgeted form:
+{ref "models"}[`SPQR.Chunked`]. $`V_1` meets the premises of {bpref "sm_potential_method"}[] in a budgeted form:
 the step premise holds only on states that satisfy an invariant of the code and stay within a
 budget of sends. This form gives the same bound for adversaries with fewer sends than the budget.
 
@@ -146,7 +146,7 @@ gives the step premise for $`V_1`.
 
 The step theorems hold only on states that a run of the code reaches and on messages that the
 other party sent in that run. For example, at the epoch $`2^{64} - 1` the code can refuse a step
-that {ref "model-chunked"}[`SPQR.Chunked`] takes. Therefore, the transfer also carries an invariant on the game of the code.
+that {ref "models"}[`SPQR.Chunked`] takes. Therefore, the transfer also carries an invariant on the game of the code.
 
 :::defTitle "bridge_reach" "Reachable runs of the code"
 :::

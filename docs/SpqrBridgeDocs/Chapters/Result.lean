@@ -56,7 +56,7 @@ the initial key.
 $`(\adv, q)` counts send queries on every path of $`\adv`. It does not count receives and replays.
 
 The theorem is an instance of {bpref "bridge_budgeted_transfer"}[], with $`\mathsf{codeScheme}` as $`S_1`,
-{bpref "bridge_code_params"}[$`\mathsf{smScheme}`] as $`S_2` and the budget $`2^{64} - 2`. On the side of {ref "model-chunked"}[`SPQR.Chunked`], it takes the
+{bpref "bridge_code_params"}[$`\mathsf{smScheme}`] as $`S_2` and the budget $`2^{64} - 2`. On the side of {ref "models"}[`SPQR.Chunked`], it takes the
 invariant and the potential of
 [`spqr_protocol_correctness`](https://beneficial-ai-foundation.github.io/secure-messaging/Sparse-Continuous-Key-Agreement/SPQR/#--informal-preview-spqr_protocol_correctness--statement).
 They need sound stream decoders, and {bpref "bridge_decoder_sound"}[] gives the four decoders of

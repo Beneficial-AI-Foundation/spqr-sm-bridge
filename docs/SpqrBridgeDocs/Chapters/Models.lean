@@ -33,69 +33,43 @@ tag := "models"
 - {Informal.citet MLKEM_Braid}[]
 - {Informal.citet SCKA25}[]
 
-The appendix {ref "design-notes"}[Design notes] explains why the proof goes through
-{bpref "bridge_braid_model"}[`BraidModel`].
+The appendix {ref "design-notes"}[Design notes] explains why the proof goes through `BraidModel`.
 
 ::: bridgeGapFigure
 :::
 
-:::group "bridge_models"
-The three models of chunked SPQR, and the facts about them that the bridge imports.
-:::
-
-# The extracted code
-
-:::defTitle "bridge_code_machine" "The extracted state machine"
-:::
-
-::::definition "bridge_code_machine" (parent := "bridge_models") (lean := "spqr.v1.chunked.states.States")
 The *extracted code* is the Lean translation, by Charon and Aeneas, of the Rust enum `States` of
 SparsePostQuantumRatchet v1.6.0 and of its functions `init_a`, `init_b`, `send` and `recv`. The
 spqr-blueprint defines its
 [states](https://beneficial-ai-foundation.github.io/spqr-blueprint/The-state-machine/#--informal-preview-states--statement)
 and the
 [results of `send` and `recv`](https://beneficial-ai-foundation.github.io/spqr-blueprint/The-state-machine/#--informal-preview-calls--statement).
-
 The extraction is deterministic: each result is a function of the arguments. `send` takes an
 RNG as an argument, and a send fails if `fill_bytes` fails.
-::::
 
-# The abstract machine `BraidModel`
-
-:::defTitle "bridge_braid_model" "The abstract machine `BraidModel`"
-:::
-
-::::definition "bridge_braid_model" (parent := "bridge_models") (lean := "BraidModel.State, BraidModel.send, BraidModel.receive, BraidModel.Deviation")
 `BraidModel` is the state machine of ML-KEM Braid §2.5 ({Informal.citet MLKEM_Braid}[]) in Lean,
 for a record $`P` of primitives. The spqr-blueprint
 [defines the machine](https://beneficial-ai-foundation.github.io/spqr-blueprint/Every-step-of-the-code-is-a-step-of-the-spec/#--informal-preview-abstract_braid--statement), the
 [primitive sets](https://beneficial-ai-foundation.github.io/spqr-blueprint/Every-step-of-the-code-is-a-step-of-the-spec/#--informal-preview-primitives--statement)
 and the condition $`\mathsf{CodeAgrees}\ P` that
 [a primitive set agrees with the code](https://beneficial-ai-foundation.github.io/spqr-blueprint/Every-step-of-the-code-is-a-step-of-the-spec/#--informal-preview-code_agrees--statement).
-$`\mathsf{BraidModel.send}\ P\ \sigma\ r` takes the random bytes $`r` as an argument.
-
-Where the code differs from §2.5, `BraidModel` follows the code. Three of these
+$`\mathsf{BraidModel.send}\ P\ \sigma\ r` takes the random bytes $`r` as an argument. Where the
+code differs from §2.5, `BraidModel` follows the code. Three of these
 [departures from the spec](https://beneficial-ai-foundation.github.io/spqr-blueprint/Departures-from-the-spec/#departures)
-are other transitions: `future-epoch-error`, `ct1ack-accepted` and `late-ek-chunk`. They are the
-constructors $`\mathsf{futureEpochError}`, $`\mathsf{ct1AckAccepted}` and $`\mathsf{lateEkChunk}` of `BraidModel.Deviation`.
-{ref "model-chunked"}[`SPQR.Chunked`] has the same three deviations.
-
+are other transitions: `future-epoch-error`, `ct1ack-accepted` and `late-ek-chunk`.
 SparsePostQuantumRatchet-verify relates the code to `BraidModel` by the
-[refinement relation](https://beneficial-ai-foundation.github.io/spqr-blueprint/Every-step-of-the-code-is-a-step-of-the-spec/#--informal-preview-refines--statement) $`\mathsf{Refines}`, with the
-[maps](https://beneficial-ai-foundation.github.io/spqr-blueprint/Every-step-of-the-code-is-a-step-of-the-spec/#--informal-preview-abs_maps--statement) $`\mathsf{absMsg}` and $`\mathsf{absKey}` on messages and keys.
-It proves that every run of the code from `init_a` or `init_b` is a run of `BraidModel` with the
-same keys ([refinement of runs](https://beneficial-ai-foundation.github.io/spqr-blueprint/Every-step-of-the-code-is-a-step-of-the-spec/#--informal-preview-main_theorem--statement)).
-::::
-
-# The secure-messaging model `SPQR.Chunked`
-%%%
-tag := "model-chunked"
-%%%
+[refinement relation](https://beneficial-ai-foundation.github.io/spqr-blueprint/Every-step-of-the-code-is-a-step-of-the-spec/#--informal-preview-refines--statement)
+$`\mathsf{Refines}`, with the
+[maps](https://beneficial-ai-foundation.github.io/spqr-blueprint/Every-step-of-the-code-is-a-step-of-the-spec/#--informal-preview-abs_maps--statement)
+$`\mathsf{absMsg}` and $`\mathsf{absKey}` on messages and keys. It proves that every run of the
+code from `init_a` or `init_b` is a run of `BraidModel` with the same keys
+([refinement of runs](https://beneficial-ai-foundation.github.io/spqr-blueprint/Every-step-of-the-code-is-a-step-of-the-spec/#--informal-preview-main_theorem--statement)).
 
 `SPQR.Chunked` is the node
 [`spqr_chunked_scheme`](https://beneficial-ai-foundation.github.io/secure-messaging/Sparse-Continuous-Key-Agreement/SPQR/#--informal-preview-spqr_chunked_scheme--statement)
-of secure-messaging. It has the eleven states of §2.5 and the three deviations of the code. Keys
-and ciphertexts have the types of a parameter record $`P : \mathsf{SPQR.Parameters}\ \mathsf{ProbComp}`, and epochs
-are natural numbers. `send` samples its own coins, and `recv` is a function. The machine is
-generic in its erasure code and in its four stream decoders (header, encapsulation key, `ct1`,
-`ct2`). $`\mathsf{SPQR.scheme}\ P\ \mathit{auth}\ \mathsf{sampleInitKey}` is the machine as an SCKA scheme.
+of secure-messaging. It has the eleven states of §2.5 and the same three departures as the code.
+Keys and ciphertexts have the types of a parameter record
+$`P : \mathsf{SPQR.Parameters}\ \mathsf{ProbComp}`, and epochs are natural numbers. `send` samples
+its own coins, and `recv` is a function. The machine is generic in its erasure code and in its
+four stream decoders (header, encapsulation key, `ct1`, `ct2`).
+$`\mathsf{SPQR.scheme}\ P\ \mathit{auth}\ \mathsf{sampleInitKey}` is the machine as an SCKA scheme.

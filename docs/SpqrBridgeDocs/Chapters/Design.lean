@@ -35,7 +35,7 @@ theorem states them:
 * if secure-messaging refuses a message, the code can do anything, because the game of
   secure-messaging has already failed.
 
-{bpref "bridge_braid_model"}[`BraidModel`] in the middle is a choice. Route A relates the code to {ref "model-chunked"}[`SPQR.Chunked`] directly.
+{ref "models"}[`BraidModel`] in the middle is a choice. Route A relates the code to {ref "models"}[`SPQR.Chunked`] directly.
 Route B, the one taken, composes [$`\mathsf{Refines}`](https://beneficial-ai-foundation.github.io/spqr-blueprint/Every-step-of-the-code-is-a-step-of-the-spec/#--informal-preview-refines--statement) with {bpref "bridge_chunked_rel"}[$`\mathsf{ChunkedRel}`].
 
 ::: bridgeRoutesFigure

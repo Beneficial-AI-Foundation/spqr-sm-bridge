@@ -105,7 +105,7 @@ specifications is a separate claim.
   of {Informal.citet SCKA25}[], §3.1: monotonic, matching and unique epochs, consistent keys, and
   a known prefix. The adversary delivers recorded messages in any order and with replay. It does
   not inject or modify messages.
-* The theorems cover the chunked {bpref "bridge_code_machine"}[`States`] machine, not the rest of
+* The theorems cover the chunked {ref "models"}[`States`] machine, not the rest of
   the library, for example serialization or the public API.
 * The number $`2^{-164.8}` for $`\varepsilon` ({bpref "bridge_fips203_correctness"}[]) holds under
   the hypothesis

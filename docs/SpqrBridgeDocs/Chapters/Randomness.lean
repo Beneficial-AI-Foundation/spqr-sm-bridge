@@ -42,7 +42,7 @@ The randomness of a send, from the extracted code to a probabilistic computation
 :::defTitle "bridge_send_program" "The send as an oracle program"
 :::
 
-::::definition "bridge_send_program" (parent := "bridge_randomness") (lean := "SpqrBridge.fillSpec, spqr.v1.chunked.states.sendLen, SpqrBridge.sendBuf, spqr.v1.chunked.states.sendRest, SpqrBridge.sendProg, SpqrBridge.runProg") (uses := "bridge_code_machine")
+::::definition "bridge_send_program" (parent := "bridge_randomness") (lean := "SpqrBridge.fillSpec, spqr.v1.chunked.states.sendLen, SpqrBridge.sendBuf, spqr.v1.chunked.states.sendRest, SpqrBridge.sendProg, SpqrBridge.runProg")
 $`\mathsf{fillSpec}` is the oracle specification of `fill_bytes`: a query is a slice of bytes, and the
 answer is a slice of bytes. $`\mathsf{sendLen}\ s` is the number of bytes that a send from $`s` requests from `fill_bytes`:
 

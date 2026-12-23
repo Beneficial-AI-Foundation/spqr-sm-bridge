@@ -26,11 +26,11 @@ tag := "open-work"
   * Where
   * Status
 *
-  * The code refines {bpref "bridge_braid_model"}[`BraidModel`]
+  * The code refines {ref "models"}[`BraidModel`]
   * SparsePostQuantumRatchet-verify
   * [Proved](https://beneficial-ai-foundation.github.io/spqr-blueprint/Every-step-of-the-code-is-a-step-of-the-spec/#--informal-preview-main_theorem--statement)
 *
-  * The bound of {ref "model-chunked"}[`SPQR.Chunked`] for every sound stream decoder
+  * The bound of {ref "models"}[`SPQR.Chunked`] for every sound stream decoder
   * secure-messaging
   * [Proved](https://beneficial-ai-foundation.github.io/secure-messaging/Sparse-Continuous-Key-Agreement/SPQR/#--informal-preview-spqr_protocol_correctness--statement)
 *
