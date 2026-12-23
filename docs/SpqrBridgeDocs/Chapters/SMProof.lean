@@ -39,15 +39,11 @@ that derives it from an invariant and a potential. The full statements are in th
 The definitions and theorems of secure-messaging that the bridge uses.
 :::
 
-# Correctness
-
 The correctness game [`SCKAScheme.correctnessExp`](https://github.com/Beneficial-AI-Foundation/secure-messaging/blob/5cc3869e0126c69c4816b3c9fe97eaa3f68b3fa0/SecureMessaging/SCKA/Defs.lean#L804) is the node
 [`scka_correctness`](https://beneficial-ai-foundation.github.io/secure-messaging/Sparse-Continuous-Key-Agreement/SCKA-Definitions/#--informal-preview-scka_correctness--statement)
 of secure-messaging, §3.1 of {Informal.citet SCKA25}[]. $`\mathsf{SendQueryBound}(\adv, q)` holds if the
 adversary makes at most $`q` send queries, counted over both parties. The *correctness error* of a
 scheme $`S` against $`\adv` is $`1 - \Pr\bigl[\Exp{\textsf{cor}}{S}(\adv) = 1\bigr]`.
-
-# The potential method
 
 Correctness is a property of a run: the two keys of an epoch come from calls of different
 parties, with any number of queries between them. Therefore, the proof needs an invariant on both party
@@ -70,8 +66,6 @@ Assume that:
 Then every adversary with at most $`q` send queries has correctness error at most
 $`q\varepsilon`.
 ::::
-
-# SPQR
 
 A stream decoder is *sound*
 ([`erasure_code_streaming`](https://beneficial-ai-foundation.github.io/secure-messaging/Erasure-Codes/Erasure-Code-Payloads-and-Streaming/#--informal-preview-erasure_code_streaming--statement),
