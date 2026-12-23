@@ -175,7 +175,7 @@ def ChunkedRel (σ : BState) (st : SMState) : Prop :=
 :::defTitle "bridge_ra" "Relation `RA` of party states"
 :::
 
-::::definition "bridge_ra" (parent := "bridge_relation") (lean := "SpqrBridge.RA") (uses := "bridge_refines, bridge_chunked_rel")
+::::definition "bridge_ra" (parent := "bridge_relation") (lean := "SpqrBridge.RA") (uses := "bridge_braid_model, bridge_chunked_rel")
 $`R_A\ s\ \mathit{st}` holds if a `BraidModel` state lies between the code state $`s` and the `SPQR.Chunked`
 state $`\mathit{st}`:
 $$`R_A\;s\;\mathit{st} \iff \exists \sigma,\ \mathsf{Refines}\ s\ \sigma \wedge \mathsf{ChunkedRel}\ \sigma\ \mathit{st}.`
@@ -192,10 +192,10 @@ def RA (s : States) (st : SMState) : Prop := ∃ σ, Refines s σ ∧ ChunkedRel
 :::defTitle "bridge_rm" "Relation `RM` of messages"
 :::
 
-::::definition "bridge_rm" (parent := "bridge_relation") (lean := "SpqrBridge.chunkOfCode, SpqrBridge.PayloadRel, SpqrBridge.RM") (uses := "bridge_refines")
+::::definition "bridge_rm" (parent := "bridge_relation") (lean := "SpqrBridge.chunkOfCode, SpqrBridge.PayloadRel, SpqrBridge.RM") (uses := "bridge_braid_model")
 $`R_M\ m\ m'` holds if the code message $`m` and the `SPQR.Chunked` message $`m'` have equal epochs and
 payloads that correspond by constructor, where a chunk $`c` corresponds to $`(c.\mathit{index}, c.\mathit{data})`.
-This is {bpref "bridge_refines"}[$`\mathsf{absMsg}`] followed by the chunk map.
+This is [$`\mathsf{absMsg}`](https://beneficial-ai-foundation.github.io/spqr-blueprint/Every-step-of-the-code-is-a-step-of-the-spec/#--informal-preview-abs_maps--statement) followed by the chunk map.
 
 :::leanPillCaption "the message relation"
 :::
@@ -234,7 +234,7 @@ that a run of the code reaches ({bpref "bridge_reach"}[]).
 :::defTitle "bridge_init_rel" "Initial states are related"
 :::
 
-::::theorem "bridge_init_rel" (parent := "bridge_relation") (lean := "SpqrBridge.ra_initA, SpqrBridge.ra_initB") (uses := "bridge_ra, bridge_code_scheme, bridge_refinement_theorems")
+::::theorem "bridge_init_rel" (parent := "bridge_relation") (lean := "SpqrBridge.ra_initA, SpqrBridge.ra_initB") (uses := "bridge_ra, bridge_code_scheme, bridge_braid_model")
 Let $`k : \mathsf{InitKey}`. Then $`R_A\ (\mathsf{initAState}\ k)\ (\mathsf{SPQR.Chunked.initA}\ \mathsf{codeParams}\ \mathsf{codeAuth}\ k)` and
 $`R_A\ (\mathsf{initBState}\ k)\ (\mathsf{SPQR.Chunked.initB}\ \mathsf{codeParams}\ \mathsf{codeAuth}\ k)`.
 

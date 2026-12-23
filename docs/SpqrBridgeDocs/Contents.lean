@@ -94,9 +94,8 @@ secure-messaging for a continuous key agreement: an initial state for each party
 *
   * {bpref "bridge_braid_model"}[`BraidModel`]
   * [`BraidModel.State`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/Spqr/Specs/Braid/StateMachine/Model.lean#L114)
-  * An abstract machine that follows ML-KEM Braid §2.5,
-    [$`\mathit{AbstractBraid}_P`](https://beneficial-ai-foundation.github.io/spqr-blueprint/Every-step-of-the-code-is-a-step-of-the-spec/#--informal-preview-abstract_braid--statement) in the spqr-blueprint. `send`
-    takes the random bytes as an argument.
+  * An [abstract machine](https://beneficial-ai-foundation.github.io/spqr-blueprint/Every-step-of-the-code-is-a-step-of-the-spec/#--informal-preview-abstract_braid--statement) that follows ML-KEM Braid §2.5. `send` takes the random bytes as
+    an argument.
   * SparsePostQuantumRatchet-verify
 *
   * {ref "model-chunked"}[`SPQR.Chunked`]

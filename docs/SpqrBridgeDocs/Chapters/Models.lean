@@ -67,9 +67,8 @@ RNG as an argument, and a send fails if `fill_bytes` fails.
 
 ::::definition "bridge_braid_model" (parent := "bridge_models") (lean := "BraidModel.State, BraidModel.send, BraidModel.receive, BraidModel.Deviation")
 `BraidModel` is the state machine of ML-KEM Braid §2.5 ({Informal.citet MLKEM_Braid}[]) in Lean,
-for a record $`P` of primitives. The spqr-blueprint calls it
-[$`\mathit{AbstractBraid}_P`](https://beneficial-ai-foundation.github.io/spqr-blueprint/Every-step-of-the-code-is-a-step-of-the-spec/#--informal-preview-abstract_braid--statement).
-It defines the
+for a record $`P` of primitives. The spqr-blueprint
+[defines the machine](https://beneficial-ai-foundation.github.io/spqr-blueprint/Every-step-of-the-code-is-a-step-of-the-spec/#--informal-preview-abstract_braid--statement), the
 [primitive sets](https://beneficial-ai-foundation.github.io/spqr-blueprint/Every-step-of-the-code-is-a-step-of-the-spec/#--informal-preview-primitives--statement)
 and the condition $`\mathsf{CodeAgrees}\ P` that
 [a primitive set agrees with the code](https://beneficial-ai-foundation.github.io/spqr-blueprint/Every-step-of-the-code-is-a-step-of-the-spec/#--informal-preview-code_agrees--statement).
@@ -80,34 +79,12 @@ Where the code differs from §2.5, `BraidModel` follows the code. Three of these
 are other transitions: `future-epoch-error`, `ct1ack-accepted` and `late-ek-chunk`. They are the
 constructors $`\mathsf{futureEpochError}`, $`\mathsf{ct1AckAccepted}` and $`\mathsf{lateEkChunk}` of `BraidModel.Deviation`.
 {ref "model-chunked"}[`SPQR.Chunked`] has the same three deviations.
-::::
 
-:::defTitle "bridge_refines" "Refinement relation `Refines`"
-:::
-
-::::definition "bridge_refines" (parent := "bridge_models") (lean := "spqr.v1.chunked.states.Refines, spqr.v1.chunked.states.absMsg, spqr.v1.chunked.states.absKey, spqr.v1.chunked.states.CodeAgrees") (uses := "bridge_code_machine, bridge_braid_model")
-$`\mathsf{Refines}\ s\ \sigma` relates a code state $`s` to a `BraidModel` state $`\sigma`. $`\mathsf{absMsg}` and $`\mathsf{absKey}` map
-code messages and keys to model messages and keys. The spqr-blueprint defines the
-[refinement relation](https://beneficial-ai-foundation.github.io/spqr-blueprint/Every-step-of-the-code-is-a-step-of-the-spec/#--informal-preview-refines--statement)
-and the
-[abstraction maps](https://beneficial-ai-foundation.github.io/spqr-blueprint/Every-step-of-the-code-is-a-step-of-the-spec/#--informal-preview-abs_maps--statement).
-$`\mathsf{Refines}` fixes some sizes. Therefore, it holds on states that the code builds from `init`, not on every
-state that the code restores from bytes.
-::::
-
-:::defTitle "bridge_refinement_theorems" "Refinement theorems of SparsePostQuantumRatchet-verify"
-:::
-
-::::theorem "bridge_refinement_theorems" (parent := "bridge_models") (lean := "spqr.v1.chunked.states.init_refines, spqr.v1.chunked.states.send_refines, spqr.v1.chunked.states.recv_refines, spqr.v1.chunked.states.run_refines, spqr.v1.chunked.states.codeAgrees_exists") (uses := "bridge_refines")
-Let $`P` be a record of primitives with $`\mathsf{CodeAgrees}\ P`. Every run of the code from `init_a` or
-`init_b` gives a run of `BraidModel` with the same keys, and the end states satisfy $`\mathsf{Refines}`
-([refinement of runs](https://beneficial-ai-foundation.github.io/spqr-blueprint/Every-step-of-the-code-is-a-step-of-the-spec/#--informal-preview-main_theorem--statement)).
-`send_refines` and `recv_refines` are the steps of this result. Such a $`P` exists
-([`codeAgrees_exists`](https://beneficial-ai-foundation.github.io/spqr-blueprint/Every-step-of-the-code-is-a-step-of-the-spec/#--informal-preview-seeded_exists--statement)).
-
-*Remark.* These theorems go from a successful code step to a model step. They do not say that the
-code succeeds, and `send_refines` does not name the bytes $`r`. Therefore, they give no distribution for
-$`r`. The facts {bpref "bridge_obligations"}[] close both gaps.
+SparsePostQuantumRatchet-verify relates the code to `BraidModel` by the
+[refinement relation](https://beneficial-ai-foundation.github.io/spqr-blueprint/Every-step-of-the-code-is-a-step-of-the-spec/#--informal-preview-refines--statement) $`\mathsf{Refines}`, with the
+[maps](https://beneficial-ai-foundation.github.io/spqr-blueprint/Every-step-of-the-code-is-a-step-of-the-spec/#--informal-preview-abs_maps--statement) $`\mathsf{absMsg}` and $`\mathsf{absKey}` on messages and keys.
+It proves that every run of the code from `init_a` or `init_b` is a run of `BraidModel` with the
+same keys ([refinement of runs](https://beneficial-ai-foundation.github.io/spqr-blueprint/Every-step-of-the-code-is-a-step-of-the-spec/#--informal-preview-main_theorem--statement)).
 ::::
 
 # The secure-messaging model `SPQR.Chunked`
