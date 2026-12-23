@@ -48,7 +48,8 @@ for {ref "model-chunked"}[`SPQR.Chunked`], its own Lean model of the protocol. S
 *extracted code*: the Lean translation, by Charon and Aeneas, of the state machine of the Rust
 crate [SparsePostQuantumRatchet](https://github.com/signalapp/SparsePostQuantumRatchet) v1.6.0.
 [SparsePostQuantumRatchet-verify](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify)
-produces and verifies this translation. The source is on
+produces and verifies this translation, and its
+[blueprint](https://beneficial-ai-foundation.github.io/spqr-blueprint/) states the results. The source is on
 [GitHub](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge).
 
 *Main result* ({bpref "bridge_code_correctness"}[]). Let $`\adv` be an SCKA correctness
@@ -93,8 +94,9 @@ secure-messaging for a continuous key agreement: an initial state for each party
 *
   * {bpref "bridge_braid_model"}[`BraidModel`]
   * [`BraidModel.State`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/Spqr/Specs/Braid/StateMachine/Model.lean#L114)
-  * An abstract machine that follows ML-KEM Braid §2.5. `send` takes the random bytes as an
-    argument.
+  * An abstract machine that follows ML-KEM Braid §2.5,
+    [$`\mathit{AbstractBraid}_P`](https://beneficial-ai-foundation.github.io/spqr-blueprint/Every-step-of-the-code-is-a-step-of-the-spec/#--informal-preview-abstract_braid--statement) in the spqr-blueprint. `send`
+    takes the random bytes as an argument.
   * SparsePostQuantumRatchet-verify
 *
   * {ref "model-chunked"}[`SPQR.Chunked`]
@@ -122,8 +124,8 @@ Rust code to the extracted code.
 The proof relates the code to {ref "model-chunked"}[`SPQR.Chunked`] in two steps, and then transfers the bound along the
 composed relation.
 
-1. *The code and {bpref "bridge_braid_model"}[`BraidModel`].* SparsePostQuantumRatchet-verify proves that the code refines
-   `BraidModel`. The transfer needs three more facts, {bpref "bridge_obligations"}[$`\mathsf{BridgeObligations}`]: below the epoch
+1. *The code and {bpref "bridge_braid_model"}[`BraidModel`].* SparsePostQuantumRatchet-verify proves that the code
+   [refines](https://beneficial-ai-foundation.github.io/spqr-blueprint/Every-step-of-the-code-is-a-step-of-the-spec/#--informal-preview-main_theorem--statement) `BraidModel`. The transfer needs three more facts, {bpref "bridge_obligations"}[$`\mathsf{BridgeObligations}`]: below the epoch
    $`2^{64} - 1`, a reachable send succeeds, it uses the bytes of the RNG, and the code accepts
    every message of its run that `BraidModel` accepts. Theorems of SparsePostQuantumRatchet-verify,
    with lemmas of this repository, prove them.

@@ -32,7 +32,8 @@ The facts about the extracted code that the transfer uses.
 :::
 
 $`\mathsf{BridgeObligations}` has three fields, each a statement about the code. Theorems of
-SparsePostQuantumRatchet-verify, with lemmas of this repository, prove them.
+SparsePostQuantumRatchet-verify, with lemmas of this repository, prove them. The main one is the
+[totality of steps](https://beneficial-ai-foundation.github.io/spqr-blueprint/Every-step-of-the-code-is-a-step-of-the-spec/#--informal-preview-step_totality--statement).
 
 :::defTitle "bridge_send_total" "A reachable send succeeds"
 :::
