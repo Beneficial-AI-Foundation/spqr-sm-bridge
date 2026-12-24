@@ -58,19 +58,35 @@ command. The script needs `pdflatex`, and `pdftocairo` or `pdf2svg`.
 
 ## Source files
 
-All files are in `SpqrBridge/`.
+All files are in `SpqrBridge/`. The subfolders follow the chapters of the blueprint.
 
 | File | Content |
 |---|---|
 | `CodeCorrectness.lean` | the main theorem |
-| `RealScheme.lean` | `real_correctness_error_le`, the bound for `realScheme` under `IdealRng` |
-| `Obligations.lean` | `bridgeObligations`, the proof of `BridgeObligations` |
-| `CodeBound.lean` | `BridgeObligations`, the game invariant of the code, the budgeted transfer |
-| `Adapter.lean`, `EpochBound.lean` | the code as an SCKA scheme, and its epoch bound |
-| `RngMonad.lean` | the send program is equal to the extracted `send`, for every RNG |
-| `IdealRng.lean` | `IdealRng`, `send_bridge`, `idealRng_tape` and `realScheme` |
-| `CodePrims.lean`, `CodeParams.lean` | the primitives of the code, and the secure-messaging parameters built from them |
-| `ChunkedRel.lean`, `ChunkedSend*.lean`, `ChunkedRecv*.lean` | the relation between `BraidModel` and `SPQR.Chunked`, with every arm |
-| `PolyCodec.lean` | the Rust erasure code as secure-messaging objects |
-| `PolyDecoderSound.lean`, `PolyEncoderChunk.lean`, `NextChunkWrap.lean` | the Rust erasure code against the interface of secure-messaging |
-| `PotentialTransfer.lean`, `BudgetedPotential.lean` | the transfer of the bound |
+| `Fips203Bound.lean` | the correctness bound with the FIPS 203 failure rate |
+| `Rng/RealScheme.lean` | `real_correctness_error_le`, the bound for `realScheme` under `IdealRng` |
+| `Rng/IdealRng.lean` | `IdealRng`, `send_bridge`, `idealRng_tape` and `realScheme` |
+| `Obligations/Obligations.lean` | `bridgeObligations`, the proof of `BridgeObligations` |
+| `Obligations/CodeBound.lean` | `BridgeObligations`, the game invariant of the code, the budgeted transfer |
+| `Obligations/CodeContracts.lean` | the contracts of the code calls that the proof uses, from the agreement in `Code/CodePrims.lean` |
+| `Code/Adapter.lean`, `Code/EpochBound.lean` | the code as an SCKA scheme, and its epoch bound |
+| `Code/RngMonad.lean` | the extracted `send` equals the send program `sendResult` run with the RNG, for every RNG |
+| `Code/CodePrims.lean`, `Code/CodeParams.lean` | the primitives of the code with their total wrappers, which agree with the code where it succeeds, and the secure-messaging parameters built from them |
+| `Code/SendFacts.lean`, `Code/KeyLength.lean`, `Code/GameInvSteps.lean`, `Code/CodePrimsFacts.lean` | facts about the code |
+| `Relation/ChunkedRel.lean`, `Relation/ChunkedSend*.lean`, `Relation/ChunkedRecv*.lean`, `Relation/ChunkedFacts.lean` | the relation between `BraidModel` and `SPQR.Chunked`, with every arm |
+| `ErasureCode/PolyCodec.lean` | the Rust erasure code as secure-messaging objects |
+| `ErasureCode/Interpolation.lean` | the Lagrange interpolation facts that the decoder and the encoder proofs share |
+| `ErasureCode/PolyDecoderSound.lean`, `ErasureCode/PolyEncoderChunk.lean`, `ErasureCode/NextChunkWrap.lean` | the Rust erasure code against the interface of secure-messaging |
+| `Kem/*.lean` | the KEM of the code against the ML-KEM of VCVio, and the correctness error of the KEM |
+| `Transfer/PotentialTransfer.lean`, `Transfer/PotentialTransferSPQR.lean`, `Transfer/BudgetedPotential.lean` | the transfer of the bound |
+
+## Imports
+
+Each file imports only `SpqrBridge` modules whose declarations it uses. It does not import a
+module that another of its imports already brings, so some modules that it uses come in
+indirectly. `scripts/ImportDeps.lean` finds an import that a module
+does not use. Run it after `lake build`:
+
+```bash
+lake env lean --run scripts/ImportDeps.lean
+```

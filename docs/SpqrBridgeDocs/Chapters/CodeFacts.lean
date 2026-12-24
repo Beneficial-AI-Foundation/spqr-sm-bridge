@@ -28,11 +28,11 @@ tag := "code-facts"
 %%%
 
 :::group "bridge_code_facts"
-The facts about the extracted code that the transfer uses, and their proofs.
+The facts about the extracted code that the transfer uses.
 :::
 
 `BridgeObligations` has three fields, each a statement about the code. Theorems of
-SparsePostQuantumRatchet-verify prove them, with its shape invariant `ShapeInv`.
+SparsePostQuantumRatchet-verify, with lemmas of this repository, prove them.
 
 :::defTitle "bridge_send_total" "A reachable send succeeds"
 :::
@@ -48,7 +48,7 @@ statement 1.
 :::leanPillCaption "A reachable send succeeds"
 :::
 
-```anchor send_total (project := ".") (module := SpqrBridge.Obligations)
+```anchor send_total (project := ".") (module := SpqrBridge.Obligations.Obligations)
 theorem send_total (s : States) (n : ℕ) (buf : Slice Std.U8) (hreach : ReachParty s n)
     (_hep : s.epochOf.val + 1 < 2 ^ 64) (hbuf : buf.length = sendLen s) :
     ∃ out, codeSend s buf = some out
@@ -70,7 +70,7 @@ statement 2.
 :::leanPillCaption "A reachable receive is complete"
 :::
 
-```anchor recv_complete (project := ".") (module := SpqrBridge.Obligations)
+```anchor recv_complete (project := ".") (module := SpqrBridge.Obligations.Obligations)
 theorem recv_complete (s : States) (n : ℕ)
     (σ σ' : BraidModel.State encoding.polynomial.PolyEncoder encoding.polynomial.PolyDecoder)
     (msg : Message) (k : Option Key) (hreach : ReachRecv s msg n) (hσ : Refines s σ)
@@ -79,13 +79,6 @@ theorem recv_complete (s : States) (n : ℕ)
     ∃ out, codeRecv s msg = some out ∧ Refines out.state σ' ∧ out.key.map absKey = k
 ```
 ::::
-
-:::proof "bridge_recv_complete"
-`recv_ok` bounds the epoch of the state, not of the message. The bounds differ only for a stale
-message, which leaves the state unchanged and outputs no key (`codeRecv_stale`), and there
-`recv_refines` applies. For other messages, the bound on the message gives the bound on the state
-(`recv_complete_of_state_epoch`), and `recv_ok` applies with `ShapeInv s`.
-:::
 
 :::defTitle "bridge_send_refines_bytes" "A reachable send uses the bytes of the RNG"
 :::
@@ -103,7 +96,7 @@ statement 5. It names the bytes that `send_refines` leaves open.
 :::leanPillCaption "A reachable send uses the bytes of the RNG"
 :::
 
-```anchor send_refines_bytes (project := ".") (module := SpqrBridge.Obligations)
+```anchor send_refines_bytes (project := ".") (module := SpqrBridge.Obligations.Obligations)
 theorem send_refines_bytes (s : States) (n : ℕ)
     (σ : BraidModel.State encoding.polynomial.PolyEncoder encoding.polynomial.PolyDecoder)
     (buf : Slice Std.U8) (out : v1.chunked.states.Send) (hreach : ReachParty s n)
@@ -132,10 +125,7 @@ theorem send_refines_bytes (s : States) (n : ℕ)
 :::leanPillCaption "The facts hold"
 :::
 
-```anchor bridgeObligations (project := ".") (module := SpqrBridge.Obligations)
+```anchor bridgeObligations (project := ".") (module := SpqrBridge.Obligations.Obligations)
 theorem bridgeObligations : BridgeObligations
 ```
 ::::
-
-*Remark.* A refused send leaves the game unchanged, so the bound alone does not exclude a code
-that refuses every send. `send_total` excludes it.

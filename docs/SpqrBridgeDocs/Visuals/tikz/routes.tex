@@ -6,13 +6,13 @@
 \begin{tikzpicture}[every node/.append style={font=\small}]
   \node[impl, minimum width=3.0cm] (c) at (0, 0) {\textbf{code}\\extracted \code{States}};
   \node[spec, minimum width=3.0cm] (k) at (9, 0) {\textbf{\code{SPQR.Chunked}}\\SM model};
-  \node[spec, minimum width=3.0cm] (b) at (4.5, 2.3) {\textbf{\code{BraidModel}}\\ML-KEM Braid, with\\the code's deviations};
-  \node[proof, below=0.7cm of k] (q) {$\Pr[\text{fail}] \le q\varepsilon$};
+  \node[spec, minimum width=3.0cm] (b) at (4.5, 2.1) {\textbf{\code{BraidModel}}\\ML-KEM Braid, with\\the code's deviations};
+  \node[proof, below=0.7cm of k] (q) {$1 - \Pr[\text{ok}] \le q\varepsilon$};
   \draw[flow, proofc] (k) -- node[right, label, text=proofc] {SM proof} (q);
   \draw[gapc, very thick, dashed] (c) -- node[below=4pt, label, text=gapc]
     {\textbf{route A}: one direct relation} (k);
   \draw[rel] (c) -- node[left=6pt, label, text=proofc, pos=0.5] {\code{Refines}\\spqr-verify} (b.west);
   \draw[rel] (b.east) -- node[right=6pt, label, text=proofc, pos=0.5] {\code{ChunkedRel}\\this repository} (k);
-  \node[label, text=proofc] at (4.5, 0.8) {\textbf{route B}: through \code{BraidModel}};
+  \node[label, text=proofc] at (4.5, 0.75) {\textbf{route B}: through \code{BraidModel}};
 \end{tikzpicture}
 \end{document}

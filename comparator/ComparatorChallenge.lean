@@ -3,11 +3,12 @@ Copyright (c) 2026 Beneficial AI Foundation. All rights reserved.
 Released under MIT license as described in the file LICENSE.
 Authors: Beneficial AI Foundation
 -/
-import SpqrBridge.CodeBound
-import SpqrBridge.IdealRng
-import SpqrBridge.PolyCodec
-import SpqrBridge.SpecPrims
+import SpqrBridge.Obligations.CodeBound
+import SpqrBridge.Code.CodeParams
+import SpqrBridge.Rng.IdealRng
+import SpqrBridge.Kem.SpecPrims
 import SecureMessaging.KEM.MLKEM.Correctness.NoiseModel
+import LatticeCrypto.MLKEM.Concrete.NTT
 
 /-!
 # Challenge for `lake comparator`

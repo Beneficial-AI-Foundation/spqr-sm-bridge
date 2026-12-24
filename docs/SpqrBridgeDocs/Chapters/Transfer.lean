@@ -59,7 +59,7 @@ We write $`s_1 \sim s_2`.
 :::leanPillCaption "related game states"
 :::
 
-```anchor GameRel (project := ".") (module := SpqrBridge.PotentialTransfer)
+```anchor GameRel (project := ".") (module := SpqrBridge.Transfer.PotentialTransfer)
 structure GameRel (RA : StA₁ → StA₂ → Prop) (RB : StB₁ → StB₂ → Prop)
     (RM : Rho₁ → Rho₂ → Prop)
     (s₁ : GameState StA₁ StB₁ I Rho₁) (s₂ : GameState StA₂ StB₂ I Rho₂) : Prop where
@@ -91,7 +91,7 @@ $`S_1`, because it already fails the game of $`S_2`.
 :::leanPillCaption "send results"
 :::
 
-```anchor SendRel (project := ".") (module := SpqrBridge.PotentialTransfer)
+```anchor SendRel (project := ".") (module := SpqrBridge.Transfer.PotentialTransfer)
 def SendRel {St₁ St₂ : Type} (R : St₁ → St₂ → Prop) (RM : Rho₁ → Rho₂ → Prop) :
     Option (Option (ℕ × I) × Rho₁ × ℕ × St₁) → Option (Option (ℕ × I) × Rho₂ × ℕ × St₂) → Prop
   | none, none => True
@@ -103,7 +103,7 @@ def SendRel {St₁ St₂ : Type} (R : St₁ → St₂ → Prop) (RM : Rho₁ →
 :::leanPillCaption "receive results"
 :::
 
-```anchor RecvRel (project := ".") (module := SpqrBridge.PotentialTransfer)
+```anchor RecvRel (project := ".") (module := SpqrBridge.Transfer.PotentialTransfer)
 def RecvRel {St₁ St₂ : Type} (R : St₁ → St₂ → Prop) :
     Option (Option (ℕ × I) × ℕ × St₁) → Option (Option (ℕ × I) × ℕ × St₂) → Prop
   | _, none => True
@@ -124,7 +124,7 @@ An infimum over the empty set is $`\infty`, so a state with no related state has
 :::leanPillCaption "transferred potential"
 :::
 
-```anchor transferPotential (project := ".") (module := SpqrBridge.PotentialTransfer)
+```anchor transferPotential (project := ".") (module := SpqrBridge.Transfer.PotentialTransfer)
 noncomputable def transferPotential (s₁ : GameState StA₁ StB₁ I Rho₁) : ℝ≥0∞ :=
   if s₁.correct then
     min 1 (⨅ (s₂ : GameState StA₂ StB₂ I Rho₂)
@@ -162,7 +162,7 @@ states, recorded messages and send counters of the game state `s` come from one 
 :::leanPillCaption "reachable runs"
 :::
 
-```anchor CodeReach (project := ".") (module := SpqrBridge.Adapter)
+```anchor CodeReach (project := ".") (module := SpqrBridge.Code.Adapter)
 inductive CodeReach : States → States → List Message → List Message → ℕ → Prop
   | init (k : InitKey) : CodeReach (initAState k) (initBState k) [] [] 0
   | sendA {sA sB mA mB n} (buf : Slice Std.U8) (out : v1.chunked.states.Send) :
@@ -182,7 +182,7 @@ inductive CodeReach : States → States → List Message → List Message → �
 :::leanPillCaption "the game invariant of the code"
 :::
 
-```anchor CodeGameInv (project := ".") (module := SpqrBridge.CodeBound)
+```anchor CodeGameInv (project := ".") (module := SpqrBridge.Obligations.CodeBound)
 def CodeGameInv (s : GameState States States (B 32) Message) : Prop :=
   ∃ mA mB, CodeReach s.stA s.stB mA mB (s.nA + s.nB) ∧
     RecordedAs s.msgA s.nA mA ∧ RecordedAs s.msgB s.nB mB
@@ -198,16 +198,6 @@ Let `CodeReach sA sB mA mB n`. Then the epochs of `sA`, of `sB` and of every mes
 plus one is less than $`2^{64}`. Moreover, `CodeGameInv` holds initially, every query keeps it,
 and under it the party epochs are at most $`n_A + n_B + 1` and the message epochs at most
 $`n_A + n_B`.
-
-:::leanPillCaption "epoch budget of a run"
-:::
-
-```anchor epoch_budget (project := ".") (module := SpqrBridge.EpochBound)
-theorem epoch_budget {sA sB : States} {mA mB : List Message} {n q : ℕ}
-    (h : CodeReach sA sB mA mB n) (hn : n ≤ q) (hq64 : q + 2 < 2 ^ 64) :
-    sA.epochOf.val + 1 < 2 ^ 64 ∧ sB.epochOf.val + 1 < 2 ^ 64 ∧
-      ∀ m ∈ mA ++ mB, m.epoch.val + 1 < 2 ^ 64
-```
 ::::
 
 *Remark.* The code's `u64` epochs and the natural-number epochs of `SPQR.Chunked` differ only at
@@ -235,7 +225,7 @@ budget of sends. `BudgetedTransferObligations S₁ S₂ Inv₂ Inv₁ RA RB RM B
 :::leanPillCaption "the budgeted obligations"
 :::
 
-```anchor BudgetedTransferObligations (project := ".") (module := SpqrBridge.CodeBound)
+```anchor BudgetedTransferObligations (project := ".") (module := SpqrBridge.Obligations.CodeBound)
 structure BudgetedTransferObligations
     (S₁ : SCKAScheme ProbComp IK₁ StA₁ StB₁ I Rho₁ Rand₁)
     (S₂ : SCKAScheme ProbComp IK₂ StA₂ StB₂ I Rho₂ Rand₂)
@@ -285,7 +275,7 @@ correctness error at most $`q\varepsilon`.
 :::leanPillCaption "budgeted transfer"
 :::
 
-```anchor correctness_error_le_of_budgeted_transfer (project := ".") (module := SpqrBridge.CodeBound)
+```anchor correctness_error_le_of_budgeted_transfer (project := ".") (module := SpqrBridge.Obligations.CodeBound)
 theorem correctness_error_le_of_budgeted_transfer
     (S₁ : SCKAScheme ProbComp IK₁ StA₁ StB₁ I Rho₁ Rand₁)
     (S₂ : SCKAScheme ProbComp IK₂ StA₂ StB₂ I Rho₂ Rand₂)
@@ -306,15 +296,6 @@ theorem correctness_error_le_of_budgeted_transfer
 ```
 ::::
 
-:::proof "bridge_budgeted_transfer"
-The potential is $`V_1` of {bpref "bridge_transfer_potential"}[]. The remark after that
-definition gives its step premise. The proof indexes the invariant by
-the number $`k` of send queries left (`wp_simulateQ_run_le_budget`):
-$`\mathit{Inv}_1\ s \wedge n_A + n_B + k \le q`. A send raises $`n_A + n_B` by at most one and
-uses one unit of $`k`, and other queries keep $`n_A + n_B` (`nA_add_nB_le`). So a send sees
-$`n_A + n_B < q < \mathit{Bud}`, and every query sees $`n_A + n_B \le q`.
-:::
-
 :::defTitle "bridge_code_obligations" "The code meets the budgeted obligations"
 :::
 
@@ -323,12 +304,10 @@ Let `sampleInitKey` be a distribution on `InitKey`. Then `codeScheme sampleInitK
 `BudgetedTransferObligations` against `smScheme sampleInitKey`,
 with the invariant of `SPQR.correctness_error_le`, the code invariant `CodeGameInv`, the
 relations `RA`, `RA` and `RM`, and the budget $`2^{64} - 2`.
-::::
 
-:::proof "bridge_code_obligations"
-*init* is {uses "bridge_init_rel"}[]. *pres* is `codeGameInv_pres`. For *send*,
-`CodeGameInv` gives `ReachParty` (`reachParty_of_codeGameInv`), and the budget with
-{uses "bridge_epoch_bound"}[] gives the epoch bound, so {uses "bridge_send_chunked"}[] applies.
-For *recv*, `CodeGameInv` gives `ReachRecv` for a recorded message (`reachRecv_of_codeGameInv`),
-so {uses "bridge_receive_chunked"}[] applies.
-:::
+The field *init* comes from {bpref "bridge_init_rel"}[], *send* from
+{bpref "bridge_send_chunked"}[] and *recv* from {bpref "bridge_receive_chunked"}[]. For a send
+below the budget and for a receive up to the budget, {bpref "bridge_epoch_bound"}[] gives the
+epoch bounds that these theorems need. At the budget, a receive uses the bound $`n_A + n_B` on the
+message epochs.
+::::

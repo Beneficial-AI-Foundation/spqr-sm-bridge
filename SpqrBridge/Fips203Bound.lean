@@ -3,9 +3,8 @@ Copyright (c) 2026 Beneficial AI Foundation. All rights reserved.
 Released under MIT license as described in the file LICENSE.
 Authors: Beneficial AI Foundation
 -/
-import SpqrBridge.CodeKemBound
-import SpqrBridge.CodeCorrectness
-import SpqrBridge.RealScheme
+import SpqrBridge.Kem.CodeKemBound
+import SpqrBridge.Rng.RealScheme
 import SecureMessaging.KEM.MLKEM.Correctness.NoiseModel
 
 /-!

@@ -1,15 +1,15 @@
 % directive: bridgeOverviewFigure
-% aria-label: The chain of the proof. The extracted code refines the abstract machine BraidModel, BraidModel is related to the secure-messaging model SPQR.Chunked, and the secure-messaging proof bounds the failure probability by q times epsilon.
+% aria-label: The chain of the proof. The extracted code refines the abstract machine BraidModel (Refines, in SparsePostQuantumRatchet-verify), ChunkedRel (in this repository) relates BraidModel to the secure-messaging model SPQR.Chunked, and the secure-messaging proof, transferred along this chain, bounds 1 minus the probability of success by q times epsilon, for q + 2 < 2^64.
 \documentclass[tikz,border=6pt]{standalone}
 \input{preamble}
 \begin{document}
 \begin{tikzpicture}[every node/.append style={font=\small}]
   \node[impl] (c) {\textbf{code}\\extracted \code{States}};
-  \node[spec, right=1.4cm of c] (b) {\textbf{\code{BraidModel}}\\abstract machine};
-  \node[spec, right=1.4cm of b] (k) {\textbf{\code{SPQR.Chunked}}\\secure-messaging model};
-  \node[proof, right=1.4cm of k] (q) {$\Pr[\text{fail}] \le q\varepsilon$};
-  \draw[rel] (c) -- node[above, label, text=proofc] {refines} (b);
-  \draw[rel] (b) -- node[above, label, text=proofc] {related} (k);
+  \node[spec, right=2.0cm of c] (b) {\textbf{\code{BraidModel}}\\abstract machine};
+  \node[spec, right=2.0cm of b] (k) {\textbf{\code{SPQR.Chunked}}\\secure-messaging model};
+  \node[proof, right=1.4cm of k] (q) {$1 - \Pr[\text{ok}] \le q\varepsilon$\\for $q + 2 < 2^{64}$};
+  \draw[rel] (c) -- node[above, label, text=proofc] {\code{Refines}\\{\tiny (spqr-verify)}} (b);
+  \draw[rel] (b) -- node[above, label, text=proofc] {\code{ChunkedRel}\\{\tiny (this repository)}} (k);
   \draw[flow, proofc] (k) -- node[above, label, text=proofc] {SM proof} (q);
 \end{tikzpicture}
 \end{document}
