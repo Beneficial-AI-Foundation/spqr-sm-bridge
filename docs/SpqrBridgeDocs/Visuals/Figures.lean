@@ -54,7 +54,7 @@ private def bridgeBridgeFigureSvg : String := include_str "figures/bridge.svg"
 def bridgeBridgeFigure : DirectiveExpanderOf Unit
   | (), _ =>
     ``(Block.other
-      (Block.diagram $(quote bridgeBridgeFigureSvg) "100%" "\\textwidth" false) #[])
+      (Block.diagram $(quote bridgeBridgeFigureSvg) "90%" "\\textwidth" false) #[])
 
 /-- SVG of `relations.tex` (SHA-256 prefix `93f2f30aa4b5`). -/
 private def bridgeRelationsFigureSvg : String := include_str "figures/relations.svg"
@@ -96,7 +96,7 @@ def bridgeDecoderFigure : DirectiveExpanderOf Unit
     ``(Block.other
       (Block.diagram $(quote bridgeDecoderFigureSvg) "100%" "\\textwidth" false) #[])
 
-/-- SVG of `trust.tex` (SHA-256 prefix `4640f51d3d51`). -/
+/-- SVG of `trust.tex` (SHA-256 prefix `dfa8be92082f`). -/
 private def bridgeTrustFigureSvg : String := include_str "figures/trust.svg"
 
 /-- Embed `trust.tex` with Verso's SVG renderer. -/
@@ -104,7 +104,7 @@ private def bridgeTrustFigureSvg : String := include_str "figures/trust.svg"
 def bridgeTrustFigure : DirectiveExpanderOf Unit
   | (), _ =>
     ``(Block.other
-      (Block.diagram $(quote bridgeTrustFigureSvg) "100%" "\\textwidth" false) #[])
+      (Block.diagram $(quote bridgeTrustFigureSvg) "75%" "\\textwidth" false) #[])
 
 /-- SVG of `routes.tex` (SHA-256 prefix `e049fd4c337e`). -/
 private def bridgeRoutesFigureSvg : String := include_str "figures/routes.svg"

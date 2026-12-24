@@ -4,10 +4,11 @@ This file is for people who change the proof or the manual.
 
 ## Dependencies
 
-`lakefile.toml` pins `Spqr` at `f9dea52`, the head of SparsePostQuantumRatchet-verify
-[#855](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/pull/855). That
-pull request moves to Lean `v4.36.0` and Aeneas `nightly-2026.12.17-ab0f217`. The commit includes
-the theorems that prove `BridgeObligations`:
+`lakefile.toml` pins `Spqr` at `42bcd44` on `main` of SparsePostQuantumRatchet-verify. That
+commit merges
+[#855](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/pull/855),
+which moves to Lean `v4.36.0` and Aeneas `nightly-2026.12.17-ab0f217`. It includes the theorems
+that prove `BridgeObligations`:
 
 - the refinement with the bytes that `fill_bytes` returned
   ([#830](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/pull/830)),

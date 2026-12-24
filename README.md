@@ -60,7 +60,7 @@ to build the manual, `lake comparator`, the figures and the source files.
 
 | Package | Repository | Branch | Commit |
 |---|---|---|---|
-| `Spqr` | SparsePostQuantumRatchet-verify | PR #855 | `f9dea52` |
+| `Spqr` | SparsePostQuantumRatchet-verify | `main` | `42bcd44` |
 | `SecureMessaging` | secure-messaging | `main` | `5cc3869` |
 
 Both packages use Lean `v4.36.0` and Mathlib `fc4f59e5`. `lakefile.toml` pins both commits.

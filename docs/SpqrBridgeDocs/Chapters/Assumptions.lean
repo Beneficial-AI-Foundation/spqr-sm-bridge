@@ -28,7 +28,7 @@ tag := "assumptions"
 %%%
 
 The theorems rest on two kinds of assumptions. The axioms are visible in Lean, as the output of
-`#print axioms`. The models are definitions, so Lean does not list them.
+`#print axioms`. Lean does not list the specifications, because they are definitions.
 
 ::: bridgeTrustFigure
 :::
@@ -38,53 +38,83 @@ The theorems rest on two kinds of assumptions. The axioms are visible in Lean, a
 Beyond the three standard axioms of Lean, the theorems use two axioms of the trusted base of
 SparsePostQuantumRatchet-verify. Each axiom states a contract of an external Rust function.
 
-* `libcrux_hmac.hmac_sha256_tag32_spec`: if the key and the data fit in a `u32` length,
-  `libcrux_hmac.hmac` with SHA-256 and a requested tag length of 32 returns 32 bytes. The axiom fixes the length of the tag, not its
+* [`libcrux_hmac.hmac_sha256_tag32_spec`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/SrcTranslated/FunsExternal.lean#L1595):
+  if the key and the data fit in a `u32` length,
+  [`libcrux_hmac.hmac`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/SrcTranslated/FunsExternal.lean#L1548) with SHA-256 and a requested tag length of 32 returns 32 bytes. The axiom fixes the length of the tag, not its
   value.
-* `spqr.kdf.hkdf_to_slice_spec`: if the output length is at most $`255 \cdot 32`,
-  `spqr::kdf::hkdf_to_slice` returns the bytes of the Lean model `hkdf` (RFC 5869 with
-  `crypto.HMAC_SHA256`). The Rust function calls the RustCrypto crates `hkdf` and `sha2`.
+* [`spqr.kdf.hkdf_to_slice_spec`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/Spqr/Specs/Kdf/HkdfToSlice.lean#L29):
+  if the output length is at most $`255 \cdot 32`,
+  [`spqr::kdf::hkdf_to_slice`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/SrcTranslated/FunsExternal.lean#L2498) returns the bytes of the Lean specification
+  [`hkdf`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/Spqr/Crypto/Hkdf.lean#L45) (RFC 5869 with
+  [`crypto.HMAC_SHA256`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/Spqr/Crypto/Hkdf.lean#L34)). The Rust function calls the RustCrypto crates [`hkdf`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/Spqr/Crypto/Hkdf.lean#L45) and `sha2`.
 
 *Remark.* The HKDF axiom has no bound on the length of the input key material, but SHA-256
-accepts less than $`2^{64}` bits. The initial key is part of that input, and `InitKey` allows
-lengths up to `usize::MAX - 32`. So for initial keys of about $`2^{61}` bytes or more, the axiom
+accepts less than $`2^{64}` bits. The initial key is part of that input, and {bpref "bridge_code_scheme"}[$`\mathsf{InitKey}`] allows
+lengths up to `usize::MAX - 32`. Therefore, for initial keys of about $`2^{61}` bytes or more, the axiom
 claims more than the Rust code gives.
 
-CI runs `lake comparator` on the main theorems, on `bridgeObligations` and on the three facts
-about the Rust erasure code. It fails if one of them uses another axiom, or if a statement
-differs from the trusted copy in `comparator/ComparatorChallenge.lean`.
+[CI](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/a11cb6b3f7b89e2289a5143c7376e75a8c8e48b0/.github/workflows/ci.yml#L68) runs `lake comparator` on the main theorems, on
+{bpref "bridge_obligations_proof"}[`bridgeObligations`] and on the three facts about the Rust erasure code, as listed in
+[`comparator.json`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/a11cb6b3f7b89e2289a5143c7376e75a8c8e48b0/comparator.json). It fails if one of them uses another axiom, or if a
+statement differs from the trusted copy in
+[`comparator/ComparatorChallenge.lean`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/a11cb6b3f7b89e2289a5143c7376e75a8c8e48b0/comparator/ComparatorChallenge.lean).
 
-# Models
+# Trusted steps
 
-The theorems are about the Lean model of the code. The proof trusts the following steps from
-the Rust code to that model.
+The theorems are about the Lean translation of the code. The proof trusts the following steps
+from the Rust code to that translation.
 
 * *ML-KEM.* In SparsePostQuantumRatchet-verify, the functions of the incremental ML-KEM-768 API
-  of libcrux that the code calls are Lean definitions that follow FIPS 203
-  ({Informal.citet FIPS203}[]), not extractions of libcrux. They are `from_seed`, `pk1`, `pk2`,
-  `sk`, `validate_pk_bytes`, `encapsulate1`, `encapsulate2`, `decapsulate_compressed_key` and
+  of libcrux that the code calls are Lean specifications that follow FIPS 203
+  ({Informal.citet FIPS203}[]), not extractions of libcrux. They are [`from_seed`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/SrcTranslated/FunsExternal.lean#L1745), [`pk1`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/SrcTranslated/FunsExternal.lean#L1775), [`pk2`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/SrcTranslated/FunsExternal.lean#L1814),
+  [`sk`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/SrcTranslated/FunsExternal.lean#L1852), [`validate_pk_bytes`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/SrcTranslated/FunsExternal.lean#L1892), [`encapsulate1`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/SrcTranslated/FunsExternal.lean#L1946), [`encapsulate2`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/SrcTranslated/FunsExternal.lean#L1715), [`decapsulate_compressed_key`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/SrcTranslated/FunsExternal.lean#L2013) and
   the length constants. FIPS 203 does not standardize the
-  incremental API. The model ties it to FIPS 203 through one law: the two stages together give
-  ML-KEM encapsulation. The model stops `SampleNTT` after 1024 byte triples and then uses the
+  incremental API. The specification ties it to FIPS 203 through one law: the two stages together give
+  ML-KEM encapsulation. The specification of [`SampleNTT`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/Spqr/Crypto/Fips203/Sampling/SampleNTT.lean#L159) stops after 1024 byte triples and then uses the
   zero polynomial, as FIPS 203, Appendix B, permits.
-* *Opaque functions.* `Fips203.stdPrimitives` (SHA3 and SHAKE), `crypto.HMAC_SHA256` and
-  `libcrux_hmac.hmac` have no definition. The theorems hold for every function of their type that
+* *Opaque functions.* [`Fips203.stdPrimitives`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/Spqr/Crypto/Fips203/Primitives.lean#L72) (SHA3 and SHAKE), [`crypto.HMAC_SHA256`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/Spqr/Crypto/Hkdf.lean#L34) and
+  [`libcrux_hmac.hmac`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/SrcTranslated/FunsExternal.lean#L1548) have no definition. The theorems hold for every function of their type that
   meets the axioms.
-* *Total wrappers.* `pick` and `fit` make the primitives of the code total.
-  `SpqrBridge/Code/CodePrims.lean` proves that they agree with the code where the code succeeds.
-  `SpqrBridge/Obligations/CodeContracts.lean` applies this to the calls that the proof uses.
-* *The RNG.* `codeScheme` answers each request with uniform bytes, as secure-messaging does.
-  `IdealRng` states this assumption in Lean for a real generator. The chapter
+* *Total wrappers.* secure-messaging needs total primitives, but the code's primitives succeed
+  only on part of their inputs. [$`\mathsf{fit}`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/f306103b119178fc799391af1184fc7c60997652/SpqrBridge/Code/CodePrims.lean#L40)
+  reads a byte list as $`n` bytes and uses zero bytes when the length is wrong.
+  [$`\mathsf{pick}`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/f306103b119178fc799391af1184fc7c60997652/SpqrBridge/Code/CodePrims.lean#L50)
+  chooses a value with a given property when one exists. {bpref "bridge_code_params"}[$`\mathsf{codePrims}`]
+  uses $`\mathsf{fit}` and $`\mathsf{pick}` to make each primitive of the code total.
+  [`codePrims_seededAgrees`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/f306103b119178fc799391af1184fc7c60997652/SpqrBridge/Code/CodePrims.lean#L113)
+  in [`SpqrBridge/Code/CodePrims.lean`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/f306103b119178fc799391af1184fc7c60997652/SpqrBridge/Code/CodePrims.lean) proves that
+  $`\mathsf{codePrims}` agrees with the code wherever the code succeeds.
+  [`SpqrBridge/Obligations/CodeContracts.lean`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/f306103b119178fc799391af1184fc7c60997652/SpqrBridge/Obligations/CodeContracts.lean)
+  proves, for each call that the proof uses, that $`\mathsf{codePrims}` agrees with the code there and that
+  $`\mathsf{fit}` returns its input unchanged.
+* *The RNG.* {bpref "bridge_code_scheme"}[$`\mathsf{codeScheme}`] answers each request with uniform bytes, as secure-messaging does.
+  {bpref "bridge_ideal_rng"}[$`\mathsf{IdealRng}`] states this assumption in Lean for a real generator. The chapter
   {ref "randomness"}[Randomness] lists what stays outside Lean.
 * *The tools.* Charon, Aeneas and its library, VCVio and Lean.
 
-*Remark.* The bound is a statement about the models. A wrong model breaks no premise, because
-both sides of the proof use the same model. $`\varepsilon` is the error of the model of ML-KEM.
-If that model differs from libcrux, the theorems say nothing about the error of libcrux, which
-can be larger than $`\varepsilon`. The adequacy of the models is a separate claim.
+*Remark.* The bound is a statement about the specifications. A wrong specification breaks no
+premise, because both sides of the proof use the same specification. $`\varepsilon` is the error
+of the specification of ML-KEM. If that specification differs from libcrux, the theorems say
+nothing about the error of libcrux, which can be larger than $`\varepsilon`. The adequacy of the
+specifications is a separate claim.
 
 # Limits
 
+* The game is the
+  [correctness experiment](https://beneficial-ai-foundation.github.io/secure-messaging/Sparse-Continuous-Key-Agreement/SCKA-Definitions/#--informal-preview-scka_correctness--statement)
+  of {Informal.citet SCKA25}[], §3.1: monotonic, matching and unique epochs, consistent keys, and
+  a known prefix. The adversary delivers recorded messages in any order and with replay. It does
+  not inject or modify messages.
+* The theorems cover the chunked {ref "models"}[`States`] machine, not the rest of
+  the library, for example serialization or the public API.
+* The number $`2^{-164.8}` for $`\varepsilon` ({bpref "bridge_fips203_correctness"}[]) holds under
+  the hypothesis
+  [$`\mathsf{CoefficientFailureBound}`](https://github.com/Beneficial-AI-Foundation/secure-messaging/blob/5cc3869e0126c69c4816b3c9fe97eaa3f68b3fa0/SecureMessaging/KEM/MLKEM/Correctness/NoiseModel.lean#L206).
+  Without it, the bound is $`q\varepsilon` and gives no number. If the bound on the right side is
+  at least 1, it gives no information.
+* A refused send leaves the game unchanged. Therefore, the bound alone does not exclude a code that
+  refuses every send. {bpref "bridge_send_total"}[] excludes it for a reachable state whose epoch
+  plus one is less than $`2^{64}`.
 * The theorems say nothing about libcrux, `OsRng` or the compiled code beyond the trusted steps
   above.
 * The game runs one step of one party at a time. A crash between sending a message and saving
@@ -96,11 +126,11 @@ can be larger than $`\varepsilon`. The adequacy of the models is a separate clai
   state, except when every word of $`e_2` is 0 or $`-1`: probability
   $`(10/16)^{256} \approx 2^{-173.6}` if the sampler of $`e_2` reads uniform bits. No theorem
   proves this probability.
-* The model writes each coefficient of the 2080-byte encapsulation state in $`[0, q)`, but libcrux
+* The specification writes each coefficient of the 2080-byte encapsulation state in $`[0, q)`, but libcrux
   writes signed 16-bit values
   ([#800](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/issues/800)).
-  The model reads back what it writes, so this difference does not affect the theorems. Statements about the bytes
+  This difference does not affect the theorems, because the specification reads back what it writes. Statements about the bytes
   that libcrux writes do not follow.
-* The model cites libcrux-ml-kem 0.0.7 and libcrux-hmac 0.0.6, but `Cargo.lock` pins 0.0.10 and
+* The specification cites libcrux-ml-kem 0.0.7 and libcrux-hmac 0.0.6, but [`Cargo.lock`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/Cargo.lock) pins 0.0.10 and
   0.0.8. A reading of the source finds the same incremental API, state layout, sampling and
-  serialization in both ML-KEM versions. No proof relates the model to either version.
+  serialization in both ML-KEM versions. No proof relates the specification to either version.

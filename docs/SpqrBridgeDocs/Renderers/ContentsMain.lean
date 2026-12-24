@@ -1,5 +1,5 @@
-import SecureMessagingDocs.Render
+import SpqrBridgeDocs.Render
 import SpqrBridgeDocs.Contents
 
 def main (args : List String) : IO UInt32 :=
-  SecureMessagingDocs.renderManual (%doc SpqrBridgeDocs.Contents) args
+  SpqrBridgeDocs.renderManual (%doc SpqrBridgeDocs.Contents) args

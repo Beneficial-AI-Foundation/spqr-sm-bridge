@@ -26,11 +26,11 @@ tag := "open-work"
   * Where
   * Status
 *
-  * The code refines `BraidModel`
+  * The code refines {ref "models"}[`BraidModel`]
   * SparsePostQuantumRatchet-verify
-  * {bpref "bridge_refinement_theorems"}[Proved]
+  * [Proved](https://beneficial-ai-foundation.github.io/spqr-blueprint/Every-step-of-the-code-is-a-step-of-the-spec/#--informal-preview-main_theorem--statement)
 *
-  * The bound of `SPQR.Chunked` for every sound stream decoder
+  * The bound of {ref "models"}[`SPQR.Chunked`] for every sound stream decoder
   * secure-messaging
   * [Proved](https://beneficial-ai-foundation.github.io/secure-messaging/Sparse-Continuous-Key-Agreement/SPQR/#--informal-preview-spqr_protocol_correctness--statement)
 *
@@ -48,45 +48,48 @@ tag := "open-work"
 *
   * The extracted `send` with a generator
   * This repository
-  * {bpref "bridge_send_bridge"}[Proved], under `IdealRng`
+  * {bpref "bridge_send_bridge"}[Proved], under {bpref "bridge_ideal_rng"}[$`\mathsf{IdealRng}`]
 *
-  * `BridgeObligations`
+  * {bpref "bridge_obligations"}[$`\mathsf{BridgeObligations}`]
   * SparsePostQuantumRatchet-verify #830, #831, #847, and this repository
   * {bpref "bridge_obligations_proof"}[Proved]
 *
   * A number for $`\varepsilon`
   * secure-messaging and this repository
-  * {bpref "bridge_codekem_bound"}[Proved], under {ref "coefficient-failure-bound"}[`CoefficientFailureBound`]
+  * {bpref "bridge_fips203_correctness"}[Proved], under {ref "coefficient-failure-bound"}[$`\mathsf{CoefficientFailureBound}`]
 :::
 
 # The premise of the numerical bound
+%%%
+tag := "coefficient-failure-bound"
+%%%
 
 {bpref "bridge_fips203_correctness"}[] gives $`q \cdot 2^{-164.8}` under
-`CoefficientFailureBound .MLKEM768 concreteNTTRingOps specPrims`. This premise compares the
+$`\mathsf{CoefficientFailureBound}(\textsf{ML-KEM-768}, \mathsf{concreteNTTRingOps}, \mathsf{specPrims})`. This premise compares the
 distribution of the decryption noise in the honest run with the independent-coefficient model of
-FIPS 203. `specPrims` derives the matrix, the secret and the noise from SHA3 and SHAKE, which are
-opaque, so a proof needs a model of these functions, for example as random oracles. secure-messaging has the same open premise for its own
+FIPS 203. {bpref "bridge_fips203_correctness"}[$`\mathsf{specPrims}`] derives the matrix, the secret and the noise from SHA3 and SHAKE, which are
+opaque. Therefore, a proof needs a model of these functions, for example as random oracles. secure-messaging has the same open premise for its own
 ML-KEM-768.
 
-The model of `SampleNTT` stops after 1024 byte triples
+The specification of `SampleNTT` stops after 1024 byte triples
 ([#799](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/issues/799)).
-`specPrims` uses the same model, so the bound needs no extra term for it. Whether libcrux behaves
-the same on such seeds is a question about the model, not about the proof.
+$`\mathsf{specPrims}` uses the same specification. Therefore, the bound needs no extra term for it. Whether libcrux behaves
+the same on such seeds is a question about the specification, not about the proof.
 
 # Transfer of other properties
 
-The method transfers a bound proved by `correctness_error_le_of_potential`. Key secrecy,
+The method transfers a bound proved by {bpref "sm_potential_method"}[`correctness_error_le_of_potential`]. Key secrecy,
 authentication or security against injected messages need more.
 
-A transfer of another property can reuse the relations `ChunkedRel`, `RA` and `RM`, the facts
-about the Rust erasure code, the adapter `codeScheme`, the epoch bound and `bridgeObligations`. The following parts hold
+A transfer of another property can reuse the relations {bpref "bridge_chunked_rel"}[$`\mathsf{ChunkedRel}`], {bpref "bridge_ra"}[$`R_A`] and {bpref "bridge_rm"}[$`R_M`], the facts
+about the Rust erasure code, the adapter {bpref "bridge_code_scheme"}[$`\mathsf{codeScheme}`], the epoch bound and {bpref "bridge_obligations_proof"}[`bridgeObligations`]. The following parts hold
 only for correctness:
 
-* `RecvRel` lets the code do anything when secure-messaging refuses. For authentication, refusing
+* {bpref "bridge_step_rels"}[$`\mathsf{RecvRel}`] lets the code do anything when secure-messaging refuses. For authentication, refusing
   a forged message is the wanted behavior.
 * The *init* obligation compares supports, not distributions.
-* `CodeGameInv` and the epoch bound assume that the other party sent every delivered message.
-* `GameRel` relates only the fields of the correctness game.
+* {bpref "bridge_reach"}[$`\mathsf{CodeGameInv}`] and the epoch bound assume that the other party sent every delivered message.
+* {bpref "bridge_game_rel"}[$`\mathsf{GameRel}`] relates only the fields of the correctness game.
 
 A security property needs a transfer of the form
 $$`\mathrm{Adv}_{\mathrm{code}}(\adv) \le \mathrm{Adv}_{\mathrm{SM}}(\adv') + \delta,`

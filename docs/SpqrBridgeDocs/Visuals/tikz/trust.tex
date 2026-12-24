@@ -1,5 +1,6 @@
 % directive: bridgeTrustFigure
-% aria-label: What the theorem trusts, in six layers. 1. The Lean kernel checks the theorem. 2. Two logical axioms describe HKDF and HMAC. 3. The Lean models of libcrux and of the opaque functions are adequate. 4. The RNG gives uniform bytes, as codeScheme assumes (IdealRng, deployment). 5. The extraction is faithful, with the Rust patches for Aeneas. 6. The tools Charon, Aeneas, VCVio and Lean are correct.
+% width: 75%
+% aria-label: What the theorem trusts, in six layers. 1. The Lean kernel checks the theorem. 2. Two logical axioms describe HKDF and HMAC. 3. The Lean specifications of libcrux and of the opaque functions are adequate. 4. The RNG gives uniform bytes, as codeScheme assumes (IdealRng, deployment). 5. The extraction is faithful, with the Rust patches for Aeneas. 6. The tools Charon, Aeneas, VCVio and Lean are correct.
 \documentclass[tikz,border=6pt]{standalone}
 \input{preamble}
 \begin{document}
@@ -8,7 +9,7 @@
     why/.style={label, text=trustc, anchor=west, align=left, font=\small}]
   \node[proof, layer] (thm) at (0, 0) {the theorem, checked by the Lean kernel};
   \node[trust, layer, below=0.15cm of thm] (l2) {logical axioms: HKDF, HMAC};
-  \node[trust, layer, below=0.15cm of l2] (l3) {model adequacy: FIPS 203 for libcrux, opaque functions};
+  \node[trust, layer, below=0.15cm of l2] (l3) {specification adequacy: FIPS 203 for libcrux, opaque functions};
   \node[trust, layer, below=0.15cm of l3] (l6) {the RNG: \code{codeScheme} answers \code{fill\_bytes} with uniform bytes};
   \node[trust, layer, below=0.15cm of l6] (l4) {the extraction: Rust patches for Aeneas (loops, logging, GF)};
   \node[tool, layer, below=0.15cm of l4] (l5) {tools: Charon, Aeneas and its library, VCVio, Lean};

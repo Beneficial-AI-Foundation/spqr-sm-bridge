@@ -44,28 +44,28 @@ shortTitle := "SpqrBridge"
 SpqrBridge transfers a correctness bound for the chunked SPQR protocol of Signal from a Lean
 model to the code. The repository
 [secure-messaging](https://github.com/Beneficial-AI-Foundation/secure-messaging) proves the bound
-for `SPQR.Chunked`, its own Lean model of the protocol. SpqrBridge transfers this bound to the
+for {ref "models"}[`SPQR.Chunked`], its own Lean model of the protocol. SpqrBridge transfers this bound to the
 *extracted code*: the Lean translation, by Charon and Aeneas, of the state machine of the Rust
 crate [SparsePostQuantumRatchet](https://github.com/signalapp/SparsePostQuantumRatchet) v1.6.0.
 [SparsePostQuantumRatchet-verify](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify)
-produces and verifies this translation. The source is on
+produces and verifies this translation, and its
+[blueprint](https://beneficial-ai-foundation.github.io/spqr-blueprint/) states the results. The source is on
 [GitHub](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge).
 
 *Main result* ({bpref "bridge_code_correctness"}[]). Let $`\adv` be an SCKA correctness
 adversary that makes at most $`q` send queries, with $`q + 2 < 2^{64}`. Then
 $$`1 - \Pr\bigl[\Exp{\textsf{cor}}{\mathsf{codeScheme}}(\adv) = 1\bigr] \le q \cdot \varepsilon,`
-where `codeScheme` ({bpref "bridge_code_scheme"}[]) is `States` as an SCKA scheme with an ideal
+where $`\mathsf{codeScheme}` ({bpref "bridge_code_scheme"}[]) is {ref "models"}[`States`] as an SCKA scheme with an ideal
 random number generator (RNG).
 `States` is the Lean translation of the Rust state machine, which SparsePostQuantumRatchet-verify
 produces with Charon and Aeneas. $`\varepsilon` is the
-correctness error of the code's model of ML-KEM-768. Under the premise
-{ref "coefficient-failure-bound"}[`CoefficientFailureBound`],
-$`\varepsilon \le 2^{-164.8}` ({bpref "bridge_codekem_bound"}[]). No proof of this premise
-exists yet ({ref "open-work"}[Open work]). {bpref "bridge_real_correctness"}[] gives the same
-bound for a real generator that meets the assumption `IdealRng`.
+correctness error of the code's specification of ML-KEM-768. Under the hypothesis
+[$`\mathsf{CoefficientFailureBound}`](https://github.com/Beneficial-AI-Foundation/secure-messaging/blob/5cc3869e0126c69c4816b3c9fe97eaa3f68b3fa0/SecureMessaging/KEM/MLKEM/Correctness/NoiseModel.lean#L206), $`\varepsilon \le 2^{-164.8}`, and hence the bound is $`q \cdot 2^{-164.8}`
+({bpref "bridge_fips203_correctness"}[]). No proof of this hypothesis exists yet
+({ref "open-work"}[Open work]). {bpref "bridge_real_correctness"}[] gives the same bound for a real generator that meets the assumption {bpref "bridge_ideal_rng"}[$`\mathsf{IdealRng}`].
 
-The theorem rests on two axioms about external Rust functions and on Lean models of libcrux
-ML-KEM ({ref "assumptions"}[Assumptions and limits]).
+The theorem rests on two axioms about external Rust functions and on Lean specifications of
+libcrux ML-KEM ({ref "assumptions"}[Assumptions and limits]).
 
 ::: bridgeOverviewFigure
 :::
@@ -86,30 +86,30 @@ secure-messaging for a continuous key agreement: an initial state for each party
   * Definition
   * Repository
 *
-  * {bpref "bridge_code_machine"}[The extracted code]
-  * [`spqr.v1.chunked.states.States`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/f9dea52f8315265567537ef11a75ea4fd46952fd/SrcTranslated/Types.lean#L962)
-  * The Charon and Aeneas translation of `States` in `src/v1/chunked/states.rs`. Deterministic:
+  * {ref "models"}[The extracted code]
+  * [`spqr.v1.chunked.states.States`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/SrcTranslated/Types.lean#L962)
+  * The Charon and Aeneas translation of `States` in [`src/v1/chunked/states.rs`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/src/v1/chunked/states.rs). Deterministic:
     `send` takes an RNG as an argument.
   * SparsePostQuantumRatchet-verify
 *
-  * {bpref "bridge_braid_model"}[`BraidModel`]
-  * [`BraidModel.State`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/f9dea52f8315265567537ef11a75ea4fd46952fd/Spqr/Specs/Braid/StateMachine/Model.lean#L114)
-  * An abstract machine that follows ML-KEM Braid §2.5. `send` takes the random bytes as an
-    argument.
+  * {ref "models"}[`BraidModel`]
+  * [`BraidModel.State`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/Spqr/Specs/Braid/StateMachine/Model.lean#L114)
+  * An [abstract machine](https://beneficial-ai-foundation.github.io/spqr-blueprint/Every-step-of-the-code-is-a-step-of-the-spec/#--informal-preview-abstract_braid--statement) that follows ML-KEM Braid §2.5. `send` takes the random bytes as
+    an argument.
   * SparsePostQuantumRatchet-verify
 *
-  * {ref "model-chunked"}[`SPQR.Chunked`]
+  * {ref "models"}[`SPQR.Chunked`]
   * [`SPQR.Chunked.PartyState`](https://github.com/Beneficial-AI-Foundation/secure-messaging/blob/5cc3869e0126c69c4816b3c9fe97eaa3f68b3fa0/SecureMessaging/SCKA/SPQR/Chunked.lean#L138),
     [`SPQR.scheme`](https://github.com/Beneficial-AI-Foundation/secure-messaging/blob/5cc3869e0126c69c4816b3c9fe97eaa3f68b3fa0/SecureMessaging/SCKA/SPQR/Construction.lean#L128)
   * secure-messaging's model, with typed keys and ciphertexts. `send` is probabilistic.
   * secure-messaging
 *
-  * {bpref "bridge_code_scheme"}[`codeScheme`]
+  * {bpref "bridge_code_scheme"}[$`\mathsf{codeScheme}`]
   * [`SpqrBridge.codeScheme`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/a11cb6b3f7b89e2289a5143c7376e75a8c8e48b0/SpqrBridge/Adapter.lean#L362)
   * The extracted code as an SCKA scheme. Each request for random bytes gets uniform bytes.
   * SpqrBridge
 *
-  * {bpref "bridge_real_scheme"}[`realScheme`]
+  * {bpref "bridge_real_scheme"}[$`\mathsf{realScheme}`]
   * [`SpqrBridge.realScheme`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/a11cb6b3f7b89e2289a5143c7376e75a8c8e48b0/SpqrBridge/IdealRng.lean#L268)
   * The extracted code as an SCKA scheme with a real RNG.
   * SpqrBridge
@@ -120,16 +120,16 @@ Rust code to the extracted code.
 
 # Proof outline
 
-The proof relates the code to `SPQR.Chunked` in two steps, and then transfers the bound along the
+The proof relates the code to {ref "models"}[`SPQR.Chunked`] in two steps, and then transfers the bound along the
 composed relation.
 
-1. *The code and `BraidModel`.* SparsePostQuantumRatchet-verify proves that the code refines
-   `BraidModel`. The transfer needs three more facts, `BridgeObligations`: below the epoch
+1. *The code and {ref "models"}[`BraidModel`].* SparsePostQuantumRatchet-verify proves that the code
+   [refines](https://beneficial-ai-foundation.github.io/spqr-blueprint/Every-step-of-the-code-is-a-step-of-the-spec/#--informal-preview-main_theorem--statement) `BraidModel`. The transfer needs three more facts, {bpref "bridge_obligations"}[$`\mathsf{BridgeObligations}`]: below the epoch
    $`2^{64} - 1`, a reachable send succeeds, it uses the bytes of the RNG, and the code accepts
    every message of its run that `BraidModel` accepts. Theorems of SparsePostQuantumRatchet-verify,
    with lemmas of this repository, prove them.
 2. *`BraidModel` and `SPQR.Chunked`.* SpqrBridge relates `BraidModel` to `SPQR.Chunked` for every
-   transition. The composition is a relation `RA` between code states and secure-messaging states.
+   transition. The composition is a relation {bpref "bridge_ra"}[$`R_A`] between code states and secure-messaging states.
 3. *The bound.* secure-messaging proves its bound with an invariant and a potential. SpqrBridge
    builds a potential for the game of the code from that potential, and shows that it meets the
    same premises while the run stays within a budget of sends.
