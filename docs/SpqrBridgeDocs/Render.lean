@@ -59,15 +59,23 @@ def gamePairCss : String := r#"
 }
 "#
 
+/-- The secure-messaging style clips a `gameCell` (`overflow: hidden`), and a KaTeX array does
+not wrap. Let the body of a cell scroll sideways, so that a narrow screen shows every row. -/
+def gameScrollCss : String := r#"
+.game-cell-body > p {
+  overflow-x: auto;
+}
+"#
+
 /-- The secure-messaging render configuration `_root_.docsConfig`, plus `externalLinkCss`,
-`mainResultCss` and `gamePairCss`. -/
+`mainResultCss`, `gamePairCss` and `gameScrollCss`. -/
 def docsConfig : RenderConfig :=
   let cfg := _root_.docsConfig
   let htmlConfig := cfg.toHtmlConfig
   { cfg with
     toHtmlConfig :=
       { htmlConfig with
-        toHtmlAssets := htmlConfig.toHtmlAssets.combine { extraCss := [externalLinkCss, mainResultCss, gamePairCss] } } }
+        toHtmlAssets := htmlConfig.toHtmlAssets.combine { extraCss := [externalLinkCss, mainResultCss, gamePairCss, gameScrollCss] } } }
 
 private partial def outputDir? : List String → Option System.FilePath
   | "--output" :: path :: _ => some path
