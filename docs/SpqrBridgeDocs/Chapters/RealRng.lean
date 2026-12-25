@@ -31,7 +31,8 @@ tag := "real-generator"
 
 This section states {bpref "bridge_real_correctness"}[]: the bound of
 {bpref "bridge_code_correctness"}[] also holds for {bpref "bridge_real_scheme"}[$`\mathsf{realScheme}`],
-the code with a real generator that meets {bpref "bridge_ideal_rng"}[$`\mathsf{IdealRng}`]. The
+the code with a generator that meets {bpref "bridge_ideal_rng"}[$`\mathsf{IdealRng}`].
+$`\mathsf{IdealRng}` is an idealization that `OsRng` does not meet ({ref "assumptions"}[section 2.3]). The
 Lean proof shows that the correctness games of $`\mathsf{realScheme}` and
 {bpref "bridge_code_scheme"}[$`\mathsf{codeScheme}`] have the same distribution. The first step
 relates the extracted [`send`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/SrcTranslated/Funs.lean#L10501) to the oracle program

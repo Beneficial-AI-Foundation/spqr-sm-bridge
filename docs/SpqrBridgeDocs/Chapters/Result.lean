@@ -71,8 +71,9 @@ theorem code_correctness_error_le (sampleInitKey : ProbComp InitKey)
 
 In {bpref "bridge_code_scheme"}[$`\mathsf{codeScheme}`], the game answers each call of [`fill_bytes`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/SrcTranslated/Types.lean#L175) with uniform bytes. A send calls it
 once for 64 bytes (key generation), once for 32 bytes (the first encapsulation stage), or not at
-all. {bpref "bridge_real_correctness"}[] carries the bound to a real generator that
-meets the assumption {bpref "bridge_ideal_rng"}[$`\mathsf{IdealRng}`].
+all. {bpref "bridge_real_correctness"}[] carries the bound to a generator that
+meets the assumption {bpref "bridge_ideal_rng"}[$`\mathsf{IdealRng}`]. This assumption is exact, and
+`OsRng` does not meet it ({ref "assumptions"}[section 2.3]).
 
 The bound holds for every $`\mathsf{sampleInitKey}`, for example a constant. The proof needs no entropy in
 the initial key.

@@ -358,7 +358,8 @@ theorem idealRng_tape (n : ℕ) : IdealRng tapeRng (tapeSeed n) n
 ```
 
 *Remark* (not proved in Lean). If $`n \ge 1` and $`\mathit{seed}` has fewer than $`256^n` values, no
-generator meets $`\mathsf{IdealRng}(i, \mathit{seed}, n)`.
+generator meets $`\mathsf{IdealRng}(i, \mathit{seed}, n)`. So $`\mathsf{IdealRng}` is an idealization:
+`OsRng` does not meet it ({ref "assumptions"}[section 2.3]).
 
 :::defTitle "bridge_real_scheme" "The scheme with a real generator"
 :::

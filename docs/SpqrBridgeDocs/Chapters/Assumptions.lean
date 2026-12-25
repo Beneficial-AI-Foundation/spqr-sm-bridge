@@ -131,8 +131,18 @@ number := false
   not cover one generator over a whole run.
 * libsignal v0.84.0 creates [`rand::rngs::OsRng`](https://docs.rs/rand_core/0.9.3/rand_core/struct.OsRng.html) in
   [`SessionCipher_EncryptMessage`](https://github.com/signalapp/libsignal/blob/c02859f57552477680fb7928c3c3426193040313/rust/bridge/shared/src/protocol.rs#L1039-L1056) and passes it down to
-  [`spqr::send`](https://github.com/signalapp/libsignal/blob/c02859f57552477680fb7928c3c3426193040313/rust/protocol/src/state/session.rs#L614). `OsRng` calls [`getrandom`](https://docs.rs/getrandom/0.3.3/getrandom/). No theorem connects
-  {bpref "bridge_ideal_rng"}[$`\mathsf{IdealRng}`] to the kernel source.
+  [`spqr::send`](https://github.com/signalapp/libsignal/blob/c02859f57552477680fb7928c3c3426193040313/rust/protocol/src/state/session.rs#L614). `OsRng` calls [`getrandom`](https://docs.rs/getrandom/0.3.3/getrandom/). `OsRng` does not
+  meet {bpref "bridge_ideal_rng"}[$`\mathsf{IdealRng}`]. In the extracted signature, a generator is a
+  value of a type $`R`, and `fill_bytes` is a function of this value and the buffer. `OsRng` is a
+  struct with no fields. So $`R` has one value, $`\mathit{seed}` is the constant value, and
+  `fill_bytes` gives one fixed answer for each buffer. A program that asks for one byte then has
+  one result instead of 256, and $`\mathsf{IdealRng}` fails for the budget 1. The same count rules
+  out every generator whose $`\mathit{seed}` has fewer than $`256^{64}` values, for the budget 64 of
+  one send (the remark after {bpref "bridge_ideal_rng"}[]). Only a generator that holds all its
+  bytes in its state, such as $`\mathsf{tapeRng}`, meets $`\mathsf{IdealRng}`. Therefore,
+  $`\mathsf{IdealRng}` is an idealization, and {bpref "bridge_real_correctness"}[] does not apply to
+  `OsRng`. A real generator needs a computational premise instead, which is open work
+  ({ref "real-generator-premise"}[Appendix B]).
 * {bpref "bridge_real_correctness"}[] relates the sends of the two schemes without the leaked
   randomness ({bpref "bridge_send_bridge"}[`send_bridge`]). A security proof needs the joint
   distribution of the leaked randomness with the message, the key and the next state. Appendix B

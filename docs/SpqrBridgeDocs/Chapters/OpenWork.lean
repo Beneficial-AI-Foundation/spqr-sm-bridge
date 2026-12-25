@@ -50,6 +50,10 @@ tag := "open-work"
   * This repository
   * {bpref "bridge_send_bridge"}[Proved], under {bpref "bridge_ideal_rng"}[$`\mathsf{IdealRng}`]
 *
+  * A premise that a real generator meets
+  * This repository
+  * {ref "real-generator-premise"}[Open]
+*
   * {bpref "bridge_obligations"}[$`\mathsf{BridgeObligations}`]
   * SparsePostQuantumRatchet-verify #830, #831, #847, and this repository
   * {bpref "bridge_obligations"}[Proved]
@@ -76,6 +80,20 @@ The specification of [`SampleNTT`](https://github.com/Beneficial-AI-Foundation/S
 ([#799](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/issues/799)).
 $`\mathsf{specPrims}` uses the same specification. Therefore, the bound needs no extra term for it. Whether libcrux behaves
 the same on such seeds is a question about the specification, not about the proof.
+
+# A premise for a real generator
+%%%
+tag := "real-generator-premise"
+%%%
+
+{bpref "bridge_real_correctness"}[] assumes {bpref "bridge_ideal_rng"}[$`\mathsf{IdealRng}`], which asks
+for exactly uniform answers. `OsRng` and every other generator with a small state do not meet it
+({ref "assumptions"}[section 2.3]). A real generator needs a computational version: a bound
+$`\varepsilon` on the advantage of a stated class of observers that try to tell the generator
+from uniform bytes, and a rule for a failure of `fill_bytes`. The bound on the correctness error
+then gains a term in $`\varepsilon`. For a seeded generator such as `ChaCha20Rng`, a proof can
+start from a PRG or PRF assumption. For `OsRng`, the premise can be an assumption on its interface,
+with $`\varepsilon` as a parameter. None of this exists yet.
 
 # Transfer of other properties
 %%%
