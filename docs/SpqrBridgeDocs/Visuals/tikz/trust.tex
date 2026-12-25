@@ -5,8 +5,8 @@
 \input{preamble}
 \begin{document}
 \begin{tikzpicture}[
-    layer/.style={box, minimum width=9.0cm, minimum height=0.6cm, inner sep=3pt, font=\small},
-    why/.style={label, text=trustc, anchor=west, align=left, font=\small}]
+    layer/.style={box, minimum width=9.6cm, minimum height=0.6cm, inner sep=3pt},
+    why/.style={label, text=trustc, anchor=west, align=left}]
   \node[proof, layer] (thm) at (0, 0) {the theorem, checked by the Lean kernel};
   \node[trust, layer, below=0.15cm of thm] (l2) {logical axioms: HKDF, HMAC};
   \node[trust, layer, below=0.15cm of l2] (l3) {specification adequacy: FIPS 203 for libcrux, opaque functions};

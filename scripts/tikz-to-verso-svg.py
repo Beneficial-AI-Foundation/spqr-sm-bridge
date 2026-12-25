@@ -8,8 +8,10 @@ The first lines of each FIGURE.tex name the Verso directive and the accessible d
     % directive: bridgeOverviewFigure
     % aria-label: The chain of relations from the code to the bound.
 
-An optional line `% width: 75%` sets the HTML width of the figure. The default is `100%`, the
-width of the text.
+The HTML width of a figure is at most the width at which its `\\small` text (9 pt, the font of
+the boxes) has the size of the body text, 1 em. Therefore no figure has larger text than the
+definitions around it. A narrower figure is centered. An optional line `% width: 75%` sets a
+smaller maximum. The default maximum is `100%`, the width of the text.
 
 The script compiles each figure with pdflatex and converts the PDF with `pdftocairo -svg`
 (or `pdf2svg` if `pdftocairo` is missing). It prefixes the SVG ids with the file name, so that
@@ -107,6 +109,18 @@ def clean_svg(svg: str, prefix: str, label: str) -> str:
     return svg.strip() + "\n"
 
 
+# Font size in pt of the box text (`\small` in a 10 pt document). The SVG user unit is 1 pt.
+BOX_FONT_PT = 9
+
+
+def natural_em(svg: str) -> str:
+    """Width in em at which text of `BOX_FONT_PT` points renders at 1 em."""
+    match = re.search(r'viewBox="[-\d.]+ [-\d.]+ ([\d.]+) [\d.]+"', svg)
+    if not match:
+        raise SystemExit("SVG has no viewBox")
+    return f"{float(match.group(1)) / BOX_FONT_PT:.1f}"
+
+
 def main() -> None:
     if len(sys.argv) < 3:
         raise SystemExit(__doc__)
@@ -120,8 +134,10 @@ def main() -> None:
         tex = src.read_text()
         name = header_field(tex, "directive", src)
         label = header_field(tex, "aria-label", src)
-        width = header_field(tex, "width", src, default="100%")
+        max_width = header_field(tex, "width", src, default="100%")
         svg = clean_svg(compile_svg(src.resolve()), src.stem, label)
+        # Verso writes this string into `style="width: ..."`, so the margins center the figure.
+        width = f"min({max_width}, {natural_em(svg)}em); margin-inline: auto"
         (fig_dir / f"{src.stem}.svg").write_text(svg)
         digest = hashlib.sha256(svg.encode()).hexdigest()[:12]
         body.append(FIGURE.format(source=src.name, digest=digest, name=name, stem=src.stem,

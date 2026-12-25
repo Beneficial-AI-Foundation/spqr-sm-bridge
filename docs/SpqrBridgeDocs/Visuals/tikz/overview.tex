@@ -1,15 +1,49 @@
 % directive: bridgeOverviewFigure
-% aria-label: The chain of the proof. The extracted code refines the abstract machine BraidModel (Refines, in SparsePostQuantumRatchet-verify), ChunkedRel (in this repository) relates BraidModel to the secure-messaging model SPQR.Chunked, and the secure-messaging proof, transferred along this chain, bounds 1 minus the probability of success by q times epsilon, for q + 2 < 2^64.
+% aria-label: The map of the proof, in three rows. Machines: the extracted code States refines the abstract machine BraidModel (Refines, from SparsePostQuantumRatchet-verify, with the facts BridgeObligations of section 3.4), and ChunkedRel (section 3.5) relates BraidModel to the secure-messaging model SPQR.Chunked. The composition is the relation R_A of party states, and R_M relates messages (section 3.5). Schemes: codeScheme (section 2.1) is the code as an SCKA scheme with uniform random bytes, and smScheme (section 3.5) is SPQR.scheme of secure-messaging over the code's parameters, that is SPQR.Chunked as an SCKA scheme. BraidModel has no scheme. GameRel (section 3.6) lifts R_A and R_M to the games of the two schemes. Bounds: secure-messaging proves the bound q epsilon for smScheme, with an invariant and a potential (section 3.2). The budgeted transfer (section 3.6) carries this bound to codeScheme, which is Theorem 2.2.1.
 \documentclass[tikz,border=6pt]{standalone}
 \input{preamble}
 \begin{document}
-\begin{tikzpicture}[every node/.append style={font=\small}]
-  \node[impl] (c) {\textbf{code}\\extracted \code{States}};
-  \node[spec, right=2.0cm of c] (b) {\textbf{\code{BraidModel}}\\abstract machine};
-  \node[spec, right=2.0cm of b] (k) {\textbf{\code{SPQR.Chunked}}\\secure-messaging model};
-  \node[proof, right=1.4cm of k] (q) {$1 - \Pr[\text{ok}] \le q\varepsilon$\\for $q + 2 < 2^{64}$};
-  \draw[rel] (c) -- node[above, label, text=proofc] {\code{Refines}\\{\tiny (spqr-verify)}} (b);
-  \draw[rel] (b) -- node[above, label, text=proofc] {\code{ChunkedRel}\\{\tiny (this repository)}} (k);
-  \draw[flow, proofc] (k) -- node[above, label, text=proofc] {SM proof} (q);
+\begin{tikzpicture}[lab/.style={label}]
+  % Columns: the code on the left, secure-messaging on the right.
+  \def\xl{0}
+  \def\xm{6.0}
+  \def\xr{12.0}
+  \def\ym{0}
+  \def\ys{-3.2}
+  \def\yb{-6.0}
+
+  % Row labels.
+  \foreach \y/\t in {\ym/machines, \ys/schemes, \yb/bounds}
+    \node[anchor=east, font=\small\itshape, text=trustc] at (-1.9, \y) {\t};
+
+  % Machines.
+  \node[impl, minimum width=3.2cm] (c) at (\xl, \ym) {\textbf{code}\\extracted \code{States}\src{spqr-verify}};
+  \node[spec, minimum width=3.2cm] (b) at (\xm, \ym) {\code{BraidModel}\\abstract machine\src{spqr-verify}};
+  \node[spec, minimum width=3.2cm] (k) at (\xr, \ym) {\code{SPQR.Chunked}\\model\src{secure-messaging}};
+  \draw[rel] (c) -- node[below=2pt, lab, text=proofc]
+    {\code{Refines}\\(spqr-verify)\\+ \code{BridgeObligations}\\(§3.4)} (b);
+  \draw[rel] (b) -- node[below=2pt, lab, text=proofc] {\code{ChunkedRel}\\(§3.5)} (k);
+  \draw[decorate, decoration={brace, amplitude=6pt}, proofc, thick]
+    ($(c.west |- k.north)+(0,0.15)$) -- ($(k.north east)+(0,0.15)$)
+    node[midway, above=7pt, lab, text=proofc]
+      {$R_A$: party states, through some \code{BraidModel} state\\$R_M$: messages (§3.5)};
+
+  % Schemes.
+  \node[impl, minimum width=3.2cm] (cs) at (\xl, \ys) {\code{codeScheme}\\uniform random bytes};
+  \node[spec, minimum width=3.2cm] (ss) at (\xr, \ys) {\code{smScheme}\\the code's parameters\src{SPQR.scheme from secure-messaging}};
+  \draw[flow] (c) -- node[left, lab] {§2.1} (cs);
+  \draw[flow] (k) -- node[left, lab] {§3.5} (ss);
+  \draw[rel] (cs) -- node[above, lab, text=proofc]
+    {\code{GameRel} (§3.6)\\game states related by $R_A$, $R_M$} (ss);
+
+  % Bounds.
+  \node[proof, minimum width=3.2cm] (t) at (\xl, \yb)
+    {\textbf{Theorem 2.2.1}\\$1 - \Pr[\text{ok}] \le q\varepsilon$};
+  \node[proof, minimum width=3.2cm] (sm) at (\xr, \yb)
+    {bound for \code{SPQR.scheme}\\$1 - \Pr[\text{ok}] \le q\varepsilon$\src{secure-messaging}};
+  \draw[trustc, thick] (cs) -- (t);
+  \draw[trustc, thick] (ss) -- node[left, lab, text=ink] {invariant,\\potential (§3.2)} (sm);
+  \draw[flow, proofc, very thick] (sm) -- node[above, lab, text=proofc]
+    {budgeted transfer (§3.6)} node[below, lab, text=proofc] {for $q + 2 < 2^{64}$} (t);
 \end{tikzpicture}
 \end{document}

@@ -3,26 +3,24 @@
 \documentclass[tikz,border=6pt]{standalone}
 \input{preamble}
 \begin{document}
-\begin{tikzpicture}[every node/.append style={font=\scriptsize}]
-  \node[impl, text width=5.4cm] (rust) at (0, 3.4) {Rust code (SparsePostQuantumRatchet)};
-  \node[impl, text width=5.4cm] (lean) at (0, 1.7) {Lean code (Aeneas extraction)};
-  \node[spec, text width=5.4cm] (braid) at (0, -1.4) {\code{BraidModel}: ML-KEM Braid,\\with the code's deviations};
+\begin{tikzpicture}
+  \node[impl, text width=5.4cm] (rust) at (0, 3.4) {Rust code\src{SparsePostQuantumRatchet}};
+  \node[impl, text width=5.4cm] (lean) at (0, 1.7) {Lean code (Aeneas extraction)\src{spqr-verify}};
+  \node[spec, text width=5.4cm] (braid) at (0, -1.4) {\code{BraidModel}: ML-KEM Braid,\\with the code's deviations\src{spqr-verify}};
   \draw[flow] (rust) -- node[right, label] {Aeneas} (lean);
   \draw[rel] (lean.south) -- node[pos=0.3, right, label, text=proofc, align=left]
     {the code refines \code{BraidModel}: successful step $\Rightarrow$\\\code{BraidModel} step for \emph{some} randomness} (braid.north);
 
-  \node[spec, text width=4.4cm] (chunked) at (10.5, -1.4) {\code{SPQR.Chunked}: SM model\\of the code};
-  \node[proof, text width=3.6cm, font=\scriptsize] (bound) at (10.5, -3.6) {SM bound $1 - \Pr[\text{ok}] \le q\varepsilon$};
+  \node[spec, text width=4.4cm] (chunked) at (10.5, -1.4) {\code{SPQR.Chunked}: SM model\\of the code\src{secure-messaging}};
+  \node[proof, text width=3.6cm] (bound) at (10.5, -3.6) {SM bound $1 - \Pr[\text{ok}] \le q\varepsilon$\src{secure-messaging}};
   \draw[flow, proofc] (chunked) -- node[right, label, text=proofc] {SM proof} (bound);
 
   \node[gap, text width=2.2cm] (g) at (5.5, -1.4) {no link between the two};
   \draw[gapc, dashed, thick] (braid.east) -- (g.west);
   \draw[gapc, dashed, thick] (g.east) -- (chunked.west);
 
-  \node[label, text=trustc] at (0, 4.2) {SparsePostQuantumRatchet-verify};
-  \node[label, text=trustc] at (10.5, -0.6) {secure-messaging (SM)};
 
-  \begin{scope}[shift={(8.6, 3.4)}, every node/.append style={font=\tiny, anchor=west, text=ink}]
+  \begin{scope}[shift={(8.6, 3.4)}, every node/.append style={anchor=west, text=ink}]
     \draw[rel] (0, 0) -- (0.8, 0) node[right] {proved relation between states};
     \draw[flow, proofc] (0, -0.4) -- (0.8, -0.4) node[right] {proof of a bound};
   \end{scope}

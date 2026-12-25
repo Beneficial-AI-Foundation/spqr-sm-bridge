@@ -3,22 +3,22 @@
 \documentclass[tikz,border=6pt]{standalone}
 \input{preamble}
 \begin{document}
-\begin{tikzpicture}[every node/.append style={font=\small}]
-  \node[impl, minimum width=2.8cm] (s) at (0, 0) {code state $s$};
-  \node[spec, minimum width=2.8cm] (sg) at (5.5, 0) {\code{BraidModel} state $\sigma$};
-  \node[spec, minimum width=2.8cm] (st) at (11, 0) {\code{SPQR.Chunked} state $t$};
+\begin{tikzpicture}
+  \node[impl, minimum width=2.8cm] (s) at (0, 0) {code state $s$\src{spqr-verify}};
+  \node[spec, minimum width=2.8cm] (sg) at (5.5, 0) {\code{BraidModel} state $\sigma$\src{spqr-verify}};
+  \node[spec, minimum width=2.8cm] (st) at (11, 0) {\code{SPQR.Chunked} state $t$\src{secure-messaging}};
   \draw[rel] (s) -- node[above, label, text=proofc] {\code{Refines}\\spqr-verify} (sg);
   \draw[rel] (sg) -- node[above, label, text=proofc] {\code{ChunkedRel}\\this repository} (st);
   \draw[decorate, decoration={brace, mirror, amplitude=6pt}, proofc, thick]
     ($(s.south west)+(0,-0.2)$) -- ($(st.south east)+(0,-0.2)$)
-    node[midway, below=8pt, label, text=proofc] {state relation: $RA\;s\;t \iff \exists \sigma,\ \code{Refines}\ s\ \sigma \wedge \code{ChunkedRel}\ \sigma\ t$\\
-      {\tiny \code{ChunkedRel}: the same one of the eleven states, with equal values, a 32-byte MAC key,}\\{\tiny each encoder counter equal to SM's counter modulo $2^{32}$}};
-  \node[impl, minimum width=2.8cm] (m) at (0, -3.4) {code msg $m$};
-  \node[spec, minimum width=2.8cm] (mt) at (11, -3.4) {\code{SPQR.Chunked} msg $m'$};
+    node[midway, below=8pt, label, text=proofc] {state relation:\\$RA\;s\;t \iff \exists \sigma,\ \code{Refines}\ s\ \sigma \wedge \code{ChunkedRel}\ \sigma\ t$\\
+      {\code{ChunkedRel}: the same one of the eleven states, with equal values,}\\{a 32-byte MAC key, each encoder counter equal to SM's counter modulo $2^{32}$}};
+  \node[impl, minimum width=2.8cm] (m) at (0, -4.2) {code msg $m$\src{spqr-verify}};
+  \node[spec, minimum width=2.8cm] (mt) at (11, -4.2) {\code{SPQR.Chunked} msg $m'$\src{secure-messaging}};
   \draw[rel] (m) -- node[above, label, text=proofc] {$RM$\\this repository} (mt);
   \draw[decorate, decoration={brace, mirror, amplitude=6pt}, proofc, thick]
     ($(m.south west)+(0,-0.2)$) -- ($(mt.south east)+(0,-0.2)$)
-    node[midway, below=8pt, label, text=proofc] {message relation: $RM\;m\;m' \iff m.\code{epoch} = m'.\code{epoch} \wedge \code{PayloadRel}\ m.\code{payload}\ m'.\code{payload}$\\
-      {\tiny \code{PayloadRel}: the same kind (\code{Ct1Ack false} as \code{none}), each chunk $c$ as $(c.\code{index}, c.\code{data})$}};
+    node[midway, below=8pt, label, text=proofc] {message relation:\\$RM\;m\;m' \iff m.\code{epoch} = m'.\code{epoch} \wedge \code{PayloadRel}\ m.\code{payload}\ m'.\code{payload}$\\
+      {\code{PayloadRel}: the same kind (\code{Ct1Ack false} as \code{none}),}\\{each chunk $c$ as $(c.\code{index}, c.\code{data})$}};
 \end{tikzpicture}
 \end{document}

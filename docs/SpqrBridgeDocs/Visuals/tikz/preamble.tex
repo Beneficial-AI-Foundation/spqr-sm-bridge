@@ -15,8 +15,15 @@
 \definecolor{ink}{HTML}{1A202C}
 \definecolor{paper}{HTML}{FFFFFF}
 
+% The project that provides a box, as a last line of the box. A box without it belongs to this
+% repository.
+\newcommand{\src}[1]{\\[1pt]{\scriptsize\itshape\color{trustc}#1}}
+
+% All text of a figure is \small, the size that scripts/tikz-to-verso-svg.py renders at the size
+% of the body text. Only the provenance line \src is smaller.
 \tikzset{
   >={Stealth[length=2.4mm]},
+  every node/.style={font=\small},
   box/.style={draw, rounded corners=3pt, thick, align=center, inner sep=5pt, font=\small},
   spec/.style={box, draw=refc, fill=refc!8},
   impl/.style={box, draw=realc, fill=realc!8},
@@ -27,7 +34,7 @@
   flow/.style={->, thick, ink!70},
   proved/.style={<->, very thick, proofc},
   rel/.style={-, very thick, proofc, dashed},
-  label/.style={font=\scriptsize, align=center},
+  label/.style={font=\small, align=center},
 }
 
 \newcommand{\code}[1]{\texttt{#1}}
