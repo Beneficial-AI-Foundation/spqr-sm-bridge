@@ -10,7 +10,7 @@ import SpqrBridge.Transfer.PotentialTransfer
 
 `correctness_error_le_of_transfer` needs the step obligations on every related state. This file
 weakens that: the obligations need to hold only on states of `S₁` that meet an invariant `Inv₁`,
-and a send only below a budget `Bud` of successful sends, a receive up to it.
+and a send only below a `budget` of successful sends, a receive up to it.
 
 The potential method of SM (`wp_simulateQ_run_le`) has a fixed invariant. Here the invariant is
 indexed by the number `k` of send queries that the adversary has left
@@ -221,8 +221,8 @@ end Step
 /-- Let `S₂` satisfy the premises of `SCKAScheme.correctness_error_le_of_potential` with invariant
 `Inv₂`, potential `V₂` and error `ε`. Let `S₁` have an invariant `Inv₁` that holds initially and
 that every query keeps. Assume the step obligations of `TransferObligations` on states that meet
-`Inv₁`, for a send only if `nA + nB < Bud`, for a receive only if `nA + nB ≤ Bud`. Then every
-adversary against `S₁` with at most `q < Bud` send queries causes a false correctness flag with
+`Inv₁`, for a send only if `nA + nB < budget`, for a receive only if `nA + nB ≤ budget`. Then every
+adversary against `S₁` with at most `q < budget` send queries causes a false correctness flag with
 probability at most `q · ε`. -/
 theorem correctness_error_le_of_budgeted_steps [DecidableEq I]
     (S₁ : SCKAScheme ProbComp IK₁ StA₁ StB₁ I Rho₁ Rand₁)
@@ -237,7 +237,7 @@ theorem correctness_error_le_of_budgeted_steps [DecidableEq I]
       wp ((sckaCorrectnessImpl S₂ t).run s) (fun z => V₂ z.2) ≤
         V₂ s + if isSendQuery (Rho := Rho₂) t then ε else 0)
     (Inv₁ : GameState StA₁ StB₁ I Rho₁ → Prop)
-    (RA : StA₁ → StA₂ → Prop) (RB : StB₁ → StB₂ → Prop) (RM : Rho₁ → Rho₂ → Prop) (Bud : ℕ)
+    (RA : StA₁ → StA₂ → Prop) (RB : StB₁ → StB₂ → Prop) (RM : Rho₁ → Rho₂ → Prop) (budget : ℕ)
     (init : ∀ ik₁ ∈ support S₁.initKeyGen, ∀ stA₁ ∈ support (S₁.initA ik₁),
       ∀ stB₁ ∈ support (S₁.initB ik₁),
         Inv₁ (initGameState stA₁ stB₁) ∧
@@ -245,22 +245,22 @@ theorem correctness_error_le_of_budgeted_steps [DecidableEq I]
           ∃ stB₂ ∈ support (S₂.initB ik₂), RA stA₁ stA₂ ∧ RB stB₁ stB₂)
     (pres : QueryImpl.PreservesInv (sckaCorrectnessImpl S₁) Inv₁)
     (sendA : ∀ ik₂ (s₁ : GameState StA₁ StB₁ I Rho₁) (s₂ : GameState StA₂ StB₂ I Rho₂),
-      s₁.correct = true → Inv₁ s₁ → s₁.nA + s₁.nB < Bud → GameRel RA RB RM s₁ s₂ →
+      s₁.correct = true → Inv₁ s₁ → s₁.nA + s₁.nB < budget → GameRel RA RB RM s₁ s₂ →
         Inv₂ ik₂ s₂ → RelTriple (S₁.sendA s₁.stA) (S₂.sendA s₂.stA) (SendRel RA RM))
     (sendB : ∀ ik₂ (s₁ : GameState StA₁ StB₁ I Rho₁) (s₂ : GameState StA₂ StB₂ I Rho₂),
-      s₁.correct = true → Inv₁ s₁ → s₁.nA + s₁.nB < Bud → GameRel RA RB RM s₁ s₂ →
+      s₁.correct = true → Inv₁ s₁ → s₁.nA + s₁.nB < budget → GameRel RA RB RM s₁ s₂ →
         Inv₂ ik₂ s₂ → RelTriple (S₁.sendB s₁.stB) (S₂.sendB s₂.stB) (SendRel RB RM))
     (recvA : ∀ ik₂ (s₁ : GameState StA₁ StB₁ I Rho₁) (s₂ : GameState StA₂ StB₂ I Rho₂)
       (n tsnd : ℕ) (ρ₁ : Rho₁) (ρ₂ : Rho₂),
-      s₁.correct = true → Inv₁ s₁ → s₁.nA + s₁.nB ≤ Bud → GameRel RA RB RM s₁ s₂ →
+      s₁.correct = true → Inv₁ s₁ → s₁.nA + s₁.nB ≤ budget → GameRel RA RB RM s₁ s₂ →
         Inv₂ ik₂ s₂ → s₁.msgB n = some (ρ₁, tsnd) → s₂.msgB n = some (ρ₂, tsnd) → RM ρ₁ ρ₂ →
           RecvRel RA (S₁.recvA s₁.stA ρ₁) (S₂.recvA s₂.stA ρ₂))
     (recvB : ∀ ik₂ (s₁ : GameState StA₁ StB₁ I Rho₁) (s₂ : GameState StA₂ StB₂ I Rho₂)
       (n tsnd : ℕ) (ρ₁ : Rho₁) (ρ₂ : Rho₂),
-      s₁.correct = true → Inv₁ s₁ → s₁.nA + s₁.nB ≤ Bud → GameRel RA RB RM s₁ s₂ →
+      s₁.correct = true → Inv₁ s₁ → s₁.nA + s₁.nB ≤ budget → GameRel RA RB RM s₁ s₂ →
         Inv₂ ik₂ s₂ → s₁.msgA n = some (ρ₁, tsnd) → s₂.msgA n = some (ρ₂, tsnd) → RM ρ₁ ρ₂ →
           RecvRel RB (S₁.recvB s₁.stB ρ₁) (S₂.recvB s₂.stB ρ₂))
-    (adv : SCKACorrectnessAdversary Rho₁) (q : ℕ) (hq : SendQueryBound adv q) (hqB : q < Bud) :
+    (adv : SCKACorrectnessAdversary Rho₁) (q : ℕ) (hq : SendQueryBound adv q) (hqB : q < budget) :
     1 - Pr{let x ← correctnessExp S₁ adv}[x = true] ≤ q * ε := by
   -- The invariant with `k` send queries left.
   let Inv : ℕ → GameState StA₁ StB₁ I Rho₁ → Prop := fun k s => Inv₁ s ∧ s.nA + s.nB + k ≤ q
@@ -290,7 +290,7 @@ theorem correctness_error_le_of_budgeted_steps [DecidableEq I]
           wp ((sckaCorrectnessImpl S₁ t).run s₁) (fun z => V z.2) ≤
             V₂ s₂ + if isSendQuery (Rho := Rho₁) t = true then ε else 0 := by
         intro s₂ ik₂ h hinv
-        have hbud : s₁.nA + s₁.nB ≤ Bud := by omega
+        have hbud : s₁.nA + s₁.nB ≤ budget := by omega
         have hst := step_relTriple_of (S₁ := S₁) (S₂ := S₂) t s₁ s₂ h
           (fun ht => sendA ik₂ s₁ s₂ hc hI (by have := hallow ht; omega) h hinv)
           (fun ht => sendB ik₂ s₁ s₂ hc hI (by have := hallow ht; omega) h hinv)

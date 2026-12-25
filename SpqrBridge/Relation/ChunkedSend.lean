@@ -93,18 +93,18 @@ theorem sendRel_of_braid (hB : BridgeObligations) (s : States) (n : ℕ) (σ : B
         · exact Subtype.ext hk.2.symm
     · rw [hse]; rfl
 
-/-- Let `K` be 3, 5, 30 or 36, and let `EncRel K hK hKN cd enc es`. Then
+/-- Let `K` be 3, 5, 30 or 36, and let `EncRel K hK hKN codec enc es`. Then
 `codePrims.nextChunk enc = (c, enc')` for some `c` and `enc'` with
-`es.nextChunk.1 = chunkOfCode c` and `EncRel K hK hKN cd enc' es.nextChunk.2`. -/
+`es.nextChunk.1 = chunkOfCode c` and `EncRel K hK hKN codec enc' es.nextChunk.2`. -/
 theorem encStep {M : Type} (K : ℕ) (hK : 0 < K) (hKN : K ≤ 2 ^ 16)
-    (cd : L2.Codec M K) (hKadm : K = 3 ∨ K = 5 ∨ K = 30 ∨ K = 36)
+    (codec : L2.Codec M K) (hKadm : K = 3 ∨ K = 5 ∨ K = 30 ∨ K = 36)
     (enc : encoding.polynomial.PolyEncoder) (es : EncoderState M L2.Sym)
-    (h : EncRel K hK hKN cd enc es) :
+    (h : EncRel K hK hKN codec enc es) :
     ∃ c enc', codePrims.nextChunk enc = (c, enc') ∧ es.nextChunk.1 = chunkOfCode c ∧
-      EncRel K hK hKN cd enc' es.nextChunk.2 := by
+      EncRel K hK hKN codec enc' es.nextChunk.2 := by
   obtain ⟨hecp, hinv, hidx⟩ := h
   obtain ⟨c, enc', hnc, hc, hinv', hidx'⟩ :=
-    next_chunk_wrap K hK hKN cd es.payload es.nextIndex enc hKadm hinv hidx
+    next_chunk_wrap K hK hKN codec es.payload es.nextIndex enc hKadm hinv hidx
   refine ⟨c, enc', pick_eq_of hnc fun _ h' => ok_inj h' hnc, ?_, hecp, hinv', hidx'⟩
   simp only [EncoderState.nextChunk, hecp]
   exact hc.symm

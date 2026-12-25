@@ -157,12 +157,12 @@ structure Codec (M : Type) (K : ℕ) where
   parse_ser : ∀ p, parse (ser p) = some p
 
 /-- The erasure-coded payload scheme of one stream of the code. -/
-noncomputable def ecp {M : Type} (K : ℕ) (hK : 0 < K) (hKN : K ≤ 2 ^ 16) (cd : Codec M K) :
+noncomputable def ecp {M : Type} (K : ℕ) (hK : 0 < K) (hKN : K ≤ 2 ^ 16) (codec : Codec M K) :
     ErasureCodePayload M Sym where
   ec := ec K hK hKN
-  serialize := cd.ser
-  parse := cd.parse
-  parse_serialize := cd.parse_ser
+  serialize := codec.ser
+  parse := codec.parse
+  parse_serialize := codec.parse_ser
 
 /-! ## The code's decoder as a stream decoder -/
 
@@ -222,14 +222,14 @@ open spqr.encoding.polynomial.PolyDecoder.Insts.SpqrEncodingDecoder in
 leaves the state unchanged and a failing or empty `decoded_message` gives `none`; neither
 happens from honest states. -/
 noncomputable def polyStreamDecoder {M : Type} (K : ℕ) (hKN : K ≤ 2 ^ 16)
-    (cd : Codec M K) : ErasureCodePayload.Streaming.StreamDecoder M Sym where
+    (codec : Codec M K) : ErasureCodePayload.Streaming.StreamDecoder M Sym where
   D := PolyDecoder
   empty := emptyDecoder K (by have := usize_max_ge; omega)
   addChunk d c := match (add_chunk d (toChunk c.1 c.2)).match with
     | .ok d' => d'
     | _ => d
   decodedPayload d := match (decoded_message d).match with
-    | .ok (some v) => cd.parse (unflatten K v.val)
+    | .ok (some v) => codec.parse (unflatten K v.val)
     | _ => none
 
 /-! ## The encoder invariant -/

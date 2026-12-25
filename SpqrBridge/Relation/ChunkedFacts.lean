@@ -63,13 +63,13 @@ theorem toChunk_chunkOfCode (c : encoding.Chunk) :
 /-- One decoder step on a well-formed decoder: `add_chunk` succeeds, the result is
 well-formed, and `decoded_message` succeeds on it. Both `codePrims` and `polyStreamDecoder`
 then return the code's values. -/
-theorem decStep {M : Type} (K : ℕ) (hKN : K ≤ 2 ^ 16) (cd : L2.Codec M K)
+theorem decStep {M : Type} (K : ℕ) (hKN : K ≤ 2 ^ 16) (codec : L2.Codec M K)
     (d : encoding.polynomial.PolyDecoder) (hwf : DecWF K d) (c : encoding.Chunk) :
     ∃ d', add_chunk d c = ok d' ∧ codePrims.addChunk d c = d' ∧
-      (L2.polyStreamDecoder K hKN cd).addChunk d (chunkOfCode c) = d' ∧ DecWF K d' ∧
+      (L2.polyStreamDecoder K hKN codec).addChunk d (chunkOfCode c) = d' ∧ DecWF K d' ∧
       ∃ r, decoded_message d' = ok r ∧ codePrims.message d' = r.map (·.val) ∧
-        (L2.polyStreamDecoder K hKN cd).decodedPayload d' =
-          r.bind (fun v => cd.parse (L2.unflatten K v.val)) ∧
+        (L2.polyStreamDecoder K hKN codec).decodedPayload d' =
+          r.bind (fun v => codec.parse (L2.unflatten K v.val)) ∧
         ∀ v ∈ r, v.val.length = 32 * K := by
   have hmax := L2.usize_max_ge
   have hcap : ∀ k, k < 16 → (d.pts[k]!).length + 17 ≤ Usize.max := by
@@ -98,8 +98,8 @@ theorem decStep {M : Type} (K : ℕ) (hKN : K ≤ 2 ^ 16) (cd : L2.Codec M K)
     ring
 
 /-- The empty decoder of `polyStreamDecoder` is well-formed. -/
-theorem decWF_empty {M : Type} (K : ℕ) (hKN : K ≤ 2 ^ 16) (cd : L2.Codec M K) :
-    DecWF K (L2.polyStreamDecoder K hKN cd).empty := by
+theorem decWF_empty {M : Type} (K : ℕ) (hKN : K ≤ 2 ^ 16) (codec : L2.Codec M K) :
+    DecWF K (L2.polyStreamDecoder K hKN codec).empty := by
   refine ⟨?_, ?_⟩
   · simp only [L2.polyStreamDecoder, L2.emptyDecoder, UScalar.ofNatCore_val_eq]
   · apply encoding.polynomial.PolyDecoder.PointsValid_of_forall_nil
@@ -185,8 +185,8 @@ theorem codePrims_decaps_length (dk ct1 ct2 : Bytes) (h1 : dk.length = 2400)
     (by simp only [alloc.vec.Vec.length, e3, h3])) hssv).2
 
 /-- `Decoder.new(32 K)` is the empty decoder of `polyStreamDecoder`. -/
-theorem codePrims_decoderNew {M : Type} (K : ℕ) (hKN : K ≤ 2 ^ 16) (cd : L2.Codec M K) :
-    codePrims.decoderNew (32 * K) = (L2.polyStreamDecoder K hKN cd).empty := by
+theorem codePrims_decoderNew {M : Type} (K : ℕ) (hKN : K ≤ 2 ^ 16) (codec : L2.Codec M K) :
+    codePrims.decoderNew (32 * K) = (L2.polyStreamDecoder K hKN codec).empty := by
   have hmax := L2.usize_max_ge
   have hK : 16 * K ≤ Usize.max := by omega
   have h32 : 32 * K ≤ Usize.max := by omega
