@@ -71,8 +71,10 @@ The proof has three steps.
    [`BraidModel`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/Spqr/Specs/Braid/StateMachine/Model.lean#L30), and {ref "relation"}[section 3.5] relates `BraidModel` to `SPQR.Chunked` by
    [`ChunkedRel`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/56d9fa08abc4f51613ddbf6ceb23bbcae723a01d/SpqrBridge/Relation/ChunkedRel.lean#L93). The composition of the two relations is the relation
    {bpref "bridge_ra"}[$`R_A`] of party states, and {bpref "bridge_rm"}[$`R_M`] relates the
-   messages. `BraidModel` has no scheme. It occurs only inside $`R_A`. On states related by
-   $`R_A`, the two schemes take the same send and receive steps
+   messages. `BraidModel` has no scheme. It occurs only inside $`R_A`. Assume
+   $`\mathsf{BridgeObligations}`, and take states related by $`R_A` on a reachable run, whose
+   epoch, or the epoch of the received message, can grow by one. Then the two sends agree, and the code accepts every message that the other party sent
+   in the run and that is related by $`R_M` to a message that `SPQR.Chunked` accepts
    ({ref "step-theorems"}[the step theorems] of section 3.5, which opens with a map of its pieces).
    {bpref "bridge_code_obligations"}[] shows that $`\mathsf{codeScheme}` meets the budgeted
    obligations against $`\mathsf{smScheme}`, with the budget $`2^{64} - 2`. It combines the step
@@ -95,8 +97,9 @@ In detail, {bpref "bridge_code_correctness"}[] is the
 * $`R_A` and $`R_B` are both {bpref "bridge_ra"}[$`R_A`], and $`R_M` is {bpref "bridge_rm"}[$`R_M`].
 * $`\mathit{budget}` is $`2^{64} - 2`.
 
-The lemmas of secure-messaging prove premises 1 to 4 on $`\mathit{Inv}_2` and $`V_2`. They need
-the sound decoders of section 3.3. {bpref "bridge_code_obligations"}[] proves premise 5. The
+Premises 1 and 2 on $`\mathit{Inv}_2` and $`V_2` are short lemmas of this repository
+([`spqr_potential_ge_one`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/56d9fa08abc4f51613ddbf6ceb23bbcae723a01d/SpqrBridge/Transfer/PotentialTransferSPQR.lean#L52) and [`spqr_potential_init`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/56d9fa08abc4f51613ddbf6ceb23bbcae723a01d/SpqrBridge/Transfer/PotentialTransferSPQR.lean#L60)). The lemmas of
+secure-messaging prove premises 3 and 4. They need the sound decoders of section 3.3. {bpref "bridge_code_obligations"}[] proves premise 5. The
 premise $`q + 2 < 2^{64}` of {bpref "bridge_code_correctness"}[] gives $`q < \mathit{budget}`.
 The figure shows which section supplies each argument.
 
@@ -109,8 +112,9 @@ The Lean proof of {bpref "bridge_fips203_correctness"}[] is short. {bpref "bridg
 Section 3.1 describes the three machines. Sections 3.2 to 3.6 supply the pieces of the map. Each
 section uses only the sections before it, with one exception: the step theorems of section 3.5 use
 the relations {bpref "bridge_step_rels"}[$`\mathsf{SendRel}` and $`\mathsf{RecvRel}`] of
-section 3.6. Section 3.7 states
-{bpref "bridge_real_correctness"}[] for a real generator. The Lean code holds all the proofs.
+section 3.6. Section 3.7 explains how the Lean code
+proves {bpref "bridge_real_correctness"}[], the bound for a generator that meets
+{bpref "bridge_ideal_rng"}[$`\mathsf{IdealRng}`]. The Lean code holds all the proofs.
 
 A green frame marks the main theorems: the theorems of {ref "correctness-bounds"}[section 2.2] and,
 in each section of this chapter that has theorems, the theorems that the section exists to prove.

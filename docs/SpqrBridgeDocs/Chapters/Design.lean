@@ -74,8 +74,8 @@ theorems, and the proofs of this repository that unfold extracted functions, for
 
 The extracted code is deterministic, and VCVio proofs need a distribution. `OsRng` holds no state:
 each call of [`fill_bytes`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/SrcTranslated/Types.lean#L175) asks the generator of the operating system for new bytes. Every
-approach below models these bytes as exactly uniform. No real generator gives exactly uniform
-bytes ({ref "assumptions"}[section 2.3]), so this is an idealization. The approaches differ in how
+approach below models these bytes as exactly uniform. `OsRng` does not give exactly uniform
+bytes in this sense ({ref "assumptions"}[section 2.3]), so this is an idealization. The approaches differ in how
 they state it.
 
 :::table +header (align := left)

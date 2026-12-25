@@ -294,21 +294,22 @@ theorem correctness_error_le_of_budgeted_transfer
 ::::
 
 The theorem does not fix $`\varepsilon`. Premise 4 ties $`\varepsilon` to $`S_2`: a send of
-$`S_2` raises $`V_2` by at most $`\varepsilon` in expectation. With premises 1 and 2, this alone
+$`S_2` raises $`V_2` by at most $`\varepsilon` in expectation. With premises 1 to 3, this alone
 gives the bound $`q\varepsilon` for $`S_2`, by the potential method. Premise 5 carries the bound
 to $`S_1`: $`S_1` follows $`S_2` step by step, for at most $`\mathit{budget}` sends. The proof
 turns $`V_2` into the {bpref "bridge_transfer_potential"}[potential $`V_1`] of $`S_1` and applies
-the potential method to $`S_1`. So the theorem is a reduction: every $`\varepsilon` that
-premises 1 to 4 prove for $`S_2` also bounds the error of $`S_1`. A large $`\varepsilon` gives a
-true but weak bound. For example, $`\varepsilon = \infty` gives no information.
+the potential method to $`S_1`. So the theorem is a reduction: for every $`\varepsilon` that
+premises 1 to 4 prove for $`S_2`, the error of $`S_1` is at most $`q\varepsilon`. A large $`\varepsilon` gives a
+true but weak bound. For example, for $`q \ge 1`, $`\varepsilon = \infty` gives no information.
 
 For {bpref "bridge_code_correctness"}[], $`\varepsilon` is the correctness error of
 {bpref "bridge_code_kem"}[$`\mathsf{codeKem}`]. The lemmas of secure-messaging prove premise 4 for
 this $`\varepsilon` and [$`\mathsf{smScheme}`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/56d9fa08abc4f51613ddbf6ceb23bbcae723a01d/SpqrBridge/Code/CodeParams.lean#L219), with the potential [$`\mathsf{failurePotential}`](https://github.com/Beneficial-AI-Foundation/secure-messaging/blob/5cc3869e0126c69c4816b3c9fe97eaa3f68b3fa0/SecureMessaging/SCKA/MLKEMBraid/Correctness/Risk.lean#L84)
 ({ref "sm-inputs"}[section 3.2]). {bpref "bridge_code_obligations"}[] proves
 premise 5 for $`\mathsf{codeScheme}`, with $`\mathit{budget} = 2^{64} - 2`. The conclusion is then
-the statement of {bpref "bridge_code_correctness"}[]. {bpref "bridge_fips203_correctness"}[]
-bounds this $`\varepsilon` by $`2^{-164.8}`.
+the statement of {bpref "bridge_code_correctness"}[]. Under the hypothesis
+$`\mathsf{CoefficientFailureBound}`, {bpref "bridge_fips203_correctness"}[] bounds this
+$`\varepsilon` by $`2^{-164.8}`.
 
 :::defTitle "bridge_code_obligations" "The code meets the budgeted obligations"
 :::

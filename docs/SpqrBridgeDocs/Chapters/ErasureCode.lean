@@ -41,8 +41,9 @@ generic in these. The parameters {bpref "bridge_code_params"}[$`\mathsf{codePara
 {bpref "bridge_code_correctness"}[] uses the soundness for the four decoders of $`\mathsf{codeParams}`,
 because the bound of secure-messaging assumes sound decoders ({ref "sm-inputs"}[section 3.2]).
 
-The Rust decoder stores points as they arrive. It skips a point when the slot of the point already
-holds enough points, so its state depends on the arrival order. Soundness holds for every order,
+The Rust decoder stores points as they arrive. It keeps a point if its slot still needs points or
+if the point has a small index, and it skips the point otherwise. So its state depends on the
+arrival order. Soundness holds for every order,
 because every stored point lies on the polynomial of its slot (figure below).
 
 :::group "bridge_erasure_code"
@@ -66,8 +67,11 @@ degree less than $`K`. The chunk with index $`i` holds the values of the 16 poly
 point $`i`. $`\mathsf{ecp}\ K\ \mathit{codec}` is the erasure-coded payload scheme of one stream with these
 chunks. Its set-based decoder is not
 used, so it is the constant `none`. The encoder of $`\mathsf{ecp}` is a definition by
-interpolation, not Rust code. For the four stream sizes, [`next_chunk_eq_encode`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/56d9fa08abc4f51613ddbf6ceb23bbcae723a01d/SpqrBridge/ErasureCode/PolyEncoderChunk.lean#L274) in SpqrBridge shows
-that the Rust encoder [`next_chunk`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/SrcTranslated/Funs.lean#L8185) emits the chunks of $`\mathsf{ecp}`.
+interpolation, not Rust code. For $`K \in \{1, 3, 5, 30, 34, 36\}`, an encoder that holds the serialized payload and a counter below
+$`2^{16}`, [`next_chunk_eq_encode`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/56d9fa08abc4f51613ddbf6ceb23bbcae723a01d/SpqrBridge/ErasureCode/PolyEncoderChunk.lean#L274) in SpqrBridge shows
+that a successful call of the Rust encoder [`next_chunk`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/SrcTranslated/Funs.lean#L8185) emits the chunk of $`\mathsf{ecp}`.
+For the four stream sizes, [`next_chunk_wrap`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/56d9fa08abc4f51613ddbf6ceb23bbcae723a01d/SpqrBridge/ErasureCode/NextChunkWrap.lean#L121) shows that `next_chunk` succeeds and
+emits the chunk of $`\mathsf{ecp}` for every counter, which the encoder stores modulo $`2^{32}`.
 
 $`\mathsf{polyStreamDecoder}\ K\ \mathit{codec}` wraps the extracted $`\mathsf{PolyDecoder}` as a stream decoder.
 SpqrBridge chooses that a failure of [`add_chunk`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/SrcTranslated/Funs.lean#L8931) leaves the state unchanged, and that a failure of

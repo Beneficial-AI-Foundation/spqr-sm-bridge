@@ -107,7 +107,8 @@ noncomputable def sendProg (s : States) :
 
 $`\mathsf{runProg}(i, p, \mathit{rng}) \to (x, \mathit{rng}')`: On input an RNG $`i`, an oracle program $`p` and a
 generator $`\mathit{rng}`, run $`p` and answer each query with the `fill_bytes` of $`i`, starting from
-$`\mathit{rng}`. Output the result $`x` of $`p` and the final generator $`\mathit{rng}'`.
+$`\mathit{rng}`. If every call and $`p` itself succeed, output the result $`x` of $`p` and the final
+generator $`\mathit{rng}'`. Otherwise, output the error or the divergence.
 
 :::leanPillCaption "running a program with a real generator"
 :::
@@ -122,7 +123,8 @@ def runProg {R α : Type} (i : rand_1.rng.Rng R) (p : OracleComp fillSpec (Resul
 ::::
 
 {ref "real-generator"}[Section 3.7] states that [$`\mathsf{sendProg}`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/56d9fa08abc4f51613ddbf6ceb23bbcae723a01d/SpqrBridge/Code/Adapter.lean#L192), run with the `fill_bytes` of an
-RNG, gives the extracted `send` ({bpref "bridge_send_eq_prog"}[]).
+RNG, gives the extracted `send` after it drops the buffer: $`\mathsf{sendResult}(s)` keeps only the
+second component of the value of $`\mathsf{sendProg}(s)` ({bpref "bridge_send_eq_prog"}[]).
 $`\mathsf{sendProg}` is an [$`\mathsf{OracleComp}`](https://github.com/Verified-zkEVM/VCVio/blob/8781becff83faa559bfd1f1abf376d6e3ecd8f2d/VCVio/OracleComp/OracleComp.lean#L27) of VCVio.
 
 # Uniform answers (layer 3)
@@ -309,8 +311,7 @@ with $`\mathsf{ByteBound}(p, n)`, the two programs below have the same distribut
 :::::gameCell "\\mathsf{Real}_{i,\\mathit{seed}}(p)" (kind := "pair")
 $`\begin{array}{l}
 \mathit{rng} \sample \mathit{seed}; \\
-(x, \mathit{rng}') \gets \mathsf{runProg}(i, p, \mathit{rng}); \\
-\Return x
+\Return \mathsf{fst}(\mathsf{runProg}(i, p, \mathit{rng}))
 \end{array}`
 :::::
 :::::gameCell "\\mathsf{Ideal}(p)" (kind := "pair")
@@ -341,7 +342,8 @@ def IdealRng {R : Type} (i : rand_1.rng.Rng R) (seed : ProbComp R) (n : ℕ) : P
 ```
 :::::::
 
-In $`\mathsf{Real}`, $`\mathit{seed}` samples the generator once, and the generator passes through all the
+Here $`\mathsf{fst}` keeps the first component of a result pair and passes an error or a
+divergence on. In $`\mathsf{Real}`, $`\mathit{seed}` samples the generator once, and the generator passes through all the
 queries of $`p`. Therefore, $`\mathsf{IdealRng}` is about the joint distribution of the answers.
 $`\mathsf{IdealRng}` also implies that `fill_bytes` does not fail within the budget, because
 $`\mathsf{unifImpl}` never fails.
@@ -381,8 +383,7 @@ $`\mathsf{codeScheme}`.
 :::::gameCell "\\mathsf{realSendA}(i_1, i_2, \\mathit{seed}, s)" (kind := "game")
 $`\begin{array}{l}
 \mathit{rng} \sample \mathit{seed}; \\
-(r, \mathit{rng}') \gets \mathsf{States.send}(i_1, i_2, s, \mathit{rng}); \pcomment{\mathit{rng}' \text{ is dropped}} \\
-\Return \mathsf{stepOf}(r)
+\Return \mathsf{stepOf}(\mathsf{fst}(\mathsf{States.send}(i_1, i_2, s, \mathit{rng}))) \pcomment{\text{the final } \mathit{rng} \text{ is dropped}}
 \end{array}`
 :::::
 ::::::

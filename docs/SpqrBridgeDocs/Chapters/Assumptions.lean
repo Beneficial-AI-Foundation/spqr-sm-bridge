@@ -50,7 +50,7 @@ SparsePostQuantumRatchet-verify. Each axiom states a contract of an external Rus
   if the output length is at most $`255 \cdot 32`,
   [`spqr::kdf::hkdf_to_slice`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/SrcTranslated/FunsExternal.lean#L2498) returns the bytes of the Lean specification
   [`hkdf`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/Spqr/Crypto/Hkdf.lean#L45) (RFC 5869 with
-  [`crypto.HMAC_SHA256`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/Spqr/Crypto/Hkdf.lean#L34)). The Rust function calls the RustCrypto crates [`hkdf`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/Spqr/Crypto/Hkdf.lean#L45) and `sha2`.
+  [`crypto.HMAC_SHA256`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/Spqr/Crypto/Hkdf.lean#L34)). The Rust function [calls](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/src/kdf.rs#L15) the RustCrypto crates `hkdf` and `sha2`.
 
 *Remark.* The HKDF axiom has no bound on the length of the input key material, but SHA-256
 accepts less than $`2^{64}` bits. The initial key is part of that input, and {bpref "bridge_code_scheme"}[$`\mathsf{InitKey}`] allows
@@ -87,16 +87,19 @@ from the Rust code to that translation.
   reads a byte list as $`n` bytes and uses zero bytes when the length is wrong.
   [$`\mathsf{pick}`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/56d9fa08abc4f51613ddbf6ceb23bbcae723a01d/SpqrBridge/Code/CodePrims.lean#L50)
   chooses a value with a given property when one exists. {bpref "bridge_code_kem"}[$`\mathsf{codePrims}`]
-  uses $`\mathsf{fit}` and $`\mathsf{pick}` to make each primitive of the code total.
+  uses $`\mathsf{pick}` to make the primitives of the code total. Its key generation and `Encaps1`
+  are the FIPS 203 specifications `fipsKeyGen` and `fipsEncaps1`, which are total already.
+  {bpref "bridge_code_params"}[$`\mathsf{codeParams}`] uses $`\mathsf{fit}` to read byte strings of fixed length.
   [`codePrims_seededAgrees`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/56d9fa08abc4f51613ddbf6ceb23bbcae723a01d/SpqrBridge/Code/CodePrims.lean#L113)
   in [`SpqrBridge/Code/CodePrims.lean`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/56d9fa08abc4f51613ddbf6ceb23bbcae723a01d/SpqrBridge/Code/CodePrims.lean) proves that
   $`\mathsf{codePrims}` agrees with the code wherever the code succeeds.
   [`SpqrBridge/Obligations/CodeContracts.lean`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/56d9fa08abc4f51613ddbf6ceb23bbcae723a01d/SpqrBridge/Obligations/CodeContracts.lean)
-  proves, for each call that the proof uses, that $`\mathsf{codePrims}` agrees with the code there and that
+  and the files under `SpqrBridge/Relation` prove, for each call that the proof uses, that $`\mathsf{codePrims}` agrees with the code there and that
   $`\mathsf{fit}` returns its input unchanged.
 * *The RNG.* {bpref "bridge_code_scheme"}[$`\mathsf{codeScheme}`] answers each request with uniform bytes, as secure-messaging does.
-  {bpref "bridge_ideal_rng"}[$`\mathsf{IdealRng}`] states in Lean the assumption that a real generator gives uniform bytes. The limits
-  below list what stays outside Lean.
+  {bpref "bridge_ideal_rng"}[$`\mathsf{IdealRng}`] states in Lean an exact form of the assumption that a generator gives uniform bytes. Only
+  a generator that holds all its bytes in its state meets this exact form, and `OsRng` does not.
+  The limits below explain why.
 * *The tools.* Charon, Aeneas and its library, VCVio and Lean.
 
 *Remark.* The bound is a statement about the specifications. A wrong specification breaks no
@@ -129,12 +132,12 @@ number := false
 * {bpref "bridge_real_scheme"}[$`\mathsf{realScheme}`] samples a new generator state for each
   send. This is a choice in the scheme, not a theorem. {bpref "bridge_real_correctness"}[] does
   not cover one generator over a whole run.
-* libsignal v0.84.0 creates [`rand::rngs::OsRng`](https://docs.rs/rand_core/0.9.3/rand_core/struct.OsRng.html) in
-  [`SessionCipher_EncryptMessage`](https://github.com/signalapp/libsignal/blob/c02859f57552477680fb7928c3c3426193040313/rust/bridge/shared/src/protocol.rs#L1039-L1056) and passes it down to
+* libsignal v0.84.0 wraps [`rand::rngs::OsRng`](https://docs.rs/rand_core/0.9.3/rand_core/struct.OsRng.html) with `unwrap_err` in
+  [`SessionCipher_EncryptMessage`](https://github.com/signalapp/libsignal/blob/c02859f57552477680fb7928c3c3426193040313/rust/bridge/shared/src/protocol.rs#L1039-L1056) and passes the result down to
   [`spqr::send`](https://github.com/signalapp/libsignal/blob/c02859f57552477680fb7928c3c3426193040313/rust/protocol/src/state/session.rs#L614). `OsRng` calls [`getrandom`](https://docs.rs/getrandom/0.3.3/getrandom/). `OsRng` does not
   meet {bpref "bridge_ideal_rng"}[$`\mathsf{IdealRng}`]. In the extracted signature, a generator is a
   value of a type $`R`, and `fill_bytes` is a function of this value and the buffer. `OsRng` is a
-  struct with no fields. So $`R` has one value, $`\mathit{seed}` is the constant value, and
+  struct with no fields, and its `unwrap_err` wrapper holds only an `OsRng`. So $`R` has one value, $`\mathit{seed}` is the constant value, and
   `fill_bytes` gives one fixed answer for each buffer. A program that asks for one byte then has
   one result instead of 256, and $`\mathsf{IdealRng}` fails for the budget 1. The same count rules
   out every generator whose $`\mathit{seed}` has fewer than $`256^{64}` values, for the budget 64 of

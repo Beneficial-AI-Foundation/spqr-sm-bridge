@@ -29,7 +29,8 @@ set_option pp.rawOnError true
 tag := "real-generator"
 %%%
 
-This section states {bpref "bridge_real_correctness"}[]: the bound of
+This section explains how the Lean code proves {bpref "bridge_real_correctness"}[] of
+{ref "correctness-bounds"}[section 2.2]: the bound of
 {bpref "bridge_code_correctness"}[] also holds for {bpref "bridge_real_scheme"}[$`\mathsf{realScheme}`],
 the code with a generator that meets {bpref "bridge_ideal_rng"}[$`\mathsf{IdealRng}`].
 $`\mathsf{IdealRng}` is an idealization that `OsRng` does not meet ({ref "assumptions"}[section 2.3]). The

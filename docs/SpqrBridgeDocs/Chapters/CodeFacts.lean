@@ -31,12 +31,13 @@ tag := "code-facts"
 Reachable runs of the code, and the steps of BraidModel that the code takes on them.
 :::
 
-[`Refines`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/Spqr/Specs/Braid/StateMachine/Relation.lean#L133) maps a successful step of the code to a [`BraidModel`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/Spqr/Specs/Braid/StateMachine/Model.lean#L30) step. This section states the
+The refinement theorems of SparsePostQuantumRatchet-verify map a successful step of the code, from
+states related by [`Refines`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/Spqr/Specs/Braid/StateMachine/Relation.lean#L133), to a [`BraidModel`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/Spqr/Specs/Braid/StateMachine/Model.lean#L30) step. This section states the
 converse on reachable runs: where `BraidModel` takes a step, the code takes the same step. The
 section defines the reachable runs of the code and states $`\mathsf{BridgeObligations}`, the facts
 about the code that the transfer needs besides `Refines` (top row of the {ref "proof"}[map]). Both
-are about the code alone. `Refines` gives a `BraidModel` step for some random bytes, and it says
-nothing about a step that the code refuses.
+are about the code alone. The refinement theorems give a `BraidModel` step for some random bytes,
+and they say nothing about a step that the code refuses.
 The transfer needs more: a reachable send succeeds, it takes the `BraidModel` step on the same
 bytes that the code read, and the code accepts every message that `BraidModel` accepts.
 
@@ -44,12 +45,15 @@ The step theorems {bpref "bridge_send_chunked"}[`send_chunked`] and
 {bpref "bridge_receive_chunked"}[`receive_chunked`] of {ref "relation"}[section 3.5] take
 $`\mathsf{BridgeObligations}` as a premise. The Lean proof of it uses theorems of SparsePostQuantumRatchet-verify.
 
-SparsePostQuantumRatchet-verify proves its theorems for any RNG. Its
+Its
 [refinement theorems](https://beneficial-ai-foundation.github.io/spqr-blueprint/The-code-refines-a-model-of-the-spec/#--informal-preview-main_theorem--statement)
 map a successful code step to a `BraidModel` step. Its
 [totality of steps](https://beneficial-ai-foundation.github.io/spqr-blueprint/Reachable-states-and-a-step-wise-converse-of-refinement/#--informal-preview-step_totality--statement)
 shows that the code succeeds where the model takes a step, on a state with the
 [expected shape](https://beneficial-ai-foundation.github.io/spqr-blueprint/Reachable-states-and-a-step-wise-converse-of-refinement/#--informal-preview-shape_inv--statement).
+These theorems have side conditions: a send must get its bytes (`fill_bytes` succeeds, or the
+generator is the constant generator of a buffer of the right length), and a receive needs an
+epoch that can grow by one in a `u64`.
 The bridge needs these facts in another form: on the states of a reachable run, and for a send
 that reads a buffer of $`\mathsf{sendLen}(s)` bytes, as the
 {bpref "bridge_send_program"}[oracle program] of section 2.1 does. Only the bridge uses this form,

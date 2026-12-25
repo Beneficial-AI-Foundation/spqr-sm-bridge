@@ -96,7 +96,9 @@ Its NTT arithmetic is [$`\mathsf{concreteNTTRingOps}`](https://github.com/Verifi
 [$`\mathsf{specPrims}`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/56d9fa08abc4f51613ddbf6ceb23bbcae723a01d/SpqrBridge/Kem/SpecPrims.lean#L94)
 fills this parameter with the
 [FIPS 203 specifications](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/tree/42bcd443c1c87721a11f4401337aa960d9e0e182/Spqr/Crypto/Fips203)
-of SparsePostQuantumRatchet-verify, which are the functions that the code calls.
+of SparsePostQuantumRatchet-verify, which are the functions that the code calls. The one
+exception is the rejection function $`J`, which $`\mathsf{specPrims}` sets to the zero string. The
+K-PKE recovery experiment does not read it.
 Therefore, the theorem needs no hypothesis that the hash functions of the two projects agree.
 
 :::defTitle "bridge_fips203_correctness" "Correctness with the FIPS 203 rate"
