@@ -52,7 +52,7 @@ API.
 ## Documentation
 
 The [manual](https://beneficial-ai-foundation.github.io/spqr-sm-bridge/) gives the statements,
-the proof outline, the full list of assumptions and limits, and the open work. Each definition and
+the idea and the steps of the proof, the full list of assumptions and limits, and the open work. Each definition and
 theorem links to its Lean declarations. [docs/maintenance.md](docs/maintenance.md) describes how
 to build the manual, `lake comparator`, the figures and the source files.
 

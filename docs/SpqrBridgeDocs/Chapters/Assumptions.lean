@@ -25,6 +25,7 @@ set_option pp.rawOnError true
 #doc (Manual) "Assumptions and limits" =>
 %%%
 tag := "assumptions"
+htmlSplit := .never
 %%%
 
 The theorems rest on two kinds of assumptions. The axioms are visible in Lean, as the output of
@@ -34,6 +35,9 @@ The theorems rest on two kinds of assumptions. The axioms are visible in Lean, a
 :::
 
 # Axioms
+%%%
+number := false
+%%%
 
 Beyond the three standard axioms of Lean, the theorems use two axioms of the trusted base of
 SparsePostQuantumRatchet-verify. Each axiom states a contract of an external Rust function.
@@ -53,13 +57,16 @@ accepts less than $`2^{64}` bits. The initial key is part of that input, and {bp
 lengths up to `usize::MAX - 32`. Therefore, for initial keys of about $`2^{61}` bytes or more, the axiom
 claims more than the Rust code gives.
 
-[CI](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/a11cb6b3f7b89e2289a5143c7376e75a8c8e48b0/.github/workflows/ci.yml#L68) runs `lake comparator` on the main theorems, on
-{bpref "bridge_obligations_proof"}[`bridgeObligations`] and on the three facts about the Rust erasure code, as listed in
-[`comparator.json`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/a11cb6b3f7b89e2289a5143c7376e75a8c8e48b0/comparator.json). It fails if one of them uses another axiom, or if a
+[CI](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/56d9fa08abc4f51613ddbf6ceb23bbcae723a01d/.github/workflows/ci.yml#L68) runs `lake comparator` on the main theorems, on
+{bpref "bridge_obligations"}[`bridgeObligations`] and on the three facts about the Rust erasure code, as listed in
+[`comparator.json`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/56d9fa08abc4f51613ddbf6ceb23bbcae723a01d/comparator.json). The CI job fails if one of them uses another axiom, or if a
 statement differs from the trusted copy in
-[`comparator/ComparatorChallenge.lean`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/a11cb6b3f7b89e2289a5143c7376e75a8c8e48b0/comparator/ComparatorChallenge.lean).
+[`comparator/ComparatorChallenge.lean`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/56d9fa08abc4f51613ddbf6ceb23bbcae723a01d/comparator/ComparatorChallenge.lean).
 
 # Trusted steps
+%%%
+number := false
+%%%
 
 The theorems are about the Lean translation of the code. The proof trusts the following steps
 from the Rust code to that translation.
@@ -76,20 +83,20 @@ from the Rust code to that translation.
   [`libcrux_hmac.hmac`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/SrcTranslated/FunsExternal.lean#L1548) have no definition. The theorems hold for every function of their type that
   meets the axioms.
 * *Total wrappers.* secure-messaging needs total primitives, but the code's primitives succeed
-  only on part of their inputs. [$`\mathsf{fit}`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/f306103b119178fc799391af1184fc7c60997652/SpqrBridge/Code/CodePrims.lean#L40)
+  only on part of their inputs. [$`\mathsf{fit}`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/56d9fa08abc4f51613ddbf6ceb23bbcae723a01d/SpqrBridge/Code/CodePrims.lean#L40)
   reads a byte list as $`n` bytes and uses zero bytes when the length is wrong.
-  [$`\mathsf{pick}`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/f306103b119178fc799391af1184fc7c60997652/SpqrBridge/Code/CodePrims.lean#L50)
-  chooses a value with a given property when one exists. {bpref "bridge_code_params"}[$`\mathsf{codePrims}`]
+  [$`\mathsf{pick}`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/56d9fa08abc4f51613ddbf6ceb23bbcae723a01d/SpqrBridge/Code/CodePrims.lean#L50)
+  chooses a value with a given property when one exists. {bpref "bridge_code_kem"}[$`\mathsf{codePrims}`]
   uses $`\mathsf{fit}` and $`\mathsf{pick}` to make each primitive of the code total.
-  [`codePrims_seededAgrees`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/f306103b119178fc799391af1184fc7c60997652/SpqrBridge/Code/CodePrims.lean#L113)
-  in [`SpqrBridge/Code/CodePrims.lean`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/f306103b119178fc799391af1184fc7c60997652/SpqrBridge/Code/CodePrims.lean) proves that
+  [`codePrims_seededAgrees`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/56d9fa08abc4f51613ddbf6ceb23bbcae723a01d/SpqrBridge/Code/CodePrims.lean#L113)
+  in [`SpqrBridge/Code/CodePrims.lean`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/56d9fa08abc4f51613ddbf6ceb23bbcae723a01d/SpqrBridge/Code/CodePrims.lean) proves that
   $`\mathsf{codePrims}` agrees with the code wherever the code succeeds.
-  [`SpqrBridge/Obligations/CodeContracts.lean`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/f306103b119178fc799391af1184fc7c60997652/SpqrBridge/Obligations/CodeContracts.lean)
+  [`SpqrBridge/Obligations/CodeContracts.lean`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/56d9fa08abc4f51613ddbf6ceb23bbcae723a01d/SpqrBridge/Obligations/CodeContracts.lean)
   proves, for each call that the proof uses, that $`\mathsf{codePrims}` agrees with the code there and that
   $`\mathsf{fit}` returns its input unchanged.
 * *The RNG.* {bpref "bridge_code_scheme"}[$`\mathsf{codeScheme}`] answers each request with uniform bytes, as secure-messaging does.
-  {bpref "bridge_ideal_rng"}[$`\mathsf{IdealRng}`] states this assumption in Lean for a real generator. The chapter
-  {ref "randomness"}[Randomness] lists what stays outside Lean.
+  {bpref "bridge_ideal_rng"}[$`\mathsf{IdealRng}`] states in Lean the assumption that a real generator gives uniform bytes. The limits
+  below list what stays outside Lean.
 * *The tools.* Charon, Aeneas and its library, VCVio and Lean.
 
 *Remark.* The bound is a statement about the specifications. A wrong specification breaks no
@@ -99,6 +106,9 @@ nothing about the error of libcrux, which can be larger than $`\varepsilon`. The
 specifications is a separate claim.
 
 # Limits
+%%%
+number := false
+%%%
 
 * The game is the
   [correctness experiment](https://beneficial-ai-foundation.github.io/secure-messaging/Sparse-Continuous-Key-Agreement/SCKA-Definitions/#--informal-preview-scka_correctness--statement)
@@ -113,8 +123,20 @@ specifications is a separate claim.
   Without it, the bound is $`q\varepsilon` and gives no number. If the bound on the right side is
   at least 1, it gives no information.
 * A refused send leaves the game unchanged. Therefore, the bound alone does not exclude a code that
-  refuses every send. {bpref "bridge_send_total"}[] excludes it for a reachable state whose epoch
-  plus one is less than $`2^{64}`.
+  refuses every send. The field [`send_total`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/56d9fa08abc4f51613ddbf6ceb23bbcae723a01d/SpqrBridge/Obligations/Obligations.lean#L92) of {bpref "bridge_obligations"}[$`\mathsf{BridgeObligations}`] excludes it for a reachable state whose epoch
+  plus one is less than $`2^{64}`, for a buffer of length $`\mathsf{sendLen}(s)`. `send_total`
+  does not say that [`fill_bytes`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/SrcTranslated/Types.lean#L175) succeeds.
+* {bpref "bridge_real_scheme"}[$`\mathsf{realScheme}`] samples a new generator state for each
+  send. This is a choice in the scheme, not a theorem. {bpref "bridge_real_correctness"}[] does
+  not cover one generator over a whole run.
+* libsignal v0.84.0 creates [`rand::rngs::OsRng`](https://docs.rs/rand_core/0.9.3/rand_core/struct.OsRng.html) in
+  [`SessionCipher_EncryptMessage`](https://github.com/signalapp/libsignal/blob/c02859f57552477680fb7928c3c3426193040313/rust/bridge/shared/src/protocol.rs#L1039-L1056) and passes it down to
+  [`spqr::send`](https://github.com/signalapp/libsignal/blob/c02859f57552477680fb7928c3c3426193040313/rust/protocol/src/state/session.rs#L614). `OsRng` calls [`getrandom`](https://docs.rs/getrandom/0.3.3/getrandom/). No theorem connects
+  {bpref "bridge_ideal_rng"}[$`\mathsf{IdealRng}`] to the kernel source.
+* {bpref "bridge_real_correctness"}[] relates the sends of the two schemes without the leaked
+  randomness ({bpref "bridge_send_bridge"}[`send_bridge`]). A security proof needs the joint
+  distribution of the leaked randomness with the message, the key and the next state. Appendix B
+  lists this among the {ref "transfer-of-other-properties"}[premises of a security transfer].
 * The theorems say nothing about libcrux, `OsRng` or the compiled code beyond the trusted steps
   above.
 * The game runs one step of one party at a time. A crash between sending a message and saving
