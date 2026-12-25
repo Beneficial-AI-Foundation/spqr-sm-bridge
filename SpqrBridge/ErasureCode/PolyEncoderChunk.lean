@@ -13,8 +13,8 @@ import Spqr.Math.Poly.Coeff.Basic
 # The code's polynomial encoder emits the chunks of `ecp`
 
 `PolyEncoder::encode_bytes` over the `32 K` payload bytes, followed by `next_chunk`, emits at
-counter `i < 2^16` the chunk `(i, codeChunk msg i)`, which is `(ecp K _ _ cd).encode p i` for
-`msg = cd.ser p`. The spec of `next_chunk` in `Spqr` assumes the counter fits in `u16`, so the
+counter `i < 2^16` the chunk `(i, codeChunk msg i)`, which is `(ecp K _ _ codec).encode p i` for
+`msg = codec.ser p`. The spec of `next_chunk` in `Spqr` assumes the counter fits in `u16`, so the
 counters `i ≥ 2^16` (where the code truncates `idx as u16`) are not covered.
 -/
 
@@ -269,15 +269,15 @@ theorem next_chunk_inv {K : ℕ} (hKN : K ≤ 2 ^ 16)
     rw [hw j hj, (hpolys j hj).1]
 
 open spqr.encoding.polynomial.PolyEncoder.Insts.SpqrEncodingEncoder in
-/-- **The code's encoder emits the chunks of `ecp`.** From an encoder holding `cd.ser p` at
-counter `i < 2^16`, `next_chunk` emits `(ecp K _ _ cd).encode p i` (as `(index, data)`). -/
+/-- **The code's encoder emits the chunks of `ecp`.** From an encoder holding `codec.ser p` at
+counter `i < 2^16`, `next_chunk` emits `(ecp K _ _ codec).encode p i` (as `(index, data)`). -/
 theorem next_chunk_eq_encode {M : Type} (K : ℕ) (hK : 0 < K) (hKN : K ≤ 2 ^ 16)
-    (hKadm : K = 1 ∨ K = 3 ∨ K = 5 ∨ K = 30 ∨ K = 34 ∨ K = 36) (cd : Codec M K) (p : M)
-    (enc : PolyEncoder) (hinv : EncInv (cd.ser p) enc) (hidx : enc.idx.val < 2 ^ 16)
+    (hKadm : K = 1 ∨ K = 3 ∨ K = 5 ∨ K = 30 ∨ K = 34 ∨ K = 36) (codec : Codec M K) (p : M)
+    (enc : PolyEncoder) (hinv : EncInv (codec.ser p) enc) (hidx : enc.idx.val < 2 ^ 16)
     (c : spqr.encoding.Chunk) (enc' : PolyEncoder) (h : next_chunk enc = .ok (c, enc')) :
-    (c.index.val, c.data) = (ecp K hK hKN cd).encode p enc.idx.val ∧
-      enc'.idx.val = enc.idx.val + 1 ∧ EncInv (cd.ser p) enc' := by
-  obtain ⟨h1, h2, h3, h4⟩ := next_chunk_inv hKN hKadm (cd.ser p) enc hinv hidx c enc' h
+    (c.index.val, c.data) = (ecp K hK hKN codec).encode p enc.idx.val ∧
+      enc'.idx.val = enc.idx.val + 1 ∧ EncInv (codec.ser p) enc' := by
+  obtain ⟨h1, h2, h3, h4⟩ := next_chunk_inv hKN hKadm (codec.ser p) enc hinv hidx c enc' h
   refine ⟨?_, h3, h4⟩
   simp only [ErasureCodePayload.encode, ErasureCodePayload.counterIndex, ecp, ec]
   rw [h1, h2, Nat.mod_eq_of_lt hidx]

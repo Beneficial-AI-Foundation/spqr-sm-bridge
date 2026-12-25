@@ -144,10 +144,7 @@ theorem recv_complete (s : States) (n : ℕ)
 
 /-- `BridgeObligations` holds: the extracted code meets `send_total`, `recv_complete` and
 `send_refines_bytes`, with no hypothesis beyond those that each field carries. -/
--- ANCHOR: bridgeObligations
-theorem bridgeObligations : BridgeObligations
--- ANCHOR_END: bridgeObligations
-    :=
+theorem bridgeObligations : BridgeObligations :=
   ⟨send_total, recv_complete, send_refines_bytes⟩
 
 end SpqrBridge

@@ -41,9 +41,9 @@ def DecWF (K : ℕ) (d : encoding.polynomial.PolyDecoder) : Prop :=
 
 /-- The code encoder `enc` holds the payload of the secure-messaging encoder `es`, with stored
 counter `es.nextIndex mod 2^32`. -/
-def EncRel {M : Type} (K : ℕ) (hK : 0 < K) (hKN : K ≤ 2 ^ 16) (cd : L2.Codec M K)
+def EncRel {M : Type} (K : ℕ) (hK : 0 < K) (hKN : K ≤ 2 ^ 16) (codec : L2.Codec M K)
     (enc : encoding.polynomial.PolyEncoder) (es : EncoderState M L2.Sym) : Prop :=
-  es.ecp = L2.ecp K hK hKN cd ∧ L2.EncInv (cd.ser es.payload) enc ∧
+  es.ecp = L2.ecp K hK hKN codec ∧ L2.EncInv (codec.ser es.payload) enc ∧
     enc.idx.val = es.nextIndex % 2 ^ 32
 
 /-- The authenticator that every `Braid` state holds. -/

@@ -5,7 +5,7 @@ import SecureMessagingDocs.Visuals.GameBoxes
 import SecureMessagingDocs.Visuals.AnchorPill
 import SecureMessaging.SCKA.SPQR.Correctness
 
-/-! # Blueprint chapter: the correctness proof of secure-messaging -/
+/-! # Blueprint chapter: what the bridge takes from secure-messaging -/
 
 set_option linter.style.setOption false
 set_option linter.hashCommand false
@@ -21,9 +21,9 @@ open Informal
 set_option doc.verso true
 set_option pp.rawOnError true
 
-#doc (Manual) "The correctness bound of secure-messaging" =>
+#doc (Manual) "What the bridge takes from secure-messaging" =>
 %%%
-tag := "sm-proof"
+tag := "sm-inputs"
 %%%
 
 *References:*
@@ -31,55 +31,50 @@ tag := "sm-proof"
 - {Informal.citet SCKA25}[]
 - {Informal.citet MLKEM_Braid}[]
 
-This chapter states the result of secure-messaging that SpqrBridge transfers, and the theorem
-that derives it from an invariant and a potential. The full statements are in the
+This section supplies the right end of the bottom row of the {ref "proof"}[map]: the bound for
+[$`\mathsf{smScheme}`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/56d9fa08abc4f51613ddbf6ceb23bbcae723a01d/SpqrBridge/Code/CodeParams.lean#L219), with its invariant and its potential.
+
+[secure-messaging](https://github.com/Beneficial-AI-Foundation/secure-messaging) proves the correctness bound $`q\varepsilon` for
+[$`\mathsf{SPQR.scheme}`](https://github.com/Beneficial-AI-Foundation/secure-messaging/blob/5cc3869e0126c69c4816b3c9fe97eaa3f68b3fa0/SecureMessaging/SCKA/SPQR/Construction.lean#L128)
+([`spqr_protocol_correctness`](https://beneficial-ai-foundation.github.io/secure-messaging/Sparse-Continuous-Key-Agreement/SPQR/#--informal-preview-spqr_protocol_correctness--statement)).
+$`\mathsf{SPQR.scheme}` is built from {ref "models"}[`SPQR.Chunked`], a Lean model of the protocol
+that secure-messaging writes by hand. The bridge wants the bound for the Rust code. So it needs a
+scheme whose send and receive run the extracted code:
+{bpref "bridge_code_scheme"}[$`\mathsf{codeScheme}`]. A bound for $`\mathsf{SPQR.scheme}` says
+nothing about $`\mathsf{codeScheme}` until a proof relates the two schemes. Therefore, the bridge
+does not apply `spqr_protocol_correctness`. It takes two things from secure-messaging: the
+method of the proof, and the ingredients that the proof uses for $`\mathsf{SPQR.scheme}`. The full
+statements are in the
 [secure-messaging blueprint](https://beneficial-ai-foundation.github.io/secure-messaging/Sparse-Continuous-Key-Agreement/).
 
-:::group "sm_results"
-The definitions and theorems of secure-messaging that the bridge uses.
-:::
+The {ref "correctness-game"}[correctness game] and the correctness error are defined in section 2.1.
 
-The correctness game [`SCKAScheme.correctnessExp`](https://github.com/Beneficial-AI-Foundation/secure-messaging/blob/5cc3869e0126c69c4816b3c9fe97eaa3f68b3fa0/SecureMessaging/SCKA/Defs.lean#L804) is the node
-[`scka_correctness`](https://beneficial-ai-foundation.github.io/secure-messaging/Sparse-Continuous-Key-Agreement/SCKA-Definitions/#--informal-preview-scka_correctness--statement)
-of secure-messaging, §3.1 of {Informal.citet SCKA25}[]. $`\mathsf{SendQueryBound}(\adv, q)` holds if the
-adversary makes at most $`q` send queries, counted over both parties. The *correctness error* of a
-scheme $`S` against $`\adv` is $`1 - \Pr\bigl[\Exp{\textsf{cor}}{S}(\adv) = 1\bigr]`.
+The *potential method*
+([`SCKAScheme.correctness_error_le_of_potential`](https://github.com/Beneficial-AI-Foundation/secure-messaging/blob/5cc3869e0126c69c4816b3c9fe97eaa3f68b3fa0/SecureMessaging/SCKA/Correctness.lean#L563))
+bounds the correctness error of a scheme by $`q\varepsilon`. It needs an invariant on game states
+and a *potential*: a function on game states that is at least 1 once the game has failed, and
+that a send raises by at most $`\varepsilon` in expectation. The bridge applies this method to
+$`\mathsf{codeScheme}`, in the proof of {bpref "bridge_budgeted_transfer"}[], which lists the
+premises in full.
 
-Correctness is a property of a run: the two keys of an epoch come from calls of different
-parties, with any number of queries between them. Therefore, the proof needs an invariant on both party
-states.
-
-:::defTitle "sm_potential_method" "Correctness from an invariant and a potential"
-:::
-
-::::theorem "sm_potential_method" (parent := "sm_results") (lean := "SCKAScheme.correctness_error_le_of_potential")
-Let $`S` be an SCKA scheme. Let $`\mathit{Inv}` be a predicate on game states, indexed by the
-initial key, and let $`V` be a function from game states to $`[0, \infty]`, the *potential*.
-Assume that:
-
-* $`V(s) \ge 1` for every game state $`s` whose flag is `false`,
-* every initial game state satisfies $`\mathit{Inv}` and has $`V = 0`,
-* every query keeps $`\mathit{Inv}`,
-* for every state $`s` that satisfies $`\mathit{Inv}`, the expected potential after a query is
-  at most $`V(s) + \varepsilon` for a send query, and at most $`V(s)` for every other query.
-
-Then every adversary with at most $`q` send queries has correctness error at most
-$`q\varepsilon`.
-::::
-
-A stream decoder is *sound*
-([`erasure_code_streaming`](https://beneficial-ai-foundation.github.io/secure-messaging/Erasure-Codes/Erasure-Code-Payloads-and-Streaming/#--informal-preview-erasure_code_streaming--statement),
-`StreamDecoder.Sound`) if, on chunks of a payload $`p`, it decodes nothing or $`p`. This is a
-safety property: a decoder that never decodes is sound.
-
-[`spqr_protocol_correctness`](https://beneficial-ai-foundation.github.io/secure-messaging/Sparse-Continuous-Key-Agreement/SPQR/#--informal-preview-spqr_protocol_correctness--statement)
-([`SPQR.correctness_error_le`](https://github.com/Beneficial-AI-Foundation/secure-messaging/blob/5cc3869e0126c69c4816b3c9fe97eaa3f68b3fa0/SecureMessaging/SCKA/SPQR/Correctness.lean#L197)) proves the bound $`q\varepsilon` for $`\mathsf{SPQR.scheme}\ P\ \mathit{auth}\ \mathsf{sampleInitKey}`
-with sound stream decoders. Here $`\varepsilon` is the correctness error of the KEM of the
-parameters $`P`. It applies {bpref "sm_potential_method"}[] with the invariant
-[$`\mathsf{CorrectnessInv}`](https://github.com/Beneficial-AI-Foundation/secure-messaging/blob/5cc3869e0126c69c4816b3c9fe97eaa3f68b3fa0/SecureMessaging/SCKA/MLKEMBraid/Correctness/Invariant.lean#L270), the extra invariant [$`\mathsf{Ct1AckInv}`](https://github.com/Beneficial-AI-Foundation/secure-messaging/blob/5cc3869e0126c69c4816b3c9fe97eaa3f68b3fa0/SecureMessaging/SCKA/SPQR/Correctness/Relation.lean#L133), and the potential [$`\mathsf{failurePotential}`](https://github.com/Beneficial-AI-Foundation/secure-messaging/blob/5cc3869e0126c69c4816b3c9fe97eaa3f68b3fa0/SecureMessaging/SCKA/MLKEMBraid/Correctness/Risk.lean#L84).
+The proof of `spqr_protocol_correctness`
+([`SPQR.correctness_error_le`](https://github.com/Beneficial-AI-Foundation/secure-messaging/blob/5cc3869e0126c69c4816b3c9fe97eaa3f68b3fa0/SecureMessaging/SCKA/SPQR/Correctness.lean#L197)) applies the potential method to
+$`\mathsf{SPQR.scheme}\ P\ \mathit{auth}\ \mathsf{sampleInitKey}`, where $`\varepsilon` is the
+correctness error of the KEM of the parameters $`P`. Its invariant is
+[$`\mathsf{CorrectnessInv}`](https://github.com/Beneficial-AI-Foundation/secure-messaging/blob/5cc3869e0126c69c4816b3c9fe97eaa3f68b3fa0/SecureMessaging/SCKA/MLKEMBraid/Correctness/Invariant.lean#L270) together with
+[$`\mathsf{Ct1AckInv}`](https://github.com/Beneficial-AI-Foundation/secure-messaging/blob/5cc3869e0126c69c4816b3c9fe97eaa3f68b3fa0/SecureMessaging/SCKA/SPQR/Correctness/Relation.lean#L133), and its potential is
+[$`\mathsf{failurePotential}`](https://github.com/Beneficial-AI-Foundation/secure-messaging/blob/5cc3869e0126c69c4816b3c9fe97eaa3f68b3fa0/SecureMessaging/SCKA/MLKEMBraid/Correctness/Risk.lean#L84).
 $`\mathsf{CorrectnessInv}` and $`\mathsf{failurePotential}` come from the proof of
 [`mlkem_braid_correctness`](https://beneficial-ai-foundation.github.io/secure-messaging/Sparse-Continuous-Key-Agreement/ML-KEM-Braid/#--informal-preview-mlkem_braid_correctness--statement)
-for ML-KEM Braid.
+for ML-KEM Braid. The bridge takes this invariant, this potential, and the lemmas of the proof
+that show the premises of the method for $`\mathsf{SPQR.scheme}`. The section
+{ref "transfer"}[Transfer of the bound] builds from them a potential for $`\mathsf{codeScheme}`.
 
-SpqrBridge uses this invariant and this potential, not the theorem itself. The chapter
-{ref "transfer"}[Transfer of the bound] carries them over to the game of the code.
+The proof assumes that the stream decoders of $`P` are *sound*
+([`erasure_code_streaming`](https://beneficial-ai-foundation.github.io/secure-messaging/Erasure-Codes/Erasure-Code-Payloads-and-Streaming/#--informal-preview-erasure_code_streaming--statement),
+[`StreamDecoder.Sound`](https://github.com/Beneficial-AI-Foundation/secure-messaging/blob/5cc3869e0126c69c4816b3c9fe97eaa3f68b3fa0/SecureMessaging/ErasureCode/Streaming.lean#L107)): on chunks of a payload $`p`, a
+sound decoder decodes nothing or $`p`. Soundness is a safety property: a decoder that never
+decodes is sound.
+
+The bridge proves this premise for the decoders of the code ({bpref "bridge_decoder_sound"}[], stated in
+{ref "erasure-code"}[section 3.3]).

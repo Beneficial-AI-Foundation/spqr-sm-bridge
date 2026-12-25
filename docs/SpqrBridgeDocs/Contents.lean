@@ -6,13 +6,7 @@ import SecureMessagingDocs.Bibliography
 import SecureMessagingDocs.Visuals.Notation
 import SpqrBridgeDocs.Visuals.Figures
 import SpqrBridgeDocs.Chapters.Result
-import SpqrBridgeDocs.Chapters.Models
-import SpqrBridgeDocs.Chapters.SMProof
-import SpqrBridgeDocs.Chapters.Randomness
-import SpqrBridgeDocs.Chapters.Relation
-import SpqrBridgeDocs.Chapters.Transfer
-import SpqrBridgeDocs.Chapters.CodeFacts
-import SpqrBridgeDocs.Chapters.Assumptions
+import SpqrBridgeDocs.Chapters.Proof
 import SpqrBridgeDocs.Chapters.Design
 import SpqrBridgeDocs.Chapters.OpenWork
 
@@ -57,7 +51,7 @@ adversary that makes at most $`q` send queries, with $`q + 2 < 2^{64}`. Then
 $$`1 - \Pr\bigl[\Exp{\textsf{cor}}{\mathsf{codeScheme}}(\adv) = 1\bigr] \le q \cdot \varepsilon,`
 where $`\mathsf{codeScheme}` ({bpref "bridge_code_scheme"}[]) is {ref "models"}[`States`] as an SCKA scheme with an ideal
 random number generator (RNG).
-`States` is the Lean translation of the Rust state machine, which SparsePostQuantumRatchet-verify
+[`States`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/SrcTranslated/Types.lean#L962) is the Lean translation of the Rust state machine, which SparsePostQuantumRatchet-verify
 produces with Charon and Aeneas. $`\varepsilon` is the
 correctness error of the code's specification of ML-KEM-768. Under the hypothesis
 [$`\mathsf{CoefficientFailureBound}`](https://github.com/Beneficial-AI-Foundation/secure-messaging/blob/5cc3869e0126c69c4816b3c9fe97eaa3f68b3fa0/SecureMessaging/KEM/MLKEM/Correctness/NoiseModel.lean#L206), $`\varepsilon \le 2^{-164.8}`, and hence the bound is $`q \cdot 2^{-164.8}`
@@ -66,6 +60,12 @@ correctness error of the code's specification of ML-KEM-768. Under the hypothesi
 
 The theorem rests on two axioms about external Rust functions and on Lean specifications of
 libcrux ML-KEM ({ref "assumptions"}[Assumptions and limits]).
+
+The map shows the plan of the proof. {ref "proof"}[Chapter 3] walks through it.
+In the figures of this manual, orange marks the Rust code and the objects built from it, blue
+marks a model or a scheme built on a model, and green marks a theorem or a proved relation. A small
+grey line at the bottom of a box names the project that provides it. A box without this line
+belongs to this repository.
 
 ::: bridgeOverviewFigure
 :::
@@ -94,7 +94,7 @@ secure-messaging for a continuous key agreement: an initial state for each party
 *
   * {ref "models"}[`BraidModel`]
   * [`BraidModel.State`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/Spqr/Specs/Braid/StateMachine/Model.lean#L114)
-  * An [abstract machine](https://beneficial-ai-foundation.github.io/spqr-blueprint/Every-step-of-the-code-is-a-step-of-the-spec/#--informal-preview-abstract_braid--statement) that follows ML-KEM Braid §2.5. `send` takes the random bytes as
+  * An [abstract machine](https://beneficial-ai-foundation.github.io/spqr-blueprint/The-code-refines-a-model-of-the-spec/#--informal-preview-abstract_braid--statement) that follows ML-KEM Braid §2.5. `send` takes the random bytes as
     an argument.
   * SparsePostQuantumRatchet-verify
 *
@@ -105,12 +105,17 @@ secure-messaging for a continuous key agreement: an initial state for each party
   * secure-messaging
 *
   * {bpref "bridge_code_scheme"}[$`\mathsf{codeScheme}`]
-  * [`SpqrBridge.codeScheme`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/a11cb6b3f7b89e2289a5143c7376e75a8c8e48b0/SpqrBridge/Adapter.lean#L362)
+  * [`SpqrBridge.codeScheme`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/56d9fa08abc4f51613ddbf6ceb23bbcae723a01d/SpqrBridge/Code/Adapter.lean#L362)
   * The extracted code as an SCKA scheme. Each request for random bytes gets uniform bytes.
   * SpqrBridge
 *
+  * {bpref "bridge_code_params"}[$`\mathsf{smScheme}`]
+  * [`SpqrBridge.smScheme`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/56d9fa08abc4f51613ddbf6ceb23bbcae723a01d/SpqrBridge/Code/CodeParams.lean#L219)
+  * `SPQR.scheme` over the parameters of the code. Each send samples its own coins.
+  * SpqrBridge
+*
   * {bpref "bridge_real_scheme"}[$`\mathsf{realScheme}`]
-  * [`SpqrBridge.realScheme`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/a11cb6b3f7b89e2289a5143c7376e75a8c8e48b0/SpqrBridge/IdealRng.lean#L268)
+  * [`SpqrBridge.realScheme`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/56d9fa08abc4f51613ddbf6ceb23bbcae723a01d/SpqrBridge/Rng/IdealRng.lean#L267)
   * The extracted code as an SCKA scheme with a real RNG.
   * SpqrBridge
 :::
@@ -118,46 +123,13 @@ secure-messaging for a continuous key agreement: an initial state for each party
 In the later chapters, *the code* means the extracted code. The proof trusts the step from the
 Rust code to the extracted code.
 
-# Proof outline
-
-The proof relates the code to {ref "models"}[`SPQR.Chunked`] in two steps, and then transfers the bound along the
-composed relation.
-
-1. *The code and {ref "models"}[`BraidModel`].* SparsePostQuantumRatchet-verify proves that the code
-   [refines](https://beneficial-ai-foundation.github.io/spqr-blueprint/Every-step-of-the-code-is-a-step-of-the-spec/#--informal-preview-main_theorem--statement) `BraidModel`. The transfer needs three more facts, {bpref "bridge_obligations"}[$`\mathsf{BridgeObligations}`]: below the epoch
-   $`2^{64} - 1`, a reachable send succeeds, it uses the bytes of the RNG, and the code accepts
-   every message of its run that `BraidModel` accepts. Theorems of SparsePostQuantumRatchet-verify,
-   with lemmas of this repository, prove them.
-2. *`BraidModel` and `SPQR.Chunked`.* SpqrBridge relates `BraidModel` to `SPQR.Chunked` for every
-   transition. The composition is a relation {bpref "bridge_ra"}[$`R_A`] between code states and secure-messaging states.
-3. *The bound.* secure-messaging proves its bound with an invariant and a potential. SpqrBridge
-   builds a potential for the game of the code from that potential, and shows that it meets the
-   same premises while the run stays within a budget of sends.
-
-The chapters {ref "result"}[The result] and {ref "assumptions"}[Assumptions and limits] state the
-theorems and their assumptions. The next six chapters state the definitions and theorems of each
-step. The Lean code holds the proofs.
-The appendices discuss the design and the open work.
-
 {blueprint_graph}
 
 {blueprint_summary}
 
 {include 0 SpqrBridgeDocs.Chapters.Result}
 
-{include 0 SpqrBridgeDocs.Chapters.Assumptions}
-
-{include 0 SpqrBridgeDocs.Chapters.Models}
-
-{include 0 SpqrBridgeDocs.Chapters.SMProof}
-
-{include 0 SpqrBridgeDocs.Chapters.Randomness}
-
-{include 0 SpqrBridgeDocs.Chapters.Relation}
-
-{include 0 SpqrBridgeDocs.Chapters.Transfer}
-
-{include 0 SpqrBridgeDocs.Chapters.CodeFacts}
+{include 0 SpqrBridgeDocs.Chapters.Proof}
 
 {include 0 SpqrBridgeDocs.Chapters.Design}
 

@@ -31,8 +31,8 @@ open Aeneas Aeneas.Std Polynomial spqr.encoding.polynomial spqr.encoding.gf
 namespace SpqrBridge.L2
 
 /-- The empty decoder satisfies `Inv` for every payload. -/
-theorem inv_empty {M : Type} (K : ℕ) (hKN : K ≤ 2 ^ 16) (cd : Codec M K) (p : M) :
-    Inv (cd.ser p) (polyStreamDecoder K hKN cd).empty := by
+theorem inv_empty {M : Type} (K : ℕ) (hKN : K ≤ 2 ^ 16) (codec : Codec M K) (p : M) :
+    Inv (codec.ser p) (polyStreamDecoder K hKN codec).empty := by
   refine ⟨?_, ?_, ?_⟩
   · simp only [polyStreamDecoder, emptyDecoder, UScalar.ofNatCore_val_eq]
   · apply PolyDecoder.PointsValid_of_forall_nil
@@ -279,43 +279,43 @@ theorem decoded_message_ok {K : ℕ} (hKN : K ≤ 2 ^ 16) (msg : Fin K → Sym) 
 /-! ## Law L2 -/
 
 /-- From an honest state the wrapped decoder decodes nothing or the payload. -/
-theorem decodedPayload_honest {M : Type} (K : ℕ) (hKN : K ≤ 2 ^ 16) (cd : Codec M K)
-    (d : PolyDecoder) (p : M) (hd : Inv (cd.ser p) d) :
-    (polyStreamDecoder K hKN cd).decodedPayload d = none ∨
-      (polyStreamDecoder K hKN cd).decodedPayload d = some p := by
+theorem decodedPayload_honest {M : Type} (K : ℕ) (hKN : K ≤ 2 ^ 16) (codec : Codec M K)
+    (d : PolyDecoder) (p : M) (hd : Inv (codec.ser p) d) :
+    (polyStreamDecoder K hKN codec).decodedPayload d = none ∨
+      (polyStreamDecoder K hKN codec).decodedPayload d = some p := by
   simp only [polyStreamDecoder]
   rcases hm : (decoded_message d).match with v | _ | _
   · rcases v with _ | v
     · exact Or.inl rfl
     · right
-      show cd.parse (unflatten K v.val) = some p
-      rw [decoded_unflatten hKN (cd.ser p) d hd v (Result.match.isOk.mp hm), cd.parse_ser]
+      show codec.parse (unflatten K v.val) = some p
+      rw [decoded_unflatten hKN (codec.ser p) d hd v (Result.match.isOk.mp hm), codec.parse_ser]
   · exact Or.inl rfl
   · exact Or.inl rfl
 
 /-- **The code's decoder is sound.** Adding a chunk that the polynomial code emits for `p` at
 any counter to a `PolyDecoder` that holds only points of `p` keeps it so, and the decoder then
 decodes nothing or `p`. `StreamDecoder.Sound.of_inv` turns this step into soundness, with the
-invariant `Inv (cd.ser p)`. -/
+invariant `Inv (codec.ser p)`. -/
 -- ANCHOR: polyStreamDecoder_sound
 theorem polyStreamDecoder_sound {M : Type} (K : ℕ) (hK : 0 < K) (hKN : K ≤ 2 ^ 16)
-    (cd : Codec M K) :
-    (polyStreamDecoder K hKN cd).Sound (ecp K hK hKN cd)
+    (codec : Codec M K) :
+    (polyStreamDecoder K hKN codec).Sound (ecp K hK hKN codec)
 -- ANCHOR_END: polyStreamDecoder_sound
     := by
-  refine ErasureCodePayload.Streaming.StreamDecoder.Sound.of_inv (fun p d => Inv (cd.ser p) d)
-    (inv_empty K hKN cd) fun d p i hd => ?_
-  have hinv : Inv (cd.ser p)
-      ((polyStreamDecoder K hKN cd).addChunk d ((ecp K hK hKN cd).encode p i)) := by
+  refine ErasureCodePayload.Streaming.StreamDecoder.Sound.of_inv (fun p d => Inv (codec.ser p) d)
+    (inv_empty K hKN codec) fun d p i hd => ?_
+  have hinv : Inv (codec.ser p)
+      ((polyStreamDecoder K hKN codec).addChunk d ((ecp K hK hKN codec).encode p i)) := by
     simp only [polyStreamDecoder, ErasureCodePayload.encode, ErasureCodePayload.counterIndex,
       ecp, ec]
-    rcases hm : (add_chunk d (toChunk (i % 2 ^ 16) (codeChunk (cd.ser p) (i % 2 ^ 16)))).match
+    rcases hm : (add_chunk d (toChunk (i % 2 ^ 16) (codeChunk (codec.ser p) (i % 2 ^ 16)))).match
       with d' | _ | _
-    · exact add_chunk_inv (cd.ser p) d hd (i % 2 ^ 16) (Nat.mod_lt _ (by norm_num)) d'
+    · exact add_chunk_inv (codec.ser p) d hd (i % 2 ^ 16) (Nat.mod_lt _ (by norm_num)) d'
         (Result.match.isOk.mp hm)
     · exact hd
     · exact hd
-  exact ⟨hinv, decodedPayload_honest K hKN cd _ p hinv⟩
+  exact ⟨hinv, decodedPayload_honest K hKN codec _ p hinv⟩
 
 end SpqrBridge.L2
 

@@ -1,0 +1,27 @@
+% directive: bridgeRelationMapFigure
+% aria-label: How the pieces of section 3.5 fit together. The Rust decoder of section 3.3 goes into the parameters codeParams, which give smScheme, SPQR.Chunked over the code. codeParams also enter ChunkedRel, which with Refines gives the relation R_A of party states, next to the relation R_M of messages. CodeReach, from section 3.4, defines the reachable runs of the code. The step theorems (init, send, receive) use smScheme, R_A, R_M and CodeReach. Section 3.6 states the obligations of the code, whose Lean proof uses the step theorems, and Theorem 2.2.1 uses them.
+\documentclass[tikz,border=6pt]{standalone}
+\input{preamble}
+\begin{document}
+\begin{tikzpicture}[lab/.style={label}]
+  % Inputs of the step theorems.
+  \node[impl, minimum width=3.4cm] (dec) at (0, 0) {Rust decoder\\(§3.3)\src{spqr-verify}};
+  \node[spec, minimum width=3.4cm] (par) at (5.8, 0) {\code{codeParams}, \code{smScheme}\\\code{SPQR.Chunked}\\over the code\src{SPQR.scheme from secure-messaging}};
+  \node[proof, minimum width=3.4cm] (rel) at (12.2, 0) {$R_A$: party states\\$R_M$: messages};
+  \draw[flow] (dec) -- node[above, lab] {decoders} (par);
+  \draw[flow] (par) -- node[above, lab] {in\\\code{ChunkedRel}} (rel);
+
+  % The step theorems.
+  \node[proof, minimum width=3.4cm] (step) at (5.8, -2.8) {\textbf{step theorems}\\init, send, receive};
+  \node[impl, minimum width=3.4cm] (reach) at (12.2, -2.8) {\code{CodeReach}\\reachable runs (§3.4)};
+  \draw[flow] (par) -- (step);
+  \draw[flow] (rel) -- (step);
+  \draw[flow] (reach) -- (step);
+
+  % Where the results go.
+  \node[proof, minimum width=3.4cm] (oblig) at (5.8, -5.4) {obligations of the code\\(§3.6)};
+  \node[proof, minimum width=3.4cm] (thm) at (0, -5.4) {\textbf{Theorem 2.2.1}};
+  \draw[flow] (step) -- (oblig);
+  \draw[flow] (oblig) -- (thm);
+\end{tikzpicture}
+\end{document}

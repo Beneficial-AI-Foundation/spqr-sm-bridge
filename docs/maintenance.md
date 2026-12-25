@@ -59,7 +59,7 @@ command. The script needs `pdflatex`, and `pdftocairo` or `pdf2svg`.
 
 ## Source files
 
-All files are in `SpqrBridge/`. The subfolders follow the chapters of the blueprint.
+All files are in `SpqrBridge/`. The subfolders group the files by topic, close to the sections of the manual.
 
 | File | Content |
 |---|---|

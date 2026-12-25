@@ -6,7 +6,7 @@ import SecureMessagingDocs.Visuals.AnchorPill
 import SpqrBridgeDocs.Visuals.Figures
 import SpqrBridge
 
-/-! # Blueprint chapter: the facts about the code -/
+/-! # Blueprint chapter: the code takes every step of BraidModel -/
 
 set_option linter.style.setOption false
 set_option linter.hashCommand false
@@ -22,116 +22,131 @@ open Informal
 set_option doc.verso true
 set_option pp.rawOnError true
 
-#doc (Manual) "The facts `BridgeObligations`" =>
+#doc (Manual) "The code takes every step of BraidModel" =>
 %%%
 tag := "code-facts"
 %%%
 
 :::group "bridge_code_facts"
-The facts about the extracted code that the transfer uses.
+Reachable runs of the code, and the steps of BraidModel that the code takes on them.
 :::
 
-$`\mathsf{BridgeObligations}` has three fields, each a statement about the code. Theorems of
-SparsePostQuantumRatchet-verify, with lemmas of this repository, prove them. The main one is the
-[totality of steps](https://beneficial-ai-foundation.github.io/spqr-blueprint/Every-step-of-the-code-is-a-step-of-the-spec/#--informal-preview-step_totality--statement).
+The refinement theorems of SparsePostQuantumRatchet-verify map a successful step of the code, from
+states related by [`Refines`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/Spqr/Specs/Braid/StateMachine/Relation.lean#L133), to a [`BraidModel`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/Spqr/Specs/Braid/StateMachine/Model.lean#L30) step. This section states the
+converse on reachable runs: where `BraidModel` takes a step, the code takes the same step. The
+section defines the reachable runs of the code and states $`\mathsf{BridgeObligations}`, the facts
+about the code that the transfer needs besides `Refines` (top row of the {ref "proof"}[map]). Both
+are about the code alone. The refinement theorems give a `BraidModel` step for some random bytes,
+and they say nothing about a step that the code refuses.
+The transfer needs more: a reachable send succeeds, it takes the `BraidModel` step on the same
+bytes that the code read, and the code accepts every message that `BraidModel` accepts.
 
-The [refinement theorems](https://beneficial-ai-foundation.github.io/spqr-blueprint/Every-step-of-the-code-is-a-step-of-the-spec/#--informal-preview-main_theorem--statement) of SparsePostQuantumRatchet-verify go from a
-successful code step to a `BraidModel` step. They do not say that the code succeeds, and they do
-not name the random bytes of a send. So they give no distribution for these bytes. The three
-fields close both gaps.
+The step theorems {bpref "bridge_send_chunked"}[`send_chunked`] and
+{bpref "bridge_receive_chunked"}[`receive_chunked`] of {ref "relation"}[section 3.5] take
+$`\mathsf{BridgeObligations}` as a premise. The Lean proof of it uses theorems of SparsePostQuantumRatchet-verify.
 
-:::defTitle "bridge_send_total" "A reachable send succeeds"
+Its
+[refinement theorems](https://beneficial-ai-foundation.github.io/spqr-blueprint/The-code-refines-a-model-of-the-spec/#--informal-preview-main_theorem--statement)
+map a successful code step to a `BraidModel` step. Its
+[totality of steps](https://beneficial-ai-foundation.github.io/spqr-blueprint/Reachable-states-and-a-step-wise-converse-of-refinement/#--informal-preview-step_totality--statement)
+shows that the code succeeds where the model takes a step, on a state with the
+[expected shape](https://beneficial-ai-foundation.github.io/spqr-blueprint/Reachable-states-and-a-step-wise-converse-of-refinement/#--informal-preview-shape_inv--statement).
+These theorems have side conditions: a send must get its bytes (`fill_bytes` succeeds, or the
+generator is the constant generator of a buffer of the right length), and a receive needs an
+epoch that can grow by one in a `u64`.
+The bridge needs these facts in another form: on the states of a reachable run, and for a send
+that reads a buffer of $`\mathsf{sendLen}(s)` bytes, as the
+{bpref "bridge_send_program"}[oracle program] of section 2.1 does. Only the bridge uses this form,
+so this repository states it and proves it from the upstream theorems.
+
+:::defTitle "bridge_reach" "Reachable runs of the code"
 :::
 
-::::theorem "bridge_send_total" (parent := "bridge_code_facts") (lean := "SpqrBridge.send_total") (uses := "bridge_reach, bridge_send_program")
-Let $`\mathsf{ReachParty}\ s\ n`, let the epoch of $`s` plus one be less than $`2^{64}`, and let $`\mathit{buf}` be a
-buffer of length $`\mathsf{sendLen}\ s`. Then $`\mathsf{codeSend}\ s\ \mathit{buf} = \mathsf{some}\ \mathit{out}` for some $`\mathit{out}`.
+::::definition "bridge_reach" (parent := "bridge_code_facts") (lean := "SpqrBridge.CodeReach, SpqrBridge.ReachParty, SpqrBridge.ReachRecv") (uses := "bridge_code_scheme")
+$`\mathsf{CodeReach}\ s_A\ s_B\ m_A\ m_B\ n` holds if a run of the code from the
+{bpref "bridge_code_scheme"}[initial states] ends in the party states $`s_A` and $`s_B` after $`n`
+successful sends, where $`m_A` and $`m_B` are the messages that each party sent. Each send gets a
+buffer of {bpref "bridge_send_program"}[$`\mathsf{sendLen}`] random bytes, and each receive gets a
+message that the other party sent. $`\mathsf{ReachParty}\ s\ n` holds if $`s` is a party state of such a
+run, and $`\mathsf{ReachRecv}\ s\ \mathit{msg}\ n` holds if, in addition, the other party sent
+$`\mathit{msg}` in it.
 
-This is the field `send_total`, issue
-[#785](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/issues/785),
-statement 1.
-
-:::leanPillCaption "A reachable send succeeds"
+:::leanPillCaption "reachable runs"
 :::
 
-```anchor send_total (project := ".") (module := SpqrBridge.Obligations.Obligations)
-theorem send_total (s : States) (n : ℕ) (buf : Slice Std.U8) (hreach : ReachParty s n)
-    (_hep : s.epochOf.val + 1 < 2 ^ 64) (hbuf : buf.length = sendLen s) :
-    ∃ out, codeSend s buf = some out
+```anchor CodeReach (project := ".") (module := SpqrBridge.Code.Adapter)
+inductive CodeReach : States → States → List Message → List Message → ℕ → Prop
+  | init (k : InitKey) : CodeReach (initAState k) (initBState k) [] [] 0
+  | sendA {sA sB mA mB n} (buf : Slice Std.U8) (out : v1.chunked.states.Send) :
+      CodeReach sA sB mA mB n → buf.length = sendLen sA → codeSend sA buf = some out →
+      CodeReach out.state sB (mA ++ [out.msg]) mB (n + 1)
+  | sendB {sA sB mA mB n} (buf : Slice Std.U8) (out : v1.chunked.states.Send) :
+      CodeReach sA sB mA mB n → buf.length = sendLen sB → codeSend sB buf = some out →
+      CodeReach sA out.state mA (mB ++ [out.msg]) (n + 1)
+  | recvA {sA sB mA mB n} (m : Message) (out : v1.chunked.states.Recv) :
+      CodeReach sA sB mA mB n → m ∈ mB → codeRecv sA m = some out →
+      CodeReach out.state sB mA mB n
+  | recvB {sA sB mA mB n} (m : Message) (out : v1.chunked.states.Recv) :
+      CodeReach sA sB mA mB n → m ∈ mA → codeRecv sB m = some out →
+      CodeReach sA out.state mA mB n
 ```
 ::::
 
-:::defTitle "bridge_recv_complete" "A reachable receive is complete"
+{bpref "bridge_obligations"}[$`\mathsf{BridgeObligations}`] below states its facts on reachable
+states. The step theorems of {ref "relation"}[section 3.5] hold on reachable states, and
+{ref "transfer"}[section 3.6] uses $`\mathsf{CodeReach}` in the invariant
+{bpref "bridge_code_game_inv"}[$`\mathsf{CodeGameInv}`] and in the {bpref "bridge_epoch_bound"}[epoch bound],
+which gives the epoch premise of the step theorems.
+
+:::defTitle "bridge_obligations" "The code takes the steps of BraidModel on reachable runs"
 :::
 
-::::theorem "bridge_recv_complete" (parent := "bridge_code_facts") (lean := "SpqrBridge.recv_complete") (uses := "bridge_reach")
-Let $`\mathsf{ReachRecv}\ s\ \mathit{msg}\ n`, let $`\mathsf{Refines}\ s\ \sigma`, and let the epoch of $`\mathit{msg}` plus one be less than
-$`2^{64}`. If $`\mathsf{BraidModel.receive}\ \mathsf{codePrims}\ \sigma\ (\mathsf{absMsg}\ \mathit{msg}) = \mathsf{some}\ (\sigma', k)`, then
-$`\mathsf{codeRecv}\ s\ \mathit{msg} = \mathsf{some}\ \mathit{out}` for some $`\mathit{out}` with $`\mathsf{Refines}\ \mathit{out}.\mathit{state}\ \sigma'` and the key $`k`.
+::::theorem "bridge_obligations" (parent := "bridge_code_facts") (lean := "SpqrBridge.BridgeObligations, SpqrBridge.bridgeObligations") (uses := "bridge_reach, bridge_send_program")
+The extracted code meets $`\mathsf{BridgeObligations}`, the conjunction of three statements
+about a state $`s` of one party in a {bpref "bridge_reach"}[reachable run]:
 
-This is the field `recv_complete`, issue
-[#785](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/issues/785),
-statement 2.
+* [`send_total`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/56d9fa08abc4f51613ddbf6ceb23bbcae723a01d/SpqrBridge/Obligations/Obligations.lean#L92): let the epoch of $`s` plus one be less than $`2^{64}`, and let $`\mathit{buf}`
+  be a buffer of length $`\mathsf{sendLen}\ s`. Then $`\mathsf{codeSend}\ s\ \mathit{buf}` succeeds.
+* [`recv_complete`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/56d9fa08abc4f51613ddbf6ceb23bbcae723a01d/SpqrBridge/Obligations/Obligations.lean#L129): let $`\mathit{msg}` be a message of the other party in the run, let the epoch
+  of $`\mathit{msg}` plus one be less than $`2^{64}`, and let $`s` refine $`\sigma`. If
+  `BraidModel` accepts $`\mathit{msg}` on $`\sigma`, then $`\mathsf{codeRecv}\ s\ \mathit{msg}`
+  accepts it, with a state that refines the new model state and the same key.
+* [`send_refines_bytes`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/56d9fa08abc4f51613ddbf6ceb23bbcae723a01d/SpqrBridge/Obligations/Obligations.lean#L108): under the premises of `send_total`, let $`s` refine $`\sigma`. If
+  $`\mathsf{codeSend}\ s\ \mathit{buf}` succeeds, it takes the `BraidModel` send step on
+  $`\sigma` with $`\mathit{buf}` as the random bytes.
 
-:::leanPillCaption "A reachable receive is complete"
+:::leanPillCaption "The facts BridgeObligations"
 :::
 
-```anchor recv_complete (project := ".") (module := SpqrBridge.Obligations.Obligations)
-theorem recv_complete (s : States) (n : ℕ)
-    (σ σ' : BraidModel.State encoding.polynomial.PolyEncoder encoding.polynomial.PolyDecoder)
-    (msg : Message) (k : Option Key) (hreach : ReachRecv s msg n) (hσ : Refines s σ)
-    (hep : msg.epoch.val + 1 < 2 ^ 64)
-    (hm : BraidModel.receive codePrims σ (absMsg msg) = some (σ', k)) :
-    ∃ out, codeRecv s msg = some out ∧ Refines out.state σ' ∧ out.key.map absKey = k
+```anchor BridgeObligations (project := ".") (module := SpqrBridge.Obligations.CodeBound)
+structure BridgeObligations : Prop where
+  /-- Let `ReachParty s n`, `s.epochOf.val + 1 < 2 ^ 64` and `buf.length = sendLen s`. Then
+  `codeSend s buf = some out` for some `out`. Issue #785, statement 1. -/
+  send_total : ∀ (s : States) (n : ℕ) (buf : Slice Std.U8), ReachParty s n →
+    s.epochOf.val + 1 < 2 ^ 64 → buf.length = sendLen s →
+      ∃ out, codeSend s buf = some out
+  /-- Let `ReachRecv s msg n`, `Refines s σ` and `msg.epoch.val + 1 < 2 ^ 64`. If
+  `BraidModel.receive codePrims σ (absMsg msg) = some (σ', k)`, then `codeRecv s msg = some out` for
+  some `out` with `Refines out.state σ'` and `out.key.map absKey = k`. Issue #785, statement 2. -/
+  recv_complete : ∀ (s : States) (n : ℕ) (σ σ' : BraidModel.State encoding.polynomial.PolyEncoder
+      encoding.polynomial.PolyDecoder) (msg : Message) (k : Option Key),
+    ReachRecv s msg n → Refines s σ → msg.epoch.val + 1 < 2 ^ 64 →
+      BraidModel.receive codePrims σ (absMsg msg) = some (σ', k) →
+        ∃ out, codeRecv s msg = some out ∧ Refines out.state σ' ∧ out.key.map absKey = k
+  /-- Let `ReachParty s n`, `s.epochOf.val + 1 < 2 ^ 64`, `buf.length = sendLen s`,
+  `Refines s σ` and `codeSend s buf = some out`. Let `(σ', m, k) = BraidModel.send codePrims σ buf.val`.
+  Then `Refines out.state σ'`, `absMsg out.msg = m` and `out.key.map absKey = k`. Issue #787,
+  statement 5. -/
+  send_refines_bytes : ∀ (s : States) (n : ℕ) (σ : BraidModel.State encoding.polynomial.PolyEncoder
+      encoding.polynomial.PolyDecoder) (buf : Slice Std.U8) (out : v1.chunked.states.Send),
+    ReachParty s n → s.epochOf.val + 1 < 2 ^ 64 → buf.length = sendLen s →
+      Refines s σ → codeSend s buf = some out →
+        Refines out.state (BraidModel.send codePrims σ buf.val).1 ∧
+          absMsg out.msg = (BraidModel.send codePrims σ buf.val).2.1 ∧
+          out.key.map absKey = (BraidModel.send codePrims σ buf.val).2.2
 ```
 ::::
 
-:::defTitle "bridge_send_refines_bytes" "A reachable send uses the bytes of the RNG"
-:::
-
-::::theorem "bridge_send_refines_bytes" (parent := "bridge_code_facts") (lean := "SpqrBridge.send_refines_bytes") (uses := "bridge_reach, bridge_send_program")
-Let $`\mathsf{ReachParty}\ s\ n`, let the epoch of $`s` plus one be less than $`2^{64}`, let $`\mathit{buf}` have length
-$`\mathsf{sendLen}\ s`, let $`\mathsf{Refines}\ s\ \sigma`, and let $`\mathsf{codeSend}\ s\ \mathit{buf} = \mathsf{some}\ \mathit{out}`. Let
-$`(\sigma', m, k) = \mathsf{BraidModel.send}\ \mathsf{codePrims}\ \sigma\ \mathit{buf}`. Then $`\mathsf{Refines}\ \mathit{out}.\mathit{state}\ \sigma'`,
-$`\mathsf{absMsg}\ \mathit{out}.\mathit{msg} = m`, and the key of $`\mathit{out}` is $`k`.
-
-This is the field `send_refines_bytes`, issue
-[#787](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/issues/787),
-statement 5. It names the bytes that the [refinement theorems](https://beneficial-ai-foundation.github.io/spqr-blueprint/Every-step-of-the-code-is-a-step-of-the-spec/#--informal-preview-main_theorem--statement) leave open.
-
-:::leanPillCaption "A reachable send uses the bytes of the RNG"
-:::
-
-```anchor send_refines_bytes (project := ".") (module := SpqrBridge.Obligations.Obligations)
-theorem send_refines_bytes (s : States) (n : ℕ)
-    (σ : BraidModel.State encoding.polynomial.PolyEncoder encoding.polynomial.PolyDecoder)
-    (buf : Slice Std.U8) (out : v1.chunked.states.Send) (hreach : ReachParty s n)
-    (_hep : s.epochOf.val + 1 < 2 ^ 64) (hbuf : buf.length = sendLen s) (hσ : Refines s σ)
-    (hout : codeSend s buf = some out) :
-    Refines out.state (BraidModel.send codePrims σ buf.val).1 ∧
-      absMsg out.msg = (BraidModel.send codePrims σ buf.val).2.1 ∧
-      out.key.map absKey = (BraidModel.send codePrims σ buf.val).2.2
-```
-::::
-
-:::defTitle "bridge_obligations" "The facts `BridgeObligations`"
-:::
-
-::::definition "bridge_obligations" (parent := "bridge_code_facts") (lean := "SpqrBridge.BridgeObligations")
-$`\mathsf{BridgeObligations}` is the conjunction of `send_total`, `recv_complete` and
-`send_refines_bytes`. It is a premise of {bpref "bridge_send_chunked"}[`send_chunked`] and {bpref "bridge_receive_chunked"}[`receive_chunked`].
-::::
-
-:::defTitle "bridge_obligations_proof" "The facts hold"
-:::
-
-::::theorem "bridge_obligations_proof" (parent := "bridge_code_facts") (lean := "SpqrBridge.bridgeObligations") (uses := "bridge_obligations, bridge_send_total, bridge_recv_complete, bridge_send_refines_bytes")
-$`\mathsf{BridgeObligations}` holds.
-
-:::leanPillCaption "The facts hold"
-:::
-
-```anchor bridgeObligations (project := ".") (module := SpqrBridge.Obligations.Obligations)
-theorem bridgeObligations : BridgeObligations
-```
-::::
+The proof of `bridgeObligations` applies the
+[totality of steps](https://beneficial-ai-foundation.github.io/spqr-blueprint/Reachable-states-and-a-step-wise-converse-of-refinement/#--informal-preview-step_totality--statement)
+of SparsePostQuantumRatchet-verify to the states of reachable runs.

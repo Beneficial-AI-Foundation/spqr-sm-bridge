@@ -3,35 +3,30 @@
 \documentclass[tikz,border=6pt]{standalone}
 \input{preamble}
 \begin{document}
-\begin{tikzpicture}[every node/.append style={font=\small},
-    layer/.style={text width=4.3cm, minimum height=3.6cm, align=left, font=\small}]
-  \node[impl, layer] (a) at (0, 0) {%
-    \textbf{Layer 1: \code{States.send}}\\
-    \textcolor{realc}{spqr-verify, extracted}\\[3pt]
-    \code{States.send i$_1$ i$_2$ s rng}\\
-    \code{\ \ : Result (Result Send Error $\times$ R)}\\[3pt]
-    The RNG is an argument \code{rng} of any type \code{R}, with its \code{fill\_bytes}.};
-  \node[proof, layer] (b) at (6.0, 0) {%
-    \textbf{Layer 2: \code{sendProg}}\\
-    \textcolor{proofc}{this repository, adapter}\\[3pt]
-    \code{sendProg s : OracleComp}\\
-    \code{\ \ fillSpec (buf $\times$ Result ..)}\\[3pt]
-    One program. Its only oracle is \code{fill\_bytes}.};
-  \node[proof, layer] (c) at (12.0, 0) {%
-    \textbf{Layer 3: \code{codeSendA}}\\
-    \textcolor{proofc}{this repository, adapter}\\[3pt]
+\newcommand{\explain}[1]{\textcolor{ink!70}{\renewcommand{\code}[1]{\texttt{\upshape ##1}}\itshape #1}}
+\begin{tikzpicture}[
+    layer/.style={text width=10.4cm, align=left, inner sep=6pt}]
+  \node[impl, layer, anchor=north] (a) at (0, 0) {%
+    \textbf{Layer 1: \code{States.send}}\quad\textcolor{trustc}{extracted}\\[3pt]
+    \code{States.send i$_1$ i$_2$ s rng : Result (Result Send Error $\times$ R)}\\[3pt]
+    \explain{The RNG is an argument \code{rng} of any type \code{R}, with its \code{fill\_bytes}.}\src{spqr-verify}};
+  \node[impl, layer, anchor=north] (b) at (0, -3.3) {%
+    \textbf{Layer 2: \code{sendProg}}\quad\textcolor{trustc}{adapter}\\[3pt]
+    \code{sendProg s : OracleComp fillSpec (buf $\times$ Result ..)}\\[3pt]
+    \explain{One program. Its only oracle is \code{fill\_bytes}.}};
+  \node[impl, layer, anchor=north] (c) at (0, -6.2) {%
+    \textbf{Layer 3: \code{codeSendA}}\quad\textcolor{trustc}{adapter}\\[3pt]
     \code{codeSendA s := do}\\
-    \code{\ \ let p $\leftarrow$ simulateQ}\\
-    \code{\ \ \ \ unifImpl (sendProg s)}\\
+    \code{\ \ let p $\leftarrow$ simulateQ unifImpl (sendProg s)}\\
     \code{\ \ return stepOf p.2}\\[3pt]
-    The oracle answers with uniform bytes.};
-  \draw[proved] (a) -- node[above, label, text=proofc] {result\\equal,\\run with\\the RNG} (b);
-  \draw[flow] (b) -- node[above, label] {uniform\\oracle} (c);
-  \draw[decorate, decoration={brace, amplitude=5pt, mirror}, realc, thick]
-    ($(a.south west)+(0,-0.15)$) -- ($(b.south east)+(0,-0.15)$)
-    node[midway, below=5pt, label, text=realc] {no probabilities: the RNG is abstract};
-  \draw[decorate, decoration={brace, amplitude=5pt, mirror}, proofc, thick]
-    ($(c.south west)+(0,-0.15)$) -- ($(c.south east)+(0,-0.15)$)
-    node[midway, below=5pt, label, text=proofc] {random: a \code{ProbComp}};
+    \explain{The oracle answers with uniform bytes.}};
+  \draw[proved] (a) -- node[right=2pt, label, text=proofc, align=left] {result equal, run with the RNG} (b);
+  \draw[flow] (b) -- node[right=2pt, label, align=left] {uniform oracle} (c);
+  \draw[decorate, decoration={brace, amplitude=5pt}, ink!70, thick]
+    ($(a.north east)+(0.2,0)$) -- ($(b.south east)+(0.2,0)$)
+    node[midway, right=8pt, label, text=ink!70, align=left, anchor=west] {no probabilities:\\the RNG is abstract};
+  \draw[decorate, decoration={brace, amplitude=5pt}, ink!70, thick]
+    ($(c.north east)+(0.2,0)$) -- ($(c.south east)+(0.2,0)$)
+    node[midway, right=8pt, label, text=ink!70, align=left, anchor=west] {random:\\a \code{ProbComp}};
 \end{tikzpicture}
 \end{document}

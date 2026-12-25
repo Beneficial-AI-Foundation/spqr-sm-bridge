@@ -27,8 +27,13 @@ set_option pp.rawOnError true
 tag := "transfer"
 %%%
 
-This chapter builds a potential $`V_1` for the game of the code from the potential $`V_2` of
-{ref "models"}[`SPQR.Chunked`]. $`V_1` meets the premises of {bpref "sm_potential_method"}[] in a budgeted form:
+This section supplies [`GameRel`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/56d9fa08abc4f51613ddbf6ceb23bbcae723a01d/SpqrBridge/Transfer/PotentialTransfer.lean#L64) and the budgeted transfer of the bottom row of the {ref "proof"}[map].
+{bpref "bridge_code_correctness"}[] is an instance of the budgeted transfer, and
+{bpref "bridge_code_obligations"}[] proves its last premise for the code. The start of {ref "proof"}[chapter 3] shows how the pieces of the proof of
+{bpref "bridge_code_correctness"}[] fit.
+
+The section builds a potential $`V_1` for the game of the code from the potential $`V_2` of
+{ref "models"}[`SPQR.Chunked`]. $`V_1` meets the premises of the {ref "sm-inputs"}[potential method] of secure-messaging in a budgeted form:
 the step premise holds only on states that satisfy an invariant of the code and stay within a
 budget of sends. This form gives the same bound for adversaries with fewer sends than the budget.
 
@@ -40,6 +45,9 @@ The generic transfer of a potential bound, and its instance for the code.
 :::
 
 # The generic transfer
+%%%
+number := false
+%%%
 
 In this section, $`S_1` and $`S_2` are SCKA schemes with the same key type.
 
@@ -142,42 +150,21 @@ after the coupled step, the states are related again or the game of $`S_2` faile
 $`V_2 \ge 1 \ge V_1`. The second is the step premise of $`S_2`. Taking the infimum over $`s_2`
 gives the step premise for $`V_1`.
 
-# Reachable runs
+# The game invariant of the code
+%%%
+number := false
+%%%
 
-The step theorems hold only on states that a run of the code reaches and on messages that the
-other party sent in that run. For example, at the epoch $`2^{64} - 1` the code can refuse a step
-that {ref "models"}[`SPQR.Chunked`] takes. Therefore, the transfer also carries an invariant on the game of the code.
+The step theorems of {ref "step-theorems"}[From `BraidModel` to `SPQR.Chunked`] hold only on the
+states of a {bpref "bridge_reach"}[reachable run]. Therefore, the transfer carries an invariant on
+the game of the code.
 
-:::defTitle "bridge_reach" "Reachable runs of the code"
+:::defTitle "bridge_code_game_inv" "The game invariant of the code"
 :::
 
-::::definition "bridge_reach" (parent := "bridge_transfer") (lean := "SpqrBridge.CodeReach, SpqrBridge.ReachParty, SpqrBridge.ReachRecv, SpqrBridge.RecordedAs, SpqrBridge.CodeGameInv") (uses := "bridge_code_scheme")
-$`\mathsf{CodeReach}\ s_A\ s_B\ m_A\ m_B\ n` holds if a run of the code from `init` ends in the party states $`s_A`
-and $`s_B` after $`n` successful sends, where $`m_A` and $`m_B` are the messages that each party sent.
-The run uses sends with a buffer of length $`\mathsf{sendLen}` and receives of messages that the other
-party sent. $`\mathsf{ReachParty}\ s\ n` holds if $`s` is a party state of such a run, and $`\mathsf{ReachRecv}\ s\ \mathit{msg}\ n`
-holds if, in addition, the other party sent $`\mathit{msg}` in it. $`\mathsf{CodeGameInv}\ s` holds if the party
-states, recorded messages and send counters of the game state $`s` come from one such run.
-
-:::leanPillCaption "reachable runs"
-:::
-
-```anchor CodeReach (project := ".") (module := SpqrBridge.Code.Adapter)
-inductive CodeReach : States → States → List Message → List Message → ℕ → Prop
-  | init (k : InitKey) : CodeReach (initAState k) (initBState k) [] [] 0
-  | sendA {sA sB mA mB n} (buf : Slice Std.U8) (out : v1.chunked.states.Send) :
-      CodeReach sA sB mA mB n → buf.length = sendLen sA → codeSend sA buf = some out →
-      CodeReach out.state sB (mA ++ [out.msg]) mB (n + 1)
-  | sendB {sA sB mA mB n} (buf : Slice Std.U8) (out : v1.chunked.states.Send) :
-      CodeReach sA sB mA mB n → buf.length = sendLen sB → codeSend sB buf = some out →
-      CodeReach sA out.state mA (mB ++ [out.msg]) (n + 1)
-  | recvA {sA sB mA mB n} (m : Message) (out : v1.chunked.states.Recv) :
-      CodeReach sA sB mA mB n → m ∈ mB → codeRecv sA m = some out →
-      CodeReach out.state sB mA mB n
-  | recvB {sA sB mA mB n} (m : Message) (out : v1.chunked.states.Recv) :
-      CodeReach sA sB mA mB n → m ∈ mA → codeRecv sB m = some out →
-      CodeReach sA out.state mA mB n
-```
+::::definition "bridge_code_game_inv" (parent := "bridge_transfer") (lean := "SpqrBridge.RecordedAs, SpqrBridge.CodeGameInv") (uses := "bridge_reach")
+$`\mathsf{CodeGameInv}\ s` holds if the party states, recorded messages and send counters of the
+game state $`s` come from one run of {bpref "bridge_reach"}[$`\mathsf{CodeReach}`].
 
 :::leanPillCaption "the game invariant of the code"
 :::
@@ -192,34 +179,37 @@ def CodeGameInv (s : GameState States States (B 32) Message) : Prop :=
 :::defTitle "bridge_epoch_bound" "Epochs never overflow"
 :::
 
-::::theorem "bridge_epoch_bound" (parent := "bridge_transfer") (lean := "SpqrBridge.epoch_bound, SpqrBridge.epoch_budget, SpqrBridge.codeGameInv_epochs, SpqrBridge.codeGameInv_init, SpqrBridge.codeGameInv_pres") (uses := "bridge_reach")
+::::theorem "bridge_epoch_bound" (parent := "bridge_transfer") (lean := "SpqrBridge.epoch_bound, SpqrBridge.epoch_budget, SpqrBridge.codeGameInv_epochs, SpqrBridge.codeGameInv_init, SpqrBridge.codeGameInv_pres") (uses := "bridge_reach, bridge_code_game_inv")
 Let $`\mathsf{CodeReach}\ s_A\ s_B\ m_A\ m_B\ n`. Then the epochs of $`s_A`, of $`s_B` and of every message in
 $`m_A \mathbin{+\!\!+} m_B` are at most $`n + 1`. Therefore, if $`n \le q` and $`q + 2 < 2^{64}`, each of these epochs
-plus one is less than $`2^{64}`. Moreover, {bpref "bridge_reach"}[$`\mathsf{CodeGameInv}`] holds initially, every query keeps it,
+plus one is less than $`2^{64}`. Moreover, {bpref "bridge_code_game_inv"}[$`\mathsf{CodeGameInv}`] holds initially, every query keeps it,
 and under it the party epochs are at most $`n_A + n_B + 1` and the message epochs at most
 $`n_A + n_B`.
 ::::
 
-*Remark.* The code's `u64` epochs and the natural-number epochs of `SPQR.Chunked` differ only at
+*Remark.* The code's `u64` epochs and the natural-number epochs of [`SPQR.Chunked`](https://github.com/Beneficial-AI-Foundation/secure-messaging/blob/5cc3869e0126c69c4816b3c9fe97eaa3f68b3fa0/SecureMessaging/SCKA/SPQR/Chunked.lean#L100) differ only at
 $`2^{64} - 1`. By the theorem above, the transfer needs the step obligations only while at most
 $`2^{64} - 2` sends happened, which $`q + 2 < 2^{64}` ensures.
 
 # The budgeted transfer
+%%%
+number := false
+%%%
 
 :::defTitle "bridge_budgeted_obligations" "Budgeted transfer obligations"
 :::
 
 ::::definition "bridge_budgeted_obligations" (parent := "bridge_transfer") (lean := "SpqrBridge.BudgetedTransferObligations") (uses := "bridge_game_rel, bridge_step_rels")
-Let $`\mathit{Inv}_1` be an invariant on the game states of $`S_1`, and let $`\mathit{Bud}` be a
-budget of sends. $`\mathsf{BudgetedTransferObligations}\ S_1\ S_2\ \mathit{Inv}_2\ \mathit{Inv}_1\ R_A\ R_B\ R_M\ \mathit{Bud}` holds if:
+Let $`\mathit{Inv}_1` be an invariant on the game states of $`S_1`, and let $`\mathit{budget}` bound the
+number of sends. $`\mathsf{BudgetedTransferObligations}\ S_1\ S_2\ \mathit{Inv}_2\ \mathit{Inv}_1\ R_A\ R_B\ R_M\ \mathit{budget}` holds if:
 
 * *init*: every initial game state of $`S_1` satisfies $`\mathit{Inv}_1`, and for every pair of
   initial states in the support of $`S_1`, the support of $`S_2` has a related pair.
 * *pres*: every query of $`S_1` keeps $`\mathit{Inv}_1`.
 * *send*: on related game states $`s_1 \sim s_2` with the flag of $`s_1` true,
-  $`\mathit{Inv}_1\ s_1`, $`\mathit{Inv}_2\ s_2` and $`n_A + n_B < \mathit{Bud}`, a coupling of
+  $`\mathit{Inv}_1\ s_1`, $`\mathit{Inv}_2\ s_2` and $`n_A + n_B < \mathit{budget}`, a coupling of
   the two sends satisfies {bpref "bridge_step_rels"}[$`\mathsf{SendRel}`].
-* *recv*: under the same premises with $`n_A + n_B \le \mathit{Bud}`, on recorded messages with
+* *recv*: under the same premises with $`n_A + n_B \le \mathit{budget}`, on recorded messages with
   the same index and send epoch, related by $`R_M`, the receives satisfy {bpref "bridge_step_rels"}[$`\mathsf{RecvRel}`].
 
 :::leanPillCaption "the budgeted obligations"
@@ -232,7 +222,7 @@ structure BudgetedTransferObligations
     (Inv₂ : IK₂ → GameState StA₂ StB₂ I Rho₂ → Prop)
     (Inv₁ : GameState StA₁ StB₁ I Rho₁ → Prop)
     (RA : StA₁ → StA₂ → Prop) (RB : StB₁ → StB₂ → Prop) (RM : Rho₁ → Rho₂ → Prop)
-    (Bud : ℕ) : Prop where
+    (budget : ℕ) : Prop where
   init : ∀ ik₁ ∈ support S₁.initKeyGen, ∀ stA₁ ∈ support (S₁.initA ik₁),
     ∀ stB₁ ∈ support (S₁.initB ik₁),
       Inv₁ (initGameState stA₁ stB₁) ∧
@@ -240,19 +230,19 @@ structure BudgetedTransferObligations
         ∃ stB₂ ∈ support (S₂.initB ik₂), RA stA₁ stA₂ ∧ RB stB₁ stB₂
   pres : QueryImpl.PreservesInv (sckaCorrectnessImpl S₁) Inv₁
   sendA : ∀ ik₂ (s₁ : GameState StA₁ StB₁ I Rho₁) (s₂ : GameState StA₂ StB₂ I Rho₂),
-    s₁.correct = true → Inv₁ s₁ → s₁.nA + s₁.nB < Bud → GameRel RA RB RM s₁ s₂ → Inv₂ ik₂ s₂ →
+    s₁.correct = true → Inv₁ s₁ → s₁.nA + s₁.nB < budget → GameRel RA RB RM s₁ s₂ → Inv₂ ik₂ s₂ →
       RelTriple (S₁.sendA s₁.stA) (S₂.sendA s₂.stA) (SendRel RA RM)
   sendB : ∀ ik₂ (s₁ : GameState StA₁ StB₁ I Rho₁) (s₂ : GameState StA₂ StB₂ I Rho₂),
-    s₁.correct = true → Inv₁ s₁ → s₁.nA + s₁.nB < Bud → GameRel RA RB RM s₁ s₂ → Inv₂ ik₂ s₂ →
+    s₁.correct = true → Inv₁ s₁ → s₁.nA + s₁.nB < budget → GameRel RA RB RM s₁ s₂ → Inv₂ ik₂ s₂ →
       RelTriple (S₁.sendB s₁.stB) (S₂.sendB s₂.stB) (SendRel RB RM)
   recvA : ∀ ik₂ (s₁ : GameState StA₁ StB₁ I Rho₁) (s₂ : GameState StA₂ StB₂ I Rho₂)
     (n tsnd : ℕ) (ρ₁ : Rho₁) (ρ₂ : Rho₂),
-    s₁.correct = true → Inv₁ s₁ → s₁.nA + s₁.nB ≤ Bud → GameRel RA RB RM s₁ s₂ →
+    s₁.correct = true → Inv₁ s₁ → s₁.nA + s₁.nB ≤ budget → GameRel RA RB RM s₁ s₂ →
       Inv₂ ik₂ s₂ → s₁.msgB n = some (ρ₁, tsnd) → s₂.msgB n = some (ρ₂, tsnd) → RM ρ₁ ρ₂ →
         RecvRel RA (S₁.recvA s₁.stA ρ₁) (S₂.recvA s₂.stA ρ₂)
   recvB : ∀ ik₂ (s₁ : GameState StA₁ StB₁ I Rho₁) (s₂ : GameState StA₂ StB₂ I Rho₂)
     (n tsnd : ℕ) (ρ₁ : Rho₁) (ρ₂ : Rho₂),
-    s₁.correct = true → Inv₁ s₁ → s₁.nA + s₁.nB ≤ Bud → GameRel RA RB RM s₁ s₂ →
+    s₁.correct = true → Inv₁ s₁ → s₁.nA + s₁.nB ≤ budget → GameRel RA RB RM s₁ s₂ →
       Inv₂ ik₂ s₂ → s₁.msgA n = some (ρ₁, tsnd) → s₂.msgA n = some (ρ₂, tsnd) → RM ρ₁ ρ₂ →
         RecvRel RB (S₁.recvB s₁.stB ρ₁) (S₂.recvB s₂.stB ρ₂)
 ```
@@ -261,15 +251,22 @@ structure BudgetedTransferObligations
 :::defTitle "bridge_budgeted_transfer" "Budgeted transfer of a potential bound"
 :::
 
-::::theorem "bridge_budgeted_transfer" (parent := "bridge_transfer") (lean := "SpqrBridge.correctness_error_le_of_budgeted_transfer, SpqrBridge.correctness_error_le_of_budgeted_steps") (uses := "bridge_budgeted_obligations, bridge_transfer_potential, sm_potential_method")
+::::theorem "bridge_budgeted_transfer" (parent := "bridge_transfer") (lean := "SpqrBridge.correctness_error_le_of_budgeted_transfer, SpqrBridge.correctness_error_le_of_budgeted_steps") (uses := "bridge_budgeted_obligations, bridge_transfer_potential")
 Let $`S_1` and $`S_2` be SCKA schemes with the same key type, let $`\mathit{Inv}_1` be an
-invariant on the game states of $`S_1`, and let $`\mathit{Bud}` be a natural number. Assume that:
+invariant on the game states of $`S_1`, and let $`\mathit{budget}` be a natural number. Let
+$`\mathit{Inv}_2` be a predicate on the game states of $`S_2`, indexed by the initial key, let
+$`V_2` be a function from the game states of $`S_2` to $`[0, \infty]`, and let
+$`\varepsilon \in [0, \infty]`. Assume that:
 
-* $`S_2` meets the premises of {bpref "sm_potential_method"}[] with invariant $`\mathit{Inv}_2`,
-  potential $`V_2` and error $`\varepsilon`,
-* $`S_1` meets {bpref "bridge_budgeted_obligations"}[$`\mathsf{BudgetedTransferObligations}`] against $`S_2` with budget $`\mathit{Bud}`.
+1. $`V_2(s) \ge 1` for every game state $`s` of $`S_2` whose flag is `false`,
+2. every initial game state of $`S_2` satisfies $`\mathit{Inv}_2` and has $`V_2 = 0`,
+3. every query of $`S_2` keeps $`\mathit{Inv}_2`,
+4. for every state $`s` of $`S_2` that satisfies $`\mathit{Inv}_2`, the expected value of $`V_2`
+   after a query is at most $`V_2(s) + \varepsilon` for a send query, and at most $`V_2(s)` for
+   every other query,
+5. $`S_1` meets {bpref "bridge_budgeted_obligations"}[$`\mathsf{BudgetedTransferObligations}`] against $`S_2` with $`\mathit{budget}`.
 
-Then every adversary against $`S_1` with at most $`q < \mathit{Bud}` send queries has
+Then every adversary against $`S_1` with at most $`q < \mathit{budget}` send queries has
 correctness error at most $`q\varepsilon`.
 
 :::leanPillCaption "budgeted transfer"
@@ -289,25 +286,44 @@ theorem correctness_error_le_of_budgeted_transfer
       wp ((sckaCorrectnessImpl S₂ t).run s) (fun z => V₂ z.2) ≤
         V₂ s + if isSendQuery (Rho := Rho₂) t then ε else 0)
     (Inv₁ : GameState StA₁ StB₁ I Rho₁ → Prop)
-    (RA : StA₁ → StA₂ → Prop) (RB : StB₁ → StB₂ → Prop) (RM : Rho₁ → Rho₂ → Prop) (Bud : ℕ)
-    (hobl : BudgetedTransferObligations S₁ S₂ Inv₂ Inv₁ RA RB RM Bud)
-    (adv : SCKACorrectnessAdversary Rho₁) (q : ℕ) (hq : SendQueryBound adv q) (hqB : q < Bud) :
+    (RA : StA₁ → StA₂ → Prop) (RB : StB₁ → StB₂ → Prop) (RM : Rho₁ → Rho₂ → Prop) (budget : ℕ)
+    (hobl : BudgetedTransferObligations S₁ S₂ Inv₂ Inv₁ RA RB RM budget)
+    (adv : SCKACorrectnessAdversary Rho₁) (q : ℕ) (hq : SendQueryBound adv q) (hqB : q < budget) :
     1 - Pr{let x ← correctnessExp S₁ adv}[x = true] ≤ q * ε
 ```
 ::::
 
+The theorem does not fix $`\varepsilon`. Premise 4 ties $`\varepsilon` to $`S_2`: a send of
+$`S_2` raises $`V_2` by at most $`\varepsilon` in expectation. With premises 1 to 3, this alone
+gives the bound $`q\varepsilon` for $`S_2`, by the potential method. Premise 5 carries the bound
+to $`S_1`: $`S_1` follows $`S_2` step by step, for at most $`\mathit{budget}` sends. The proof
+turns $`V_2` into the {bpref "bridge_transfer_potential"}[potential $`V_1`] of $`S_1` and applies
+the potential method to $`S_1`. So the theorem is a reduction: for every $`\varepsilon` that
+premises 1 to 4 prove for $`S_2`, the error of $`S_1` is at most $`q\varepsilon`. A large $`\varepsilon` gives a
+true but weak bound. For example, for $`q \ge 1`, $`\varepsilon = \infty` gives no information.
+
+For {bpref "bridge_code_correctness"}[], $`\varepsilon` is the correctness error of
+{bpref "bridge_code_kem"}[$`\mathsf{codeKem}`]. The lemmas of secure-messaging prove premise 4 for
+this $`\varepsilon` and [$`\mathsf{smScheme}`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/56d9fa08abc4f51613ddbf6ceb23bbcae723a01d/SpqrBridge/Code/CodeParams.lean#L219), with the potential [$`\mathsf{failurePotential}`](https://github.com/Beneficial-AI-Foundation/secure-messaging/blob/5cc3869e0126c69c4816b3c9fe97eaa3f68b3fa0/SecureMessaging/SCKA/MLKEMBraid/Correctness/Risk.lean#L84)
+({ref "sm-inputs"}[section 3.2]). {bpref "bridge_code_obligations"}[] proves
+premise 5 for $`\mathsf{codeScheme}`, with $`\mathit{budget} = 2^{64} - 2`. The conclusion is then
+the statement of {bpref "bridge_code_correctness"}[]. Under the hypothesis
+$`\mathsf{CoefficientFailureBound}`, {bpref "bridge_fips203_correctness"}[] bounds this
+$`\varepsilon` by $`2^{-164.8}`.
+
 :::defTitle "bridge_code_obligations" "The code meets the budgeted obligations"
 :::
 
-::::theorem "bridge_code_obligations" (parent := "bridge_transfer") (lean := "SpqrBridge.codeBudgetedObligations") (uses := "bridge_budgeted_obligations, bridge_reach, bridge_epoch_bound, bridge_init_rel, bridge_send_chunked, bridge_receive_chunked, bridge_obligations_proof")
+::::theorem "bridge_code_obligations" (parent := "bridge_transfer") (lean := "SpqrBridge.codeBudgetedObligations") (uses := "bridge_budgeted_obligations, bridge_reach, bridge_code_game_inv, bridge_epoch_bound, bridge_init_rel, bridge_send_chunked, bridge_receive_chunked, bridge_obligations")
 Let $`\mathsf{sampleInitKey}` be a distribution on {bpref "bridge_code_scheme"}[$`\mathsf{InitKey}`]. Then $`\mathsf{codeScheme}\ \mathsf{sampleInitKey}` meets
 $`\mathsf{BudgetedTransferObligations}` against $`\mathsf{smScheme}\ \mathsf{sampleInitKey}`,
-with the invariant of [`SPQR.correctness_error_le`](https://github.com/Beneficial-AI-Foundation/secure-messaging/blob/5cc3869e0126c69c4816b3c9fe97eaa3f68b3fa0/SecureMessaging/SCKA/SPQR/Correctness.lean#L197), the code invariant {bpref "bridge_reach"}[$`\mathsf{CodeGameInv}`], the
-relations {bpref "bridge_ra"}[$`R_A`], $`R_A` and {bpref "bridge_rm"}[$`R_M`], and the budget $`2^{64} - 2`.
+with the invariant of [`SPQR.correctness_error_le`](https://github.com/Beneficial-AI-Foundation/secure-messaging/blob/5cc3869e0126c69c4816b3c9fe97eaa3f68b3fa0/SecureMessaging/SCKA/SPQR/Correctness.lean#L197), the code invariant {bpref "bridge_code_game_inv"}[$`\mathsf{CodeGameInv}`], the
+relation {bpref "bridge_ra"}[$`R_A`] for the states of both parties, the relation
+{bpref "bridge_rm"}[$`R_M`] of messages, and the budget $`2^{64} - 2`.
+::::
 
 The field *init* comes from {bpref "bridge_init_rel"}[], *send* from
 {bpref "bridge_send_chunked"}[] and *recv* from {bpref "bridge_receive_chunked"}[]. For a send
 below the budget and for a receive up to the budget, {bpref "bridge_epoch_bound"}[] gives the
 epoch bounds that these theorems need. At the budget, a receive uses the bound $`n_A + n_B` on the
 message epochs.
-::::

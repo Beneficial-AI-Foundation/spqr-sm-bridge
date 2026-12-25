@@ -16,7 +16,7 @@ These statements make sure that `fit` and `pick` hide no mismatch with the code.
 * Primitives: where `fit` is the identity, and where each total field agrees with the
   code.
 * Game invariant: `CodeGameInv` holds initially, every query keeps it, and it bounds the
-  epochs. At the receive boundary `nA + nB = Bud`, the epoch argument uses
+  epochs. At the receive boundary `nA + nB = budget`, the epoch argument uses
   `epoch_bound_strong`, not `epoch_budget`.
 * Upstream adapters: the facts that connect the issues of SparsePostQuantumRatchet-verify to the
   fields of `BridgeObligations`.
@@ -174,36 +174,37 @@ theorem recv_complete_of_state_epoch
 
 /-! ## Decoder -/
 
-/-- Let `hK : 0 < K`, `hKN : K ≤ 2 ^ 16` and `cd : L2.Codec M K`. Let `d` satisfy
-`L2.Inv (cd.ser p)`, and let `c = (L2.ecp K hK hKN cd).encode p i`. Then the code's
+/-- Let `hK : 0 < K`, `hKN : K ≤ 2 ^ 16` and `codec : L2.Codec M K`. Let `d` satisfy
+`L2.Inv (codec.ser p)`, and let `c = (L2.ecp K hK hKN codec).encode p i`. Then the code's
 `add_chunk d (L2.toChunk c.1 c.2)` returns `ok d'` for some `d'`, and `addChunk d c = d'` in
 `L2.polyStreamDecoder`. -/
 theorem polyStreamDecoder_addChunk_code {M : Type} (K : ℕ) (hK : 0 < K) (hKN : K ≤ 2 ^ 16)
-    (cd : L2.Codec M K) (d : (L2.polyStreamDecoder K hKN cd).D) (p : M) (i : ℕ)
-    (hd : L2.Inv (cd.ser p) d) :
+    (codec : L2.Codec M K) (d : (L2.polyStreamDecoder K hKN codec).D) (p : M) (i : ℕ)
+    (hd : L2.Inv (codec.ser p) d) :
     ∃ d', encoding.polynomial.PolyDecoder.Insts.SpqrEncodingDecoder.add_chunk d
-        (L2.toChunk ((L2.ecp K hK hKN cd).encode p i).1 ((L2.ecp K hK hKN cd).encode p i).2) =
+        (L2.toChunk ((L2.ecp K hK hKN codec).encode p i).1 ((L2.ecp K hK hKN codec).encode p i).2) =
           ok d' ∧
-      (L2.polyStreamDecoder K hKN cd).addChunk d ((L2.ecp K hK hKN cd).encode p i) = d' := by
-  have hidx : ((L2.ecp K hK hKN cd).encode p i).1 < 2 ^ 16 := by
+      (L2.polyStreamDecoder K hKN codec).addChunk d ((L2.ecp K hK hKN codec).encode p i) = d' := by
+  have hidx : ((L2.ecp K hK hKN codec).encode p i).1 < 2 ^ 16 := by
     simp only [ErasureCodePayload.encode, ErasureCodePayload.counterIndex, L2.ecp, L2.ec]
     exact Nat.mod_lt _ (by norm_num)
-  obtain ⟨d', hd'⟩ := L2.add_chunk_ok (cd.ser p) d hd _ hidx ((L2.ecp K hK hKN cd).encode p i).2
+  obtain ⟨d', hd'⟩ :=
+    L2.add_chunk_ok (codec.ser p) d hd _ hidx ((L2.ecp K hK hKN codec).encode p i).2
   refine ⟨d', hd', ?_⟩
   simp only [L2.polyStreamDecoder, hd']
   rfl
 
-/-- Let `hKN : K ≤ 2 ^ 16` and `cd : L2.Codec M K`. Let `d` satisfy
-`L2.Inv (cd.ser p)`. Then the code's `decoded_message d` returns `ok r` for some `r`,
-and `decodedPayload d = r.bind fun v => cd.parse (L2.unflatten K v.val)` in
+/-- Let `hKN : K ≤ 2 ^ 16` and `codec : L2.Codec M K`. Let `d` satisfy
+`L2.Inv (codec.ser p)`. Then the code's `decoded_message d` returns `ok r` for some `r`,
+and `decodedPayload d = r.bind fun v => codec.parse (L2.unflatten K v.val)` in
 `L2.polyStreamDecoder`. -/
 theorem polyStreamDecoder_decoded_code {M : Type} (K : ℕ) (hKN : K ≤ 2 ^ 16)
-    (cd : L2.Codec M K) (d : (L2.polyStreamDecoder K hKN cd).D) (p : M)
-    (hd : L2.Inv (cd.ser p) d) :
+    (codec : L2.Codec M K) (d : (L2.polyStreamDecoder K hKN codec).D) (p : M)
+    (hd : L2.Inv (codec.ser p) d) :
     ∃ r, encoding.polynomial.PolyDecoder.Insts.SpqrEncodingDecoder.decoded_message d = ok r ∧
-      (L2.polyStreamDecoder K hKN cd).decodedPayload d =
-        r.bind fun v => cd.parse (L2.unflatten K v.val) := by
-  obtain ⟨r, hr⟩ := L2.decoded_message_ok hKN (cd.ser p) d hd
+      (L2.polyStreamDecoder K hKN codec).decodedPayload d =
+        r.bind fun v => codec.parse (L2.unflatten K v.val) := by
+  obtain ⟨r, hr⟩ := L2.decoded_message_ok hKN (codec.ser p) d hd
   refine ⟨r, hr, ?_⟩
   simp only [L2.polyStreamDecoder, hr]
   rcases r with _ | v <;> rfl

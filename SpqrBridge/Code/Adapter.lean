@@ -140,7 +140,9 @@ handlers below interpret it. -/
 /-- `fillSpec` is the oracle specification `Slice Std.U8 →ₒ Slice Std.U8` of `fill_bytes`. It
 does not relate the lengths of a query and its answer. In Rust, `fill_bytes` writes into its
 argument, so the length cannot change. The Aeneas model returns a new slice. -/
+-- ANCHOR: fillSpec
 abbrev fillSpec : OracleSpec (Slice Std.U8) := Slice Std.U8 →ₒ Slice Std.U8
+-- ANCHOR_END: fillSpec
 
 /-- Let `i : rand_1.rng.Rng R`, `s : Slice Std.U8` and `rng : R`. Then `(fillImpl i s).run rng`
 is `Std.bind (i.rand_core_1RngCoreInst.fill_bytes rng s) (fun p => ok (p.2, p.1))`. So the
@@ -201,11 +203,13 @@ noncomputable def sendProg (s : States) :
 So it interprets `p` with `fillImpl i` from the state `rng`. If the interpretation returns
 `ok (r, rng')` and `r = ok a`, then `runProg i p rng = ok (a, rng')`. An error or divergence of
 the interpretation or of `r` is the result of `runProg i p rng`. -/
+-- ANCHOR: runProg
 def runProg {R α : Type} (i : rand_1.rng.Rng R) (p : OracleComp fillSpec (Result α)) (rng : R) :
     Result (α × R) := do
   let (r, rng1) ← (simulateQ (fillImpl i) p).run rng
   let a ← r
   ok (a, rng1)
+-- ANCHOR_END: runProg
 
 /-! ## One step of the code -/
 
@@ -258,10 +262,12 @@ noncomputable def sendStep (s : States) (buf : Slice Std.U8) :
 /-- If `codeRecv s msg = some out` and `keyOf out.key = some k`, then
 `recvStep s msg = some (k, msg.epoch.val - 1, out.state)`. In each other case,
 `recvStep s msg = none`. The subtraction is on natural numbers. -/
+-- ANCHOR: recvStep
 noncomputable def recvStep (s : States) (msg : Message) : Option (Option (ℕ × B 32) × ℕ × States) := do
   let out ← codeRecv s msg
   let k ← keyOf out.key
   return (k, msg.epoch.val - 1, out.state)
+-- ANCHOR_END: recvStep
 
 /-- `codeSendA s` interprets `sendProg s` with `unifImpl` and returns `stepOf` of the second
 component of the value. -/

@@ -64,8 +64,8 @@ namespace SpqrBridge.L2
 open Aeneas Aeneas.Std spqr.encoding.polynomial
 
 theorem polyStreamDecoder_sound {M : Type} (K : ℕ) (hK : 0 < K) (hKN : K ≤ 2 ^ 16)
-    (cd : Codec M K) :
-    (polyStreamDecoder K hKN cd).Sound (ecp K hK hKN cd) := sorry
+    (codec : Codec M K) :
+    (polyStreamDecoder K hKN codec).Sound (ecp K hK hKN codec) := sorry
 
 open spqr.encoding.polynomial.PolyEncoder.Insts.SpqrEncodingEncoder in
 theorem encode_bytes_inv {K : ℕ} (hK : K ≤ 2 ^ 15) (msg : Fin K → Sym)
@@ -75,10 +75,10 @@ theorem encode_bytes_inv {K : ℕ} (hK : K ≤ 2 ^ 15) (msg : Fin K → Sym)
 
 open spqr.encoding.polynomial.PolyEncoder.Insts.SpqrEncodingEncoder in
 theorem next_chunk_eq_encode {M : Type} (K : ℕ) (hK : 0 < K) (hKN : K ≤ 2 ^ 16)
-    (hKadm : K = 1 ∨ K = 3 ∨ K = 5 ∨ K = 30 ∨ K = 34 ∨ K = 36) (cd : Codec M K) (p : M)
-    (enc : PolyEncoder) (hinv : EncInv (cd.ser p) enc) (hidx : enc.idx.val < 2 ^ 16)
+    (hKadm : K = 1 ∨ K = 3 ∨ K = 5 ∨ K = 30 ∨ K = 34 ∨ K = 36) (codec : Codec M K) (p : M)
+    (enc : PolyEncoder) (hinv : EncInv (codec.ser p) enc) (hidx : enc.idx.val < 2 ^ 16)
     (c : spqr.encoding.Chunk) (enc' : PolyEncoder) (h : next_chunk enc = .ok (c, enc')) :
-    (c.index.val, c.data) = (ecp K hK hKN cd).encode p enc.idx.val ∧
-      enc'.idx.val = enc.idx.val + 1 ∧ EncInv (cd.ser p) enc' := sorry
+    (c.index.val, c.data) = (ecp K hK hKN codec).encode p enc.idx.val ∧
+      enc'.idx.val = enc.idx.val + 1 ∧ EncInv (codec.ser p) enc' := sorry
 
 end SpqrBridge.L2

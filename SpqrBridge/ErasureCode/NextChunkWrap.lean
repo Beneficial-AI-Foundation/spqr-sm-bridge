@@ -114,22 +114,22 @@ namespace SpqrBridge
 
 open Aeneas Aeneas.Std Result spqr
 
-/-- For `K ∈ {3, 5, 30, 36}`, from an encoder holding `cd.ser p` at counter `n % 2^32`,
-`next_chunk` emits `(ecp K _ _ cd).encode p n`, still holds `cd.ser p` and stores
+/-- For `K ∈ {3, 5, 30, 36}`, from an encoder holding `codec.ser p` at counter `n % 2^32`,
+`next_chunk` emits `(ecp K _ _ codec).encode p n`, still holds `codec.ser p` and stores
 `(n + 1) % 2^32`. -/
 -- ANCHOR: next_chunk_wrap
 theorem next_chunk_wrap : ∀ {M : Type} (K : ℕ) (hK : 0 < K) (hKN : K ≤ 2 ^ 16)
-    (cd : L2.Codec M K) (p : M) (n : ℕ) (enc : encoding.polynomial.PolyEncoder),
-    (K = 3 ∨ K = 5 ∨ K = 30 ∨ K = 36) → L2.EncInv (cd.ser p) enc → enc.idx.val = n % 2 ^ 32 →
+    (codec : L2.Codec M K) (p : M) (n : ℕ) (enc : encoding.polynomial.PolyEncoder),
+    (K = 3 ∨ K = 5 ∨ K = 30 ∨ K = 36) → L2.EncInv (codec.ser p) enc → enc.idx.val = n % 2 ^ 32 →
       ∃ c enc', encoding.polynomial.PolyEncoder.Insts.SpqrEncodingEncoder.next_chunk enc =
           ok (c, enc') ∧
-        (c.index.val, c.data) = (L2.ecp K hK hKN cd).encode p n ∧
-        L2.EncInv (cd.ser p) enc' ∧ enc'.idx.val = (n + 1) % 2 ^ 32
+        (c.index.val, c.data) = (L2.ecp K hK hKN codec).encode p n ∧
+        L2.EncInv (codec.ser p) enc' ∧ enc'.idx.val = (n + 1) % 2 ^ 32
 -- ANCHOR_END: next_chunk_wrap
     := by
-  intro M K hK hKN cd p n enc hKs hinv hn
+  intro M K hK hKN codec p n enc hKs hinv hn
   obtain ⟨c, enc', h, hidx, hdata, hidx', hinv'⟩ :=
-    L2.next_chunk_inv_wrap hKN (by omega) (cd.ser p) enc hinv
+    L2.next_chunk_inv_wrap hKN (by omega) (codec.ser p) enc hinv
   have h16 : enc.idx.val % 2 ^ 16 = n % 2 ^ 16 := by
     rw [hn, Nat.mod_mod_of_dvd _ (by norm_num)]
   refine ⟨c, enc', h, ?_, hinv', ?_⟩

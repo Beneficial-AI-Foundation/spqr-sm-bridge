@@ -70,11 +70,13 @@ theorem sendResult_byteBound (s : States) : ByteBound (sendResult s) 64 := by
 
 /-- `realSendA i₁ i₂ seed s` samples `rng` from `seed`, runs `States.send i₁ i₂ s rng`, drops the
 final state, and returns `stepOf` of the result. -/
+-- ANCHOR: realSendA
 noncomputable def realSendA {R : Type} (i₁ : rand_1.rng.Rng R) (i₂ : rand_core_1.CryptoRng R)
     (seed : ProbComp R) (s : States) :
     ProbComp (Option (Option (ℕ × B 32) × Message × ℕ × States)) := do
   let rng ← seed
   pure (stepOf (Prod.fst <$> States.send i₁ i₂ s rng))
+-- ANCHOR_END: realSendA
 
 /-- For every state `s`,
 `simulateQ unifImpl (sendResult s) = Prod.snd <$> simulateQ unifImpl (sendProg s)`. -/
