@@ -68,7 +68,7 @@ Route B proves the left column once, against [`BraidModel`](https://github.com/B
 and the right column in this repository. Therefore, each repository proves facts about what it owns, and `BraidModel` reads like the
 specification with each deviation named. A new version of the code redoes $`\mathsf{Refines}` and its
 theorems, and the proofs of this repository that unfold extracted functions, for example
-{bpref "bridge_send_eq_prog"}[`send_eq_prog`], [`next_chunk_wrap`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/56d9fa08abc4f51613ddbf6ceb23bbcae723a01d/SpqrBridge/ErasureCode/NextChunkWrap.lean#L121) and the soundness of the decoder. The cost is one more model to maintain.
+{bpref "bridge_send_eq_prog"}[`send_eq_prog`], [`next_chunk_wrap`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/3454fe5447e44ad054fe8a2cd1268943e20c15e8/SpqrBridge/ErasureCode/NextChunkWrap.lean#L121) and the soundness of the decoder. The cost is one more model to maintain.
 
 # How to model the RNG
 

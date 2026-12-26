@@ -105,13 +105,13 @@ which gives the epoch premise of the step theorems.
 The extracted code meets $`\mathsf{BridgeObligations}`, the conjunction of three statements
 about a state $`s` of one party in a {bpref "bridge_reach"}[reachable run]:
 
-* [`send_total`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/56d9fa08abc4f51613ddbf6ceb23bbcae723a01d/SpqrBridge/Obligations/Obligations.lean#L92): let the epoch of $`s` plus one be less than $`2^{64}`, and let $`\mathit{buf}`
+* [`send_total`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/3454fe5447e44ad054fe8a2cd1268943e20c15e8/SpqrBridge/Obligations/Obligations.lean#L92): let the epoch of $`s` plus one be less than $`2^{64}`, and let $`\mathit{buf}`
   be a buffer of length $`\mathsf{sendLen}\ s`. Then $`\mathsf{codeSend}\ s\ \mathit{buf}` succeeds.
-* [`recv_complete`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/56d9fa08abc4f51613ddbf6ceb23bbcae723a01d/SpqrBridge/Obligations/Obligations.lean#L129): let $`\mathit{msg}` be a message of the other party in the run, let the epoch
+* [`recv_complete`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/3454fe5447e44ad054fe8a2cd1268943e20c15e8/SpqrBridge/Obligations/Obligations.lean#L129): let $`\mathit{msg}` be a message of the other party in the run, let the epoch
   of $`\mathit{msg}` plus one be less than $`2^{64}`, and let $`s` refine $`\sigma`. If
   `BraidModel` accepts $`\mathit{msg}` on $`\sigma`, then $`\mathsf{codeRecv}\ s\ \mathit{msg}`
   accepts it, with a state that refines the new model state and the same key.
-* [`send_refines_bytes`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/56d9fa08abc4f51613ddbf6ceb23bbcae723a01d/SpqrBridge/Obligations/Obligations.lean#L108): under the premises of `send_total`, let $`s` refine $`\sigma`. If
+* [`send_refines_bytes`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/3454fe5447e44ad054fe8a2cd1268943e20c15e8/SpqrBridge/Obligations/Obligations.lean#L108): under the premises of `send_total`, let $`s` refine $`\sigma`. If
   $`\mathsf{codeSend}\ s\ \mathit{buf}` succeeds, it takes the `BraidModel` send step on
   $`\sigma` with $`\mathit{buf}` as the random bytes.
 

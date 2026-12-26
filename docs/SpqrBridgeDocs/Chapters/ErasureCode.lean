@@ -37,7 +37,7 @@ and defines the erasure code whose chunks it decodes.
 [`SPQR.Chunked`](https://github.com/Beneficial-AI-Foundation/secure-messaging/blob/5cc3869e0126c69c4816b3c9fe97eaa3f68b3fa0/SecureMessaging/SCKA/SPQR/Chunked.lean#L100) sends long values in chunks, with an erasure code and a stream decoder for
 each of four streams: the header, the encapsulation key and the two parts of the ciphertext. It is
 generic in these. The parameters {bpref "bridge_code_params"}[$`\mathsf{codeParams}`] of
-{ref "relation"}[section 3.5] use [$`\mathsf{ecp}`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/56d9fa08abc4f51613ddbf6ceb23bbcae723a01d/SpqrBridge/ErasureCode/PolyCodec.lean#L160) and [$`\mathsf{polyStreamDecoder}`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/56d9fa08abc4f51613ddbf6ceb23bbcae723a01d/SpqrBridge/ErasureCode/PolyCodec.lean#L224) of this section.
+{ref "relation"}[section 3.5] use [$`\mathsf{ecp}`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/3454fe5447e44ad054fe8a2cd1268943e20c15e8/SpqrBridge/ErasureCode/PolyCodec.lean#L160) and [$`\mathsf{polyStreamDecoder}`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/3454fe5447e44ad054fe8a2cd1268943e20c15e8/SpqrBridge/ErasureCode/PolyCodec.lean#L224) of this section.
 {bpref "bridge_code_correctness"}[] uses the soundness for the four decoders of $`\mathsf{codeParams}`,
 because the bound of secure-messaging assumes sound decoders ({ref "sm-inputs"}[section 3.2]).
 
@@ -68,9 +68,9 @@ point $`i`. $`\mathsf{ecp}\ K\ \mathit{codec}` is the erasure-coded payload sche
 chunks. Its set-based decoder is not
 used, so it is the constant `none`. The encoder of $`\mathsf{ecp}` is a definition by
 interpolation, not Rust code. For $`K \in \{1, 3, 5, 30, 34, 36\}`, an encoder that holds the serialized payload and a counter below
-$`2^{16}`, [`next_chunk_eq_encode`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/56d9fa08abc4f51613ddbf6ceb23bbcae723a01d/SpqrBridge/ErasureCode/PolyEncoderChunk.lean#L274) in SpqrBridge shows
+$`2^{16}`, [`next_chunk_eq_encode`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/3454fe5447e44ad054fe8a2cd1268943e20c15e8/SpqrBridge/ErasureCode/PolyEncoderChunk.lean#L274) in SpqrBridge shows
 that a successful call of the Rust encoder [`next_chunk`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/SrcTranslated/Funs.lean#L8185) emits the chunk of $`\mathsf{ecp}`.
-For the four stream sizes, [`next_chunk_wrap`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/56d9fa08abc4f51613ddbf6ceb23bbcae723a01d/SpqrBridge/ErasureCode/NextChunkWrap.lean#L121) shows that `next_chunk` succeeds and
+For the four stream sizes, [`next_chunk_wrap`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/3454fe5447e44ad054fe8a2cd1268943e20c15e8/SpqrBridge/ErasureCode/NextChunkWrap.lean#L121) shows that `next_chunk` succeeds and
 emits the chunk of $`\mathsf{ecp}` for every counter, which the encoder stores modulo $`2^{32}`.
 
 $`\mathsf{polyStreamDecoder}\ K\ \mathit{codec}` wraps the extracted $`\mathsf{PolyDecoder}` as a stream decoder.

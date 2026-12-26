@@ -93,7 +93,7 @@ secure-messaging uses the ML-KEM of VCVio. The ML-KEM of VCVio takes the hash fu
 parameter $`\mathsf{prims}` of type
 [`MLKEM.Primitives`](https://github.com/Verified-zkEVM/VCVio/blob/8781becff83faa559bfd1f1abf376d6e3ecd8f2d/LatticeCrypto/MLKEM/Primitives.lean#L24).
 Its NTT arithmetic is [$`\mathsf{concreteNTTRingOps}`](https://github.com/Verified-zkEVM/VCVio/blob/8781becff83faa559bfd1f1abf376d6e3ecd8f2d/LatticeCrypto/MLKEM/Concrete/NTT.lean#L560), which the hypothesis also names.
-[$`\mathsf{specPrims}`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/56d9fa08abc4f51613ddbf6ceb23bbcae723a01d/SpqrBridge/Kem/SpecPrims.lean#L94)
+[$`\mathsf{specPrims}`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/3454fe5447e44ad054fe8a2cd1268943e20c15e8/SpqrBridge/Kem/SpecPrims.lean#L94)
 fills this parameter with the
 [FIPS 203 specifications](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/tree/42bcd443c1c87721a11f4401337aa960d9e0e182/Spqr/Crypto/Fips203)
 of SparsePostQuantumRatchet-verify, which are the functions that the code calls. The one

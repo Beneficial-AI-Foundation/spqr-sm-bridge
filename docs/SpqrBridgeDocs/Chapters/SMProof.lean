@@ -32,7 +32,7 @@ tag := "sm-inputs"
 - {Informal.citet MLKEM_Braid}[]
 
 This section supplies the right end of the bottom row of the {ref "proof"}[map]: the bound for
-[$`\mathsf{smScheme}`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/56d9fa08abc4f51613ddbf6ceb23bbcae723a01d/SpqrBridge/Code/CodeParams.lean#L219), with its invariant and its potential.
+[$`\mathsf{smScheme}`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/3454fe5447e44ad054fe8a2cd1268943e20c15e8/SpqrBridge/Code/CodeParams.lean#L219), with its invariant and its potential.
 
 [secure-messaging](https://github.com/Beneficial-AI-Foundation/secure-messaging) proves the correctness bound $`q\varepsilon` for
 [$`\mathsf{SPQR.scheme}`](https://github.com/Beneficial-AI-Foundation/secure-messaging/blob/5cc3869e0126c69c4816b3c9fe97eaa3f68b3fa0/SecureMessaging/SCKA/SPQR/Construction.lean#L128)

@@ -30,12 +30,12 @@ htmlSplit := .never
 
 This section relates the code to [`SPQR.Chunked`](https://github.com/Beneficial-AI-Foundation/secure-messaging/blob/5cc3869e0126c69c4816b3c9fe97eaa3f68b3fa0/SecureMessaging/SCKA/SPQR/Chunked.lean#L100), the model of secure-messaging. Its main results
 are the step theorems. On states that a run of the code reaches,
-{bpref "bridge_code_scheme"}[$`\mathsf{codeScheme}`] and [$`\mathsf{smScheme}`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/56d9fa08abc4f51613ddbf6ceb23bbcae723a01d/SpqrBridge/Code/CodeParams.lean#L219) take the same steps: the initial
+{bpref "bridge_code_scheme"}[$`\mathsf{codeScheme}`] and [$`\mathsf{smScheme}`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/3454fe5447e44ad054fe8a2cd1268943e20c15e8/SpqrBridge/Code/CodeParams.lean#L219) take the same steps: the initial
 states are related, the sends agree, and the code accepts every message that `SPQR.Chunked`
 accepts.
 
 The step theorems need two pieces, and the section builds them in this order. First, `SPQR.Chunked`
-must run over the primitives of the code. The parameters [$`\mathsf{codeParams}`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/56d9fa08abc4f51613ddbf6ceb23bbcae723a01d/SpqrBridge/Code/CodeParams.lean#L179) give this scheme,
+must run over the primitives of the code. The parameters [$`\mathsf{codeParams}`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/3454fe5447e44ad054fe8a2cd1268943e20c15e8/SpqrBridge/Code/CodeParams.lean#L179) give this scheme,
 $`\mathsf{smScheme}`. $`\mathsf{codeParams}` contains the erasure code and the decoder of the Rust code
 ({bpref "bridge_decoder_def"}[] in {ref "erasure-code"}[section 3.3]). Second, the
 relation $`R_A` relates the party states of the code and of `SPQR.Chunked`, and $`R_M` relates their
@@ -48,7 +48,7 @@ messages. The step theorems also need the reachable runs
 
 {ref "transfer"}[Section 3.6] states the obligations of the code ({bpref "bridge_code_obligations"}[]), and
 their Lean proof uses the step theorems. On the
-{ref "proof"}[map of the proof], this section supplies [`ChunkedRel`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/56d9fa08abc4f51613ddbf6ceb23bbcae723a01d/SpqrBridge/Relation/ChunkedRel.lean#L93), $`R_A`, $`R_M` and
+{ref "proof"}[map of the proof], this section supplies [`ChunkedRel`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/3454fe5447e44ad054fe8a2cd1268943e20c15e8/SpqrBridge/Relation/ChunkedRel.lean#L93), $`R_A`, $`R_M` and
 $`\mathsf{smScheme}`.
 
 :::group "bridge_relation"
@@ -69,10 +69,10 @@ the code and `SPQR.Chunked` compute with the same functions. The record contains
 :::
 
 ::::definition "bridge_code_params" (parent := "bridge_relation") (lean := "SpqrBridge.codeParams, SpqrBridge.codeAuth, SpqrBridge.smScheme") (uses := "bridge_code_kem, bridge_decoder_def")
-[$`\mathsf{codeParams}`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/56d9fa08abc4f51613ddbf6ceb23bbcae723a01d/SpqrBridge/Code/CodeParams.lean#L179) is the parameter record with fixed-length byte lists for keys, secrets and MACs,
+[$`\mathsf{codeParams}`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/3454fe5447e44ad054fe8a2cd1268943e20c15e8/SpqrBridge/Code/CodeParams.lean#L179) is the parameter record with fixed-length byte lists for keys, secrets and MACs,
 and the KEM {bpref "bridge_code_kem"}[$`\mathsf{codeKem}`]. For the header, the encapsulation key and the two parts of the
 ciphertext, it has the erasure code $`\mathsf{ecp}` and the decoder $`\mathsf{polyStreamDecoder}`
-of {bpref "bridge_decoder_def"}[], with $`K = 3, 36, 30, 5` chunks. [$`\mathsf{codeAuth}`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/56d9fa08abc4f51613ddbf6ceb23bbcae723a01d/SpqrBridge/Code/CodeParams.lean#L207) is the
+of {bpref "bridge_decoder_def"}[], with $`K = 3, 36, 30, 5` chunks. [$`\mathsf{codeAuth}`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/3454fe5447e44ad054fe8a2cd1268943e20c15e8/SpqrBridge/Code/CodeParams.lean#L207) is the
 authenticator of {ref "models"}[`BraidModel`]. $`\mathsf{smScheme}\ \mathsf{sampleInitKey}` is
 $`\mathsf{SPQR.scheme}\ \mathsf{codeParams}\ \mathsf{codeAuth}\ \mathsf{sampleInitKey}`.
 
@@ -121,7 +121,7 @@ relates the messages of the two.
 
 ::::definition "bridge_chunked_rel" (parent := "bridge_relation") (lean := "SpqrBridge.BState, SpqrBridge.SMState, SpqrBridge.SameState, SpqrBridge.ChunkedRel") (uses := "bridge_code_params, bridge_decoder_def")
 $`\mathsf{ChunkedRel}\ \sigma\ \mathit{st}` relates a {ref "models"}[`BraidModel`] state $`\sigma` to an
-{ref "models"}[`SPQR.Chunked`] state $`\mathit{st}` over [$`\mathsf{codeParams}`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/56d9fa08abc4f51613ddbf6ceb23bbcae723a01d/SpqrBridge/Code/CodeParams.lean#L179). It holds if and only if the
+{ref "models"}[`SPQR.Chunked`] state $`\mathit{st}` over [$`\mathsf{codeParams}`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/3454fe5447e44ad054fe8a2cd1268943e20c15e8/SpqrBridge/Code/CodeParams.lean#L179). It holds if and only if the
 MAC key of $`\sigma` has 32 bytes and $`\mathsf{SameState}\ \sigma\ \mathit{st}` holds. $`\mathsf{SameState}\ \sigma\ \mathit{st}` says:
 
 * $`\sigma` and $`\mathit{st}` are in the same one of the eleven protocol states, with equal epochs and
@@ -164,9 +164,9 @@ def RA (s : States) (st : SMState) : Prop := ∃ σ, Refines s σ ∧ ChunkedRel
 
 ::::definition "bridge_rm" (parent := "bridge_relation") (lean := "SpqrBridge.chunkOfCode, SpqrBridge.PayloadRel, SpqrBridge.RM")
 $`R_M\ m\ m'` holds if the code message $`m` and the `SPQR.Chunked` message $`m'` have equal epochs
-and corresponding payloads ([$`\mathsf{PayloadRel}`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/56d9fa08abc4f51613ddbf6ceb23bbcae723a01d/SpqrBridge/Relation/ChunkedRel.lean#L111)). Two payloads correspond if they have the same
+and corresponding payloads ([$`\mathsf{PayloadRel}`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/3454fe5447e44ad054fe8a2cd1268943e20c15e8/SpqrBridge/Relation/ChunkedRel.lean#L111)). Two payloads correspond if they have the same
 constructor and each chunk $`c` of $`m` is the pair $`(c.\mathit{index}, c.\mathit{data})`
-([$`\mathsf{chunkOfCode}`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/56d9fa08abc4f51613ddbf6ceb23bbcae723a01d/SpqrBridge/Relation/ChunkedRel.lean#L105)). The code payload `Ct1Ack false` corresponds to `none`. This
+([$`\mathsf{chunkOfCode}`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/3454fe5447e44ad054fe8a2cd1268943e20c15e8/SpqrBridge/Relation/ChunkedRel.lean#L105)). The code payload `Ct1Ack false` corresponds to `none`. This
 correspondence is
 [$`\mathsf{absMsg}`](https://beneficial-ai-foundation.github.io/spqr-blueprint/The-code-refines-a-model-of-the-spec/#--informal-preview-abs_maps--statement)
 followed by $`\mathsf{chunkOfCode}`.
@@ -249,7 +249,7 @@ Let $`\mathsf{ReachParty}\ s\ n` and $`R_A\ s\ \mathit{st}`. Assume that {bpref 
 the epoch of $`s` plus one is less than $`2^{64}`. Then
 $$`\mathsf{RelTriple}\ (\mathsf{codeSendA}\ s)\ (\mathsf{smScheme.sendA}\ \mathit{st})\ (\mathsf{SendRel}\ R_A\ R_M).`
 That is, a coupling of the send {bpref "bridge_uniform_send"}[$`\mathsf{codeSendA}`] of the code and the
-send of [$`\mathsf{smScheme}`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/56d9fa08abc4f51613ddbf6ceb23bbcae723a01d/SpqrBridge/Code/CodeParams.lean#L219) exists whose results satisfy {bpref "bridge_step_rels"}[$`\mathsf{SendRel}\ R_A\ R_M`]:
+send of [$`\mathsf{smScheme}`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/3454fe5447e44ad054fe8a2cd1268943e20c15e8/SpqrBridge/Code/CodeParams.lean#L219) exists whose results satisfy {bpref "bridge_step_rels"}[$`\mathsf{SendRel}\ R_A\ R_M`]:
 both sends refuse, or both succeed with the same key and epoch, related messages and related next
 states.
 
