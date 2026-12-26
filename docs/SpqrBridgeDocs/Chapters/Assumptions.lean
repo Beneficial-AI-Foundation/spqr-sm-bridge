@@ -129,9 +129,21 @@ number := false
   refuses every send. The field [`send_total`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/3454fe5447e44ad054fe8a2cd1268943e20c15e8/SpqrBridge/Obligations/Obligations.lean#L92) of {bpref "bridge_obligations"}[$`\mathsf{BridgeObligations}`] excludes it for a reachable state whose epoch
   plus one is less than $`2^{64}`, for a buffer of length $`\mathsf{sendLen}(s)`. `send_total`
   does not say that [`fill_bytes`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/SrcTranslated/Types.lean#L175) succeeds.
-* {bpref "bridge_real_scheme"}[$`\mathsf{realScheme}`] samples a new generator state for each
-  send. This is a choice in the scheme, not a theorem. {bpref "bridge_real_correctness"}[] does
-  not cover one generator over a whole run.
+* {bpref "bridge_rng_scheme"}[$`\mathsf{rngScheme}`] samples a new generator from
+  $`\mathit{seed}` before each send and drops it after the send. The protocol states of both
+  parties carry over from send to send. So {bpref "bridge_rng_correctness"}[] is a bound on the
+  whole run, as {bpref "bridge_code_correctness"}[] is. The new generator for each send is a choice
+  in the scheme, not a theorem. Under $`\mathsf{IdealRng}`, it makes the bytes of different sends
+  independent, as in {bpref "bridge_code_scheme"}[$`\mathsf{codeScheme}`]. The theorem does not
+  cover one generator whose state passes from one send to the next, for example a seeded
+  `ChaCha20Rng`. The natural premise for that case is $`\mathsf{IdealRng}` with the budget
+  $`64q` for the whole run. Lean does not state or prove this case. For correctness, the
+  difference matters less than for security. The bound $`q\varepsilon` comes from a union bound
+  over the KEM exchanges, and a union bound needs no independence between exchanges. It needs, for
+  each exchange, that the coins of the key generation and of the encapsulation are uniform and
+  independent of each other. In SPQR, one party generates the keys and the other party
+  encapsulates. So if each party has its own generator, the two coins of an exchange stay
+  independent, even when each generator passes its state on. This argument is not in Lean.
 * libsignal v0.84.0 wraps [`rand::rngs::OsRng`](https://docs.rs/rand_core/0.9.3/rand_core/struct.OsRng.html) with `unwrap_err` in
   [`SessionCipher_EncryptMessage`](https://github.com/signalapp/libsignal/blob/c02859f57552477680fb7928c3c3426193040313/rust/bridge/shared/src/protocol.rs#L1039-L1056) and passes the result down to
   [`spqr::send`](https://github.com/signalapp/libsignal/blob/c02859f57552477680fb7928c3c3426193040313/rust/protocol/src/state/session.rs#L614). `OsRng` calls [`getrandom`](https://docs.rs/getrandom/0.3.3/getrandom/). `OsRng` does not
@@ -143,10 +155,10 @@ number := false
   out every generator whose $`\mathit{seed}` has fewer than $`256^{64}` values, for the budget 64 of
   one send (the remark after {bpref "bridge_ideal_rng"}[]). Only a generator that holds all its
   bytes in its state, such as $`\mathsf{tapeRng}`, meets $`\mathsf{IdealRng}`. Therefore,
-  $`\mathsf{IdealRng}` is an idealization, and {bpref "bridge_real_correctness"}[] does not apply to
+  $`\mathsf{IdealRng}` is an idealization, and {bpref "bridge_rng_correctness"}[] does not apply to
   `OsRng`. A real generator needs a computational premise instead, which is open work
   ({ref "real-generator-premise"}[Appendix B]).
-* {bpref "bridge_real_correctness"}[] relates the sends of the two schemes without the leaked
+* {bpref "bridge_rng_correctness"}[] relates the sends of the two schemes without the leaked
   randomness ({bpref "bridge_send_bridge"}[`send_bridge`]). A security proof needs the joint
   distribution of the leaked randomness with the message, the key and the next state. Appendix B
   lists this among the {ref "transfer-of-other-properties"}[premises of a security transfer].

@@ -25,7 +25,7 @@ import SpqrBridge.Relation.ChunkedRecvAll
 import SpqrBridge.Relation.ChunkedSend
 import SpqrBridge.Relation.ChunkedSendAll
 import SpqrBridge.Rng.IdealRng
-import SpqrBridge.Rng.RealScheme
+import SpqrBridge.Rng.RngScheme
 import SpqrBridge.Kem.SpecPrims
 import SpqrBridge.Kem.NttAgree
 import SpqrBridge.Kem.KpkeAgree

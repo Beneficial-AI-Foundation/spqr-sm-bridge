@@ -11,7 +11,7 @@ import SpqrBridgeDocs.Chapters.ErasureCode
 import SpqrBridgeDocs.Chapters.CodeFacts
 import SpqrBridgeDocs.Chapters.Relation
 import SpqrBridgeDocs.Chapters.Transfer
-import SpqrBridgeDocs.Chapters.RealRng
+import SpqrBridgeDocs.Chapters.RngScheme
 
 /-! # Blueprint chapter: the proof -/
 
@@ -113,7 +113,7 @@ Section 3.1 describes the three machines. Sections 3.2 to 3.6 supply the pieces 
 section uses only the sections before it, with one exception: the step theorems of section 3.5 use
 the relations {bpref "bridge_step_rels"}[$`\mathsf{SendRel}` and $`\mathsf{RecvRel}`] of
 section 3.6. Section 3.7 explains how the Lean code
-proves {bpref "bridge_real_correctness"}[], the bound for a generator that meets
+proves {bpref "bridge_rng_correctness"}[], the bound for a generator that meets
 {bpref "bridge_ideal_rng"}[$`\mathsf{IdealRng}`]. The Lean code holds all the proofs.
 
 A green frame marks the main theorems: the theorems of {ref "correctness-bounds"}[section 2.2] and,
@@ -132,4 +132,4 @@ The other theorems are steps toward them. Sections 3.1 and 3.2 state no theorems
 
 {include 1 SpqrBridgeDocs.Chapters.Transfer}
 
-{include 1 SpqrBridgeDocs.Chapters.RealRng}
+{include 1 SpqrBridgeDocs.Chapters.RngScheme}

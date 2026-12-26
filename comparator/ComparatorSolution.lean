@@ -5,7 +5,7 @@ Authors: Beneficial AI Foundation
 -/
 import SpqrBridge.Obligations.Obligations
 import SpqrBridge.CodeCorrectness
-import SpqrBridge.Rng.RealScheme
+import SpqrBridge.Rng.RngScheme
 import SpqrBridge.ErasureCode.PolyDecoderSound
 import SpqrBridge.ErasureCode.PolyEncoderChunk
 import SpqrBridge.Fips203Bound

@@ -32,11 +32,11 @@ theorem code_correctness_error_le (sampleInitKey : ProbComp InitKey)
     1 - Pr{let x ← correctnessExp (codeScheme sampleInitKey) adv}[x = true] ≤
       (q : ℝ≥0∞) * codeKem.correctnessError ProbCompRuntime.probComp := sorry
 
-theorem real_correctness_error_le (sampleInitKey : ProbComp InitKey)
+theorem rng_correctness_error_le (sampleInitKey : ProbComp InitKey)
     {R : Type} (i₁ : rand_1.rng.Rng R) (i₂ : rand_core_1.CryptoRng R) (seed : ProbComp R)
     (hI : IdealRng i₁ seed 64) (adv : SCKACorrectnessAdversary Message) (q : ℕ)
     (hq : SendQueryBound adv q) (hq64 : q + 2 < 2 ^ 64) :
-    1 - Pr{let x ← correctnessExp (realScheme sampleInitKey i₁ i₂ seed) adv}[x = true] ≤
+    1 - Pr{let x ← correctnessExp (rngScheme sampleInitKey i₁ i₂ seed) adv}[x = true] ≤
       (q : ℝ≥0∞) * codeKem.correctnessError ProbCompRuntime.probComp := sorry
 
 theorem code_correctness_error_le_fips203
@@ -47,14 +47,14 @@ theorem code_correctness_error_le_fips203
     1 - Pr{let x ← correctnessExp (codeScheme sampleInitKey) adv}[x = true] ≤
       (q : ℝ≥0∞) * MLKEM.fips203DecapsulationFailureBound .MLKEM768 := sorry
 
-theorem real_correctness_error_le_fips203
+theorem rng_correctness_error_le_fips203
     (hModel : MLKEM.CoefficientFailureBound .MLKEM768 MLKEM.Concrete.concreteNTTRingOps
       specPrims)
     (sampleInitKey : ProbComp InitKey)
     {R : Type} (i₁ : rand_1.rng.Rng R) (i₂ : rand_core_1.CryptoRng R) (seed : ProbComp R)
     (hI : IdealRng i₁ seed 64) (adv : SCKACorrectnessAdversary Message) (q : ℕ)
     (hq : SendQueryBound adv q) (hq64 : q + 2 < 2 ^ 64) :
-    1 - Pr{let x ← correctnessExp (realScheme sampleInitKey i₁ i₂ seed) adv}[x = true] ≤
+    1 - Pr{let x ← correctnessExp (rngScheme sampleInitKey i₁ i₂ seed) adv}[x = true] ≤
       (q : ℝ≥0∞) * MLKEM.fips203DecapsulationFailureBound .MLKEM768 := sorry
 
 end SpqrBridge

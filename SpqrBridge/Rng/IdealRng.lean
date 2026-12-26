@@ -19,7 +19,7 @@ have the same distribution.
   (`runProg`), and drop the final state.
 * Interpret `p` with `unifImpl`.
 
-`send_bridge`: let `IdealRng i₁ seed 64`. Then `realSendA i₁ i₂ seed s`, which samples a state
+`send_bridge`: let `IdealRng i₁ seed 64`. Then `rngSendA i₁ i₂ seed s`, which samples a state
 from `seed` and runs the extracted `States.send` on it, has the distribution of `codeSendA s`.
 
 `idealRng_tape`: the generator `tapeRng`, from a tape that `sampleB n` samples, meets
@@ -68,15 +68,15 @@ def IdealRng {R : Type} (i : rand_1.rng.Rng R) (seed : ProbComp R) (n : ℕ) : P
 theorem sendResult_byteBound (s : States) : ByteBound (sendResult s) 64 := by
   cases s <;> simp [ByteBound, sendResult, sendProg, sendBuf, buf64_length, buf32_length]
 
-/-- `realSendA i₁ i₂ seed s` samples `rng` from `seed`, runs `States.send i₁ i₂ s rng`, drops the
+/-- `rngSendA i₁ i₂ seed s` samples `rng` from `seed`, runs `States.send i₁ i₂ s rng`, drops the
 final state, and returns `stepOf` of the result. -/
--- ANCHOR: realSendA
-noncomputable def realSendA {R : Type} (i₁ : rand_1.rng.Rng R) (i₂ : rand_core_1.CryptoRng R)
+-- ANCHOR: rngSendA
+noncomputable def rngSendA {R : Type} (i₁ : rand_1.rng.Rng R) (i₂ : rand_core_1.CryptoRng R)
     (seed : ProbComp R) (s : States) :
     ProbComp (Option (Option (ℕ × B 32) × Message × ℕ × States)) := do
   let rng ← seed
   pure (stepOf (Prod.fst <$> States.send i₁ i₂ s rng))
--- ANCHOR_END: realSendA
+-- ANCHOR_END: rngSendA
 
 /-- For every state `s`,
 `simulateQ unifImpl (sendResult s) = Prod.snd <$> simulateQ unifImpl (sendProg s)`. -/
@@ -85,16 +85,16 @@ theorem simulateQ_sendResult (s : States) :
   simp [sendResult, map_eq_bind_pure_comp]
 
 /-- Let `IdealRng i₁ seed 64`. Then, for every state `s`,
-`realSendA i₁ i₂ seed s =ᵈ codeSendA s`. -/
+`rngSendA i₁ i₂ seed s =ᵈ codeSendA s`. -/
 -- ANCHOR: send_bridge
 theorem send_bridge {R : Type} (i₁ : rand_1.rng.Rng R) (i₂ : rand_core_1.CryptoRng R)
     (seed : ProbComp R) (h : IdealRng i₁ seed 64) (s : States) :
-    realSendA i₁ i₂ seed s =ᵈ codeSendA s
+    rngSendA i₁ i₂ seed s =ᵈ codeSendA s
 -- ANCHOR_END: send_bridge
     := by
   have hp := (h (sendResult s) (sendResult_byteBound s)).map stepOf
   rw [simulateQ_sendResult] at hp
-  simpa [realSendA, codeSendA, send_eq_prog, map_eq_bind_pure_comp] using hp
+  simpa [rngSendA, codeSendA, send_eq_prog, map_eq_bind_pure_comp] using hp
 
 /-! ## A generator that meets the assumption -/
 
@@ -261,17 +261,17 @@ theorem idealRng_tape (n : ℕ) : IdealRng tapeRng (tapeSeed n) n
   simp only [tapeSeed, fst_runProg, bind_map_left]
   simpa [map_bind] using h
 
-/-- `realScheme sampleInitKey i₁ i₂ seed` is `codeScheme sampleInitKey` with
-`sendA := realSendA i₁ i₂ seed` and `sendB := realSendA i₁ i₂ seed`. All other fields, including
+/-- `rngScheme sampleInitKey i₁ i₂ seed` is `codeScheme sampleInitKey` with
+`sendA := rngSendA i₁ i₂ seed` and `sendB := rngSendA i₁ i₂ seed`. All other fields, including
 the leaking sends, are those of `codeScheme sampleInitKey`. Each send samples a new state from
 `seed` and drops the final state. -/
--- ANCHOR: realScheme
-noncomputable def realScheme (sampleInitKey : ProbComp InitKey) {R : Type}
+-- ANCHOR: rngScheme
+noncomputable def rngScheme (sampleInitKey : ProbComp InitKey) {R : Type}
     (i₁ : rand_1.rng.Rng R) (i₂ : rand_core_1.CryptoRng R) (seed : ProbComp R) :
     SCKAScheme ProbComp InitKey States States (B 32) Message (Slice Std.U8) :=
   { codeScheme sampleInitKey with
-    sendA := realSendA i₁ i₂ seed
-    sendB := realSendA i₁ i₂ seed }
--- ANCHOR_END: realScheme
+    sendA := rngSendA i₁ i₂ seed
+    sendB := rngSendA i₁ i₂ seed }
+-- ANCHOR_END: rngScheme
 
 end SpqrBridge

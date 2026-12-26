@@ -5,10 +5,10 @@ import SecureMessagingDocs.Visuals.GameBoxes
 import SecureMessagingDocs.Visuals.AnchorPill
 import SpqrBridgeDocs.Visuals.Figures
 import SpqrBridgeDocs.Chapters.Result
-import SpqrBridge.Rng.RealScheme
+import SpqrBridge.Rng.RngScheme
 import SpqrBridge.Fips203Bound
 
-/-! # Blueprint chapter: the real generator -/
+/-! # Blueprint chapter: the scheme with an ideal generator -/
 
 set_option linter.style.setOption false
 set_option linter.hashCommand false
@@ -24,17 +24,17 @@ open Informal
 set_option doc.verso true
 set_option pp.rawOnError true
 
-#doc (Manual) "The real generator" =>
+#doc (Manual) "The scheme with an ideal generator" =>
 %%%
-tag := "real-generator"
+tag := "rng-scheme"
 %%%
 
-This section explains how the Lean code proves {bpref "bridge_real_correctness"}[] of
+This section explains how the Lean code proves {bpref "bridge_rng_correctness"}[] of
 {ref "correctness-bounds"}[section 2.2]: the bound of
-{bpref "bridge_code_correctness"}[] also holds for {bpref "bridge_real_scheme"}[$`\mathsf{realScheme}`],
+{bpref "bridge_code_correctness"}[] also holds for {bpref "bridge_rng_scheme"}[$`\mathsf{rngScheme}`],
 the code with a generator that meets {bpref "bridge_ideal_rng"}[$`\mathsf{IdealRng}`].
 $`\mathsf{IdealRng}` is an idealization that `OsRng` does not meet ({ref "assumptions"}[section 2.3]). The
-Lean proof shows that the correctness games of $`\mathsf{realScheme}` and
+Lean proof shows that the correctness games of $`\mathsf{rngScheme}` and
 {bpref "bridge_code_scheme"}[$`\mathsf{codeScheme}`] have the same distribution. The first step
 relates the extracted [`send`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/SrcTranslated/Funs.lean#L10501) to the oracle program
 {bpref "bridge_send_program"}[$`\mathsf{sendProg}`] of section 2.1.
@@ -61,10 +61,10 @@ theorem send_eq_prog {R : Type} (i₁ : rand_1.rng.Rng R) (i₂ : rand_core_1.Cr
 :::defTitle "bridge_send_bridge" "One extracted send from an ideal generator"
 :::
 
-::::theorem "bridge_send_bridge" (parent := "bridge_randomness") (lean := "SpqrBridge.send_bridge") (uses := "bridge_ideal_rng, bridge_real_scheme, bridge_send_eq_prog, bridge_uniform_send")
-Let $`R`, $`i_1`, $`i_2` and $`\mathit{seed}` be as in {bpref "bridge_real_scheme"}[], with
+::::theorem "bridge_send_bridge" (parent := "bridge_randomness") (lean := "SpqrBridge.send_bridge") (uses := "bridge_ideal_rng, bridge_rng_scheme, bridge_send_eq_prog, bridge_uniform_send")
+Let $`R`, $`i_1`, $`i_2` and $`\mathit{seed}` be as in {bpref "bridge_rng_scheme"}[], with
 $`\mathsf{IdealRng}(i_1, \mathit{seed}, 64)`. Then, for every state $`s`,
-$`\mathsf{realSendA}(i_1, i_2, \mathit{seed}, s)` and {bpref "bridge_uniform_send"}[$`\mathsf{codeSendA}(s)`] have the
+$`\mathsf{rngSendA}(i_1, i_2, \mathit{seed}, s)` and {bpref "bridge_uniform_send"}[$`\mathsf{codeSendA}(s)`] have the
 same distribution.
 
 :::leanPillCaption "extracted send under an ideal generator"
@@ -73,35 +73,35 @@ same distribution.
 ```anchor send_bridge (project := ".") (module := SpqrBridge.Rng.IdealRng)
 theorem send_bridge {R : Type} (i₁ : rand_1.rng.Rng R) (i₂ : rand_core_1.CryptoRng R)
     (seed : ProbComp R) (h : IdealRng i₁ seed 64) (s : States) :
-    realSendA i₁ i₂ seed s =ᵈ codeSendA s
+    rngSendA i₁ i₂ seed s =ᵈ codeSendA s
 ```
 ::::
 
 The budget is 64 bytes because a send asks for at most 64 bytes ({bpref "bridge_send_program"}[$`\mathsf{sendLen}`]).
 
-:::defTitle "bridge_real_scheme_exp" "The two games have the same distribution"
+:::defTitle "bridge_rng_scheme_exp" "The two games have the same distribution"
 :::
 
-::::theorem "bridge_real_scheme_exp" (parent := "bridge_randomness") (lean := "SpqrBridge.realScheme_correctnessExp, SpqrBridge.correctnessExp_evalDistEq") (uses := "bridge_real_scheme, bridge_send_bridge")
-Let $`R`, $`i_1`, $`i_2` and $`\mathit{seed}` be as in {bpref "bridge_real_scheme"}[], with
+::::theorem "bridge_rng_scheme_exp" (parent := "bridge_randomness") (lean := "SpqrBridge.rngScheme_correctnessExp, SpqrBridge.correctnessExp_evalDistEq") (uses := "bridge_rng_scheme, bridge_send_bridge")
+Let $`R`, $`i_1`, $`i_2` and $`\mathit{seed}` be as in {bpref "bridge_rng_scheme"}[], with
 $`\mathsf{IdealRng}(i_1, \mathit{seed}, 64)`. Then, for every [correctness adversary](https://github.com/Beneficial-AI-Foundation/secure-messaging/blob/5cc3869e0126c69c4816b3c9fe97eaa3f68b3fa0/SecureMessaging/SCKA/Defs.lean#L777) $`\adv`, the
 [correctness experiments](https://github.com/Beneficial-AI-Foundation/secure-messaging/blob/5cc3869e0126c69c4816b3c9fe97eaa3f68b3fa0/SecureMessaging/SCKA/Defs.lean#L804)
-$$`\mathsf{correctnessExp}(\mathsf{realScheme}(\mathsf{sampleInitKey}, i_1, i_2, \mathit{seed}), \adv) \quad\text{and}\quad \mathsf{correctnessExp}(\mathsf{codeScheme}(\mathsf{sampleInitKey}), \adv)`
+$$`\mathsf{correctnessExp}(\mathsf{rngScheme}(\mathsf{sampleInitKey}, i_1, i_2, \mathit{seed}), \adv) \quad\text{and}\quad \mathsf{correctnessExp}(\mathsf{codeScheme}(\mathsf{sampleInitKey}), \adv)`
 have the same distribution.
 
 :::leanPillCaption "equal game distributions"
 :::
 
-```anchor realScheme_correctnessExp (project := ".") (module := SpqrBridge.Rng.RealScheme)
-theorem realScheme_correctnessExp (sampleInitKey : ProbComp InitKey) {R : Type}
+```anchor rngScheme_correctnessExp (project := ".") (module := SpqrBridge.Rng.RngScheme)
+theorem rngScheme_correctnessExp (sampleInitKey : ProbComp InitKey) {R : Type}
     (i₁ : rand_1.rng.Rng R) (i₂ : rand_core_1.CryptoRng R) (seed : ProbComp R)
     (h : IdealRng i₁ seed 64) (adv : SCKACorrectnessAdversary Message) :
-    correctnessExp (realScheme sampleInitKey i₁ i₂ seed) adv =ᵈ
+    correctnessExp (rngScheme sampleInitKey i₁ i₂ seed) adv =ᵈ
       correctnessExp (codeScheme sampleInitKey) adv
 ```
 ::::
 
-The Lean proof of {bpref "bridge_real_correctness"}[] is short. By {bpref "bridge_real_scheme_exp"}[], the correctness games of $`\mathsf{realScheme}` and
+The Lean proof of {bpref "bridge_rng_correctness"}[] is short. By {bpref "bridge_rng_scheme_exp"}[], the correctness games of $`\mathsf{rngScheme}` and
 $`\mathsf{codeScheme}` have the same distribution, so the two schemes have the same correctness
 error. {bpref "bridge_code_correctness"}[] and {bpref "bridge_fips203_correctness"}[] give the bounds.
 

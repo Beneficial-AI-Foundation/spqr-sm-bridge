@@ -71,7 +71,7 @@ theorem code_correctness_error_le (sampleInitKey : ProbComp InitKey)
 
 In {bpref "bridge_code_scheme"}[$`\mathsf{codeScheme}`], the game answers each call of [`fill_bytes`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/SrcTranslated/Types.lean#L175) with uniform bytes. A send calls it
 once for 64 bytes (key generation), once for 32 bytes (the first encapsulation stage), or not at
-all. {bpref "bridge_real_correctness"}[] carries the bound to a generator that
+all. {bpref "bridge_rng_correctness"}[] carries the bound to a generator that
 meets the assumption {bpref "bridge_ideal_rng"}[$`\mathsf{IdealRng}`]. This assumption is exact, and
 `OsRng` does not meet it ({ref "assumptions"}[section 2.3]).
 
@@ -123,26 +123,26 @@ theorem code_correctness_error_le_fips203
 ```
 ::::
 
-:::defTitle "bridge_real_correctness" "Correctness with a real generator"
+:::defTitle "bridge_rng_correctness" "Correctness with an ideal generator"
 :::
 
-::::theorem "bridge_real_correctness" (parent := "bridge_result") (lean := "SpqrBridge.real_correctness_error_le, SpqrBridge.real_correctness_error_le_fips203") (uses := "bridge_code_kem, bridge_real_scheme, bridge_ideal_rng, bridge_code_correctness, bridge_fips203_correctness, bridge_real_scheme_exp")
+::::theorem "bridge_rng_correctness" (parent := "bridge_result") (lean := "SpqrBridge.rng_correctness_error_le, SpqrBridge.rng_correctness_error_le_fips203") (uses := "bridge_code_kem, bridge_rng_scheme, bridge_ideal_rng, bridge_code_correctness, bridge_fips203_correctness, bridge_rng_scheme_exp")
 Let $`\mathsf{sampleInitKey}`, $`\adv` and $`q` be as in {bpref "bridge_code_correctness"}[]. Let $`R`, $`i_1`,
-$`i_2` and $`\mathit{seed}` be as in {bpref "bridge_real_scheme"}[], with
-$`\mathsf{IdealRng}(i_1, \mathit{seed}, 64)`. Then, for $`\mathsf{realScheme}(\mathsf{sampleInitKey}, i_1, i_2, \mathit{seed})`,
-$$`1 - \Pr\bigl[\Exp{\textsf{cor}}{\mathsf{realScheme}}(\adv) = 1\bigr] \le q \cdot \varepsilon.`
+$`i_2` and $`\mathit{seed}` be as in {bpref "bridge_rng_scheme"}[], with
+$`\mathsf{IdealRng}(i_1, \mathit{seed}, 64)`. Then, for $`\mathsf{rngScheme}(\mathsf{sampleInitKey}, i_1, i_2, \mathit{seed})`,
+$$`1 - \Pr\bigl[\Exp{\textsf{cor}}{\mathsf{rngScheme}}(\adv) = 1\bigr] \le q \cdot \varepsilon.`
 If $`\mathsf{CoefficientFailureBound}(\textsf{ML-KEM-768}, \mathsf{concreteNTTRingOps}, \mathsf{specPrims})` also holds, the bound is
 $`q \cdot 2^{-164.8}`, as in {bpref "bridge_fips203_correctness"}[].
 
-:::leanPillCaption "Correctness error bound with a real generator"
+:::leanPillCaption "Correctness error bound with an ideal generator"
 :::
 
-```anchor real_correctness_error_le (project := ".") (module := SpqrBridge.Rng.RealScheme)
-theorem real_correctness_error_le (sampleInitKey : ProbComp InitKey)
+```anchor rng_correctness_error_le (project := ".") (module := SpqrBridge.Rng.RngScheme)
+theorem rng_correctness_error_le (sampleInitKey : ProbComp InitKey)
     {R : Type} (i₁ : rand_1.rng.Rng R) (i₂ : rand_core_1.CryptoRng R) (seed : ProbComp R)
     (hI : IdealRng i₁ seed 64) (adv : SCKACorrectnessAdversary Message) (q : ℕ)
     (hq : SendQueryBound adv q) (hq64 : q + 2 < 2 ^ 64) :
-    1 - Pr{let x ← correctnessExp (realScheme sampleInitKey i₁ i₂ seed) adv}[x = true] ≤
+    1 - Pr{let x ← correctnessExp (rngScheme sampleInitKey i₁ i₂ seed) adv}[x = true] ≤
       (q : ℝ≥0∞) * codeKem.correctnessError ProbCompRuntime.probComp
 ```
 ::::

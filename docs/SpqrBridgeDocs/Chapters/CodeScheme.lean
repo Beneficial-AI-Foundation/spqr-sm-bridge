@@ -4,7 +4,7 @@ import SecureMessagingDocs.Bibliography
 import SecureMessagingDocs.Visuals.GameBoxes
 import SecureMessagingDocs.Visuals.AnchorPill
 import SpqrBridgeDocs.Visuals.Figures
-import SpqrBridge.Rng.RealScheme
+import SpqrBridge.Rng.RngScheme
 import SpqrBridge.Fips203Bound
 
 /-! # Blueprint chapter: the code as an SCKA scheme -/
@@ -31,8 +31,8 @@ tag := "code-scheme"
 This section defines what {bpref "bridge_code_correctness"}[] talks about: the code as an SCKA
 scheme {bpref "bridge_code_scheme"}[$`\mathsf{codeScheme}`], in which [`fill_bytes`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/SrcTranslated/Types.lean#L175) returns uniform
 bytes, the KEM {bpref "bridge_code_kem"}[$`\mathsf{codeKem}`] whose correctness error is
-$`\varepsilon`, and the {ref "correctness-game"}[correctness game]. It also defines the scheme with
-a real generator, which {bpref "bridge_real_correctness"}[] talks about. On the
+$`\varepsilon`, and the {ref "correctness-game"}[correctness game]. It also defines the scheme
+$`\mathsf{rngScheme}`, the code run with a generator, which {bpref "bridge_rng_correctness"}[] talks about. On the
 {ref "proof"}[map], $`\mathsf{codeScheme}` is the arrow from the code down to the schemes.
 
 SpqrBridge treats `fill_bytes` as an *oracle*: a function that the program calls and the game answers.
@@ -40,8 +40,10 @@ SpqrBridge treats `fill_bytes` as an *oracle*: a function that the program calls
 ::: bridgeSendLayersFigure
 :::
 
-The figure shows the three layers of a send. Layer 1 is the extracted [`States.send`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/SrcTranslated/Funs.lean#L10501), with the RNG as
-an argument. Layer 2 is the oracle program {bpref "bridge_send_program"}[$`\mathsf{sendProg}`]. Layer 3 is
+The figure shows the three layers of a send. Layer 1 is the extracted [`States.send`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/SrcTranslated/Funs.lean#L10501), with the RNG
+`rng : R` as an argument. The extracted code has no implementation of `fill_bytes`. It is a
+[field](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/SrcTranslated/Types.lean#L175) of the trait instance
+[`i₁ : rand_1.rng.Rng R`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/SrcTranslated/Types.lean#L182), which is also an argument. Layer 2 is the oracle program {bpref "bridge_send_program"}[$`\mathsf{sendProg}`]. Layer 3 is
 {bpref "bridge_uniform_send"}[$`\mathsf{codeSendA}`], which answers the oracle with uniform bytes.
 {bpref "bridge_code_scheme"}[$`\mathsf{codeScheme}`] uses $`\mathsf{codeSendA}` as the send of both parties.
 
@@ -105,12 +107,12 @@ noncomputable def sendProg (s : States) :
   return (b, sendRest s b)
 ```
 
-$`\mathsf{runProg}(i, p, \mathit{rng}) \to (x, \mathit{rng}')`: On input an RNG $`i`, an oracle program $`p` and a
+$`\mathsf{runProg}(i, p, \mathit{rng}) \to (x, \mathit{rng}')`: On input an implementation $`i` of `Rng`, an oracle program $`p` and a
 generator $`\mathit{rng}`, run $`p` and answer each query with the `fill_bytes` of $`i`, starting from
 $`\mathit{rng}`. If every call and $`p` itself succeed, output the result $`x` of $`p` and the final
 generator $`\mathit{rng}'`. Otherwise, output the error or the divergence.
 
-:::leanPillCaption "running a program with a real generator"
+:::leanPillCaption "running a program with a generator"
 :::
 
 ```anchor runProg (project := ".") (module := SpqrBridge.Code.Adapter)
@@ -122,7 +124,7 @@ def runProg {R α : Type} (i : rand_1.rng.Rng R) (p : OracleComp fillSpec (Resul
 ```
 ::::
 
-{ref "real-generator"}[Section 3.7] states that [$`\mathsf{sendProg}`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/3454fe5447e44ad054fe8a2cd1268943e20c15e8/SpqrBridge/Code/Adapter.lean#L194), run with the `fill_bytes` of an
+{ref "rng-scheme"}[Section 3.7] states that [$`\mathsf{sendProg}`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/3454fe5447e44ad054fe8a2cd1268943e20c15e8/SpqrBridge/Code/Adapter.lean#L194), run with the `fill_bytes` of an
 RNG, gives the extracted `send` after it drops the buffer: $`\mathsf{sendResult}(s)` keeps only the
 second component of the value of $`\mathsf{sendProg}(s)` ({bpref "bridge_send_eq_prog"}[]).
 $`\mathsf{sendProg}` is an [$`\mathsf{OracleComp}`](https://github.com/Verified-zkEVM/VCVio/blob/8781becff83faa559bfd1f1abf376d6e3ecd8f2d/VCVio/OracleComp/OracleComp.lean#L27) of VCVio.
@@ -284,17 +286,17 @@ of secure-messaging, §3.1 of {Informal.citet SCKA25}[]. $`\mathsf{SendQueryBoun
 adversary makes at most $`q` send queries, counted over both parties. The *correctness error* of a
 scheme $`S` against $`\adv` is $`1 - \Pr\bigl[\Exp{\textsf{cor}}{S}(\adv) = 1\bigr]`.
 
-# A real generator
+# The code with a generator
 %%%
 number := false
 %%%
 
-A real generator is a value of a type $`R` with a [`fill_bytes`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/SrcTranslated/Types.lean#L175) function. It is not uniform by
+A generator is a value of a type $`R` with a [`fill_bytes`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/SrcTranslated/Types.lean#L175) function. It is not uniform by
 definition. This section defines the assumption {bpref "bridge_ideal_rng"}[$`\mathsf{IdealRng}`] that it
 behaves like {bpref "bridge_uniform_send"}[$`\mathsf{unifImpl}`], and the scheme
-{bpref "bridge_real_scheme"}[$`\mathsf{realScheme}`] with a real generator.
-{bpref "bridge_real_correctness"}[] states the bound for $`\mathsf{realScheme}`, and the section
-{ref "real-generator"}[The real generator] explains how the Lean code proves it.
+{bpref "bridge_rng_scheme"}[$`\mathsf{rngScheme}`], which runs the extracted code with a generator.
+{bpref "bridge_rng_correctness"}[] states the bound for $`\mathsf{rngScheme}`, and the section
+{ref "rng-scheme"}[The scheme with an ideal generator] explains how the Lean code proves it.
 
 :::defTitle "bridge_ideal_rng" "Ideal generator"
 :::
@@ -363,24 +365,24 @@ theorem idealRng_tape (n : ℕ) : IdealRng tapeRng (tapeSeed n) n
 generator meets $`\mathsf{IdealRng}(i, \mathit{seed}, n)`. So $`\mathsf{IdealRng}` is an idealization:
 `OsRng` does not meet it ({ref "assumptions"}[section 2.3]).
 
-:::defTitle "bridge_real_scheme" "The scheme with a real generator"
+:::defTitle "bridge_rng_scheme" "The scheme with a generator"
 :::
 
-:::::::definition "bridge_real_scheme" (parent := "bridge_randomness") (lean := "SpqrBridge.realSendA, SpqrBridge.realScheme") (uses := "bridge_code_scheme")
+:::::::definition "bridge_rng_scheme" (parent := "bridge_randomness") (lean := "SpqrBridge.rngSendA, SpqrBridge.rngScheme") (uses := "bridge_code_scheme")
 Let $`R` be a type, and let $`i_1` and $`i_2` be implementations of the Rust traits `Rng` and
 [`CryptoRng`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/SrcTranslated/Types.lean#L190) for $`R`. Let $`\mathit{seed}` be a distribution on $`R`.
 
-$`\mathsf{realSendA}(i_1, i_2, \mathit{seed}, s)`: On input a state $`s`, sample a generator from
+$`\mathsf{rngSendA}(i_1, i_2, \mathit{seed}, s)`: On input a state $`s`, sample a generator from
 $`\mathit{seed}`, run the extracted `send` from $`s` with it, drop the final generator, and output the
 key, the message, the send epoch and the next state, or $`\bot` if the send fails.
 
-$`\mathsf{realScheme}(\mathsf{sampleInitKey}, i_1, i_2, \mathit{seed})` is
+$`\mathsf{rngScheme}(\mathsf{sampleInitKey}, i_1, i_2, \mathit{seed})` is
 {bpref "bridge_code_scheme"}[$`\mathsf{codeScheme}(\mathsf{sampleInitKey})`] with the send
-$`\mathsf{realSendA}(i_1, i_2, \mathit{seed}, \cdot)` for both parties. The leaking sends are those of
+$`\mathsf{rngSendA}(i_1, i_2, \mathit{seed}, \cdot)` for both parties. The leaking sends are those of
 $`\mathsf{codeScheme}`.
 
 ::::::gameGrid
-:::::gameCell "\\mathsf{realSendA}(i_1, i_2, \\mathit{seed}, s)" (kind := "game")
+:::::gameCell "\\mathsf{rngSendA}(i_1, i_2, \\mathit{seed}, s)" (kind := "game")
 $`\begin{array}{l}
 \mathit{rng} \sample \mathit{seed}; \\
 \Return \mathsf{stepOf}(\mathsf{fst}(\mathsf{States.send}(i_1, i_2, s, \mathit{rng}))) \pcomment{\text{the final } \mathit{rng} \text{ is dropped}}
@@ -388,27 +390,27 @@ $`\begin{array}{l}
 :::::
 ::::::
 
-:::leanPillCaption "one send with a real generator"
+:::leanPillCaption "one send with a generator"
 :::
 
-```anchor realSendA (project := ".") (module := SpqrBridge.Rng.IdealRng)
-noncomputable def realSendA {R : Type} (i₁ : rand_1.rng.Rng R) (i₂ : rand_core_1.CryptoRng R)
+```anchor rngSendA (project := ".") (module := SpqrBridge.Rng.IdealRng)
+noncomputable def rngSendA {R : Type} (i₁ : rand_1.rng.Rng R) (i₂ : rand_core_1.CryptoRng R)
     (seed : ProbComp R) (s : States) :
     ProbComp (Option (Option (ℕ × B 32) × Message × ℕ × States)) := do
   let rng ← seed
   pure (stepOf (Prod.fst <$> States.send i₁ i₂ s rng))
 ```
 
-:::leanPillCaption "the scheme with a real generator"
+:::leanPillCaption "the scheme with a generator"
 :::
 
-```anchor realScheme (project := ".") (module := SpqrBridge.Rng.IdealRng)
-noncomputable def realScheme (sampleInitKey : ProbComp InitKey) {R : Type}
+```anchor rngScheme (project := ".") (module := SpqrBridge.Rng.IdealRng)
+noncomputable def rngScheme (sampleInitKey : ProbComp InitKey) {R : Type}
     (i₁ : rand_1.rng.Rng R) (i₂ : rand_core_1.CryptoRng R) (seed : ProbComp R) :
     SCKAScheme ProbComp InitKey States States (B 32) Message (Slice Std.U8) :=
   { codeScheme sampleInitKey with
-    sendA := realSendA i₁ i₂ seed
-    sendB := realSendA i₁ i₂ seed }
+    sendA := rngSendA i₁ i₂ seed
+    sendB := rngSendA i₁ i₂ seed }
 ```
 :::::::
 
