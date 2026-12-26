@@ -105,17 +105,17 @@ secure-messaging for a continuous key agreement: an initial state for each party
   * secure-messaging
 *
   * {bpref "bridge_code_scheme"}[$`\mathsf{codeScheme}`]
-  * [`SpqrBridge.codeScheme`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/56d9fa08abc4f51613ddbf6ceb23bbcae723a01d/SpqrBridge/Code/Adapter.lean#L362)
+  * [`SpqrBridge.codeScheme`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/3454fe5447e44ad054fe8a2cd1268943e20c15e8/SpqrBridge/Code/Adapter.lean#L368)
   * The extracted code as an SCKA scheme. Each request for random bytes gets uniform bytes.
   * SpqrBridge
 *
   * {bpref "bridge_code_params"}[$`\mathsf{smScheme}`]
-  * [`SpqrBridge.smScheme`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/56d9fa08abc4f51613ddbf6ceb23bbcae723a01d/SpqrBridge/Code/CodeParams.lean#L219)
+  * [`SpqrBridge.smScheme`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/3454fe5447e44ad054fe8a2cd1268943e20c15e8/SpqrBridge/Code/CodeParams.lean#L219)
   * `SPQR.scheme` over the parameters of the code. Each send samples its own coins.
   * SpqrBridge
 *
   * {bpref "bridge_real_scheme"}[$`\mathsf{realScheme}`]
-  * [`SpqrBridge.realScheme`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/56d9fa08abc4f51613ddbf6ceb23bbcae723a01d/SpqrBridge/Rng/IdealRng.lean#L267)
+  * [`SpqrBridge.realScheme`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/3454fe5447e44ad054fe8a2cd1268943e20c15e8/SpqrBridge/Rng/IdealRng.lean#L269)
   * The extracted code as an SCKA scheme with a real RNG.
   * SpqrBridge
 :::

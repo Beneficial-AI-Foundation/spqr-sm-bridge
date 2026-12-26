@@ -58,7 +58,7 @@ number := false
 :::
 
 ::::definition "bridge_send_program" (parent := "bridge_randomness") (lean := "SpqrBridge.fillSpec, spqr.v1.chunked.states.sendLen, SpqrBridge.sendBuf, spqr.v1.chunked.states.sendRest, SpqrBridge.sendProg, SpqrBridge.runProg")
-[$`\mathsf{fillSpec}`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/56d9fa08abc4f51613ddbf6ceb23bbcae723a01d/SpqrBridge/Code/Adapter.lean#L143) is the oracle specification of [`fill_bytes`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/SrcTranslated/Types.lean#L175): a query is a slice of bytes, and the
+[$`\mathsf{fillSpec}`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/3454fe5447e44ad054fe8a2cd1268943e20c15e8/SpqrBridge/Code/Adapter.lean#L144) is the oracle specification of [`fill_bytes`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/SrcTranslated/Types.lean#L175): a query is a slice of bytes, and the
 answer is a slice of bytes.
 
 :::leanPillCaption "the oracle of fill_bytes"
@@ -122,7 +122,7 @@ def runProg {R α : Type} (i : rand_1.rng.Rng R) (p : OracleComp fillSpec (Resul
 ```
 ::::
 
-{ref "real-generator"}[Section 3.7] states that [$`\mathsf{sendProg}`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/56d9fa08abc4f51613ddbf6ceb23bbcae723a01d/SpqrBridge/Code/Adapter.lean#L192), run with the `fill_bytes` of an
+{ref "real-generator"}[Section 3.7] states that [$`\mathsf{sendProg}`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/3454fe5447e44ad054fe8a2cd1268943e20c15e8/SpqrBridge/Code/Adapter.lean#L194), run with the `fill_bytes` of an
 RNG, gives the extracted `send` after it drops the buffer: $`\mathsf{sendResult}(s)` keeps only the
 second component of the value of $`\mathsf{sendProg}(s)` ({bpref "bridge_send_eq_prog"}[]).
 $`\mathsf{sendProg}` is an [$`\mathsf{OracleComp}`](https://github.com/Verified-zkEVM/VCVio/blob/8781becff83faa559bfd1f1abf376d6e3ecd8f2d/VCVio/OracleComp/OracleComp.lean#L27) of VCVio.
@@ -186,7 +186,7 @@ noncomputable def codeSendA (s : States) :
 $`\mathsf{codeSendA}(s)` is a [$`\mathsf{ProbComp}`](https://github.com/Verified-zkEVM/VCVio/blob/8781becff83faa559bfd1f1abf376d6e3ecd8f2d/VCVio/OracleComp/ProbComp/Basic.lean#L31) of VCVio.
 [$`\mathsf{simulateQ}`](https://github.com/Verified-zkEVM/VCVio/blob/8781becff83faa559bfd1f1abf376d6e3ecd8f2d/VCVio/OracleComp/SimSemantics/SimulateQ.lean#L43) answers each query of
 $`\mathsf{sendProg}(s)` with $`\mathsf{unifImpl}`. The boxes show the program with this one query unfolded.
-No theorem is needed between layers 2 and 3. By definition, $`\mathsf{codeSendA}` is [$`\mathsf{sendProg}`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/56d9fa08abc4f51613ddbf6ceb23bbcae723a01d/SpqrBridge/Code/Adapter.lean#L192) with
+No theorem is needed between layers 2 and 3. By definition, $`\mathsf{codeSendA}` is [$`\mathsf{sendProg}`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/3454fe5447e44ad054fe8a2cd1268943e20c15e8/SpqrBridge/Code/Adapter.lean#L194) with
 uniform answers.
 The section {ref "relation"}[From `BraidModel` to `SPQR.Chunked`] couples $`\mathsf{codeSendA}` with the send of
 [`SPQR.Chunked`](https://github.com/Beneficial-AI-Foundation/secure-messaging/blob/5cc3869e0126c69c4816b3c9fe97eaa3f68b3fa0/SecureMessaging/SCKA/SPQR/Chunked.lean#L100) in {bpref "bridge_send_chunked"}[].
@@ -195,7 +195,7 @@ The section {ref "relation"}[From `BraidModel` to `SPQR.Chunked`] couples $`\mat
 :::
 
 ::::definition "bridge_code_scheme" (parent := "bridge_randomness") (lean := "SpqrBridge.InitKey, SpqrBridge.initAState, SpqrBridge.initBState, SpqrBridge.recvStep, SpqrBridge.codeScheme") (uses := "bridge_uniform_send")
-[$`\mathsf{InitKey}`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/56d9fa08abc4f51613ddbf6ceb23bbcae723a01d/SpqrBridge/Code/Adapter.lean#L54) is the type of initial keys $`k` with $`|k| + 32 \le` `Usize.max`, the keys on which
+[$`\mathsf{InitKey}`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/3454fe5447e44ad054fe8a2cd1268943e20c15e8/SpqrBridge/Code/Adapter.lean#L54) is the type of initial keys $`k` with $`|k| + 32 \le` `Usize.max`, the keys on which
 [`init_a`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/SrcTranslated/Funs.lean#L9758) and [`init_b`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/SrcTranslated/Funs.lean#L9734) succeed.
 
 $`\mathsf{recvStep}(s, \rho)`: On input a state $`s` and a message $`\rho`, run the extracted receive and
@@ -204,7 +204,7 @@ receive fails.
 
 $`\mathsf{codeScheme}(\mathsf{sampleInitKey})` is the [SCKA scheme](https://github.com/Beneficial-AI-Foundation/secure-messaging/blob/5cc3869e0126c69c4816b3c9fe97eaa3f68b3fa0/SecureMessaging/SCKA/Defs.lean#L80) with initial keys from
 $`\mathsf{sampleInitKey}`, initial states $`\mathsf{initAState}(k)` and $`\mathsf{initBState}(k)`, the send
-{bpref "bridge_uniform_send"}[$`\mathsf{codeSendA}`] and the receive [$`\mathsf{recvStep}`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/56d9fa08abc4f51613ddbf6ceb23bbcae723a01d/SpqrBridge/Code/Adapter.lean#L261) for both parties.
+{bpref "bridge_uniform_send"}[$`\mathsf{codeSendA}`] and the receive [$`\mathsf{recvStep}`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/3454fe5447e44ad054fe8a2cd1268943e20c15e8/SpqrBridge/Code/Adapter.lean#L266) for both parties.
 
 A panic, a divergence or a Rust `Err` is a refused call ($`\bot`, `none` in Lean).
 
@@ -258,8 +258,8 @@ error of the KEM of the code.
 :::
 
 ::::definition "bridge_code_kem" (parent := "bridge_randomness") (lean := "SpqrBridge.codePrims, SpqrBridge.codeDet, SpqrBridge.codeKem")
-[$`\mathsf{codePrims}`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/56d9fa08abc4f51613ddbf6ceb23bbcae723a01d/SpqrBridge/Code/CodePrims.lean#L69) is a record of primitives that agrees with the extracted code. [$`\mathsf{codeKem}`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/56d9fa08abc4f51613ddbf6ceb23bbcae723a01d/SpqrBridge/Code/CodeParams.lean#L163) is the
-KEM of the code's ML-KEM-768 specifications. Its deterministic part [$`\mathsf{codeDet}`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/56d9fa08abc4f51613ddbf6ceb23bbcae723a01d/SpqrBridge/Code/CodeParams.lean#L142) takes the coins
+[$`\mathsf{codePrims}`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/3454fe5447e44ad054fe8a2cd1268943e20c15e8/SpqrBridge/Code/CodePrims.lean#L69) is a record of primitives that agrees with the extracted code. [$`\mathsf{codeKem}`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/3454fe5447e44ad054fe8a2cd1268943e20c15e8/SpqrBridge/Code/CodeParams.lean#L163) is the
+KEM of the code's ML-KEM-768 specifications. Its deterministic part [$`\mathsf{codeDet}`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/3454fe5447e44ad054fe8a2cd1268943e20c15e8/SpqrBridge/Code/CodeParams.lean#L142) takes the coins
 as input: key generation reads 64 bytes, and the first encapsulation stage reads 32 bytes.
 $`\mathsf{codeKem}` samples these coins.
 

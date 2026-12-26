@@ -37,7 +37,7 @@ tag := "proof"
 
 The figure below is a map of the proof. Read its bottom row from right to left. secure-messaging proves the bound
 $`q\varepsilon` for $`\mathsf{smScheme}`, and {bpref "bridge_code_correctness"}[] states the same
-bound for [$`\mathsf{codeScheme}`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/56d9fa08abc4f51613ddbf6ceb23bbcae723a01d/SpqrBridge/Code/Adapter.lean#L362). The budgeted transfer carries the bound from the right to the
+bound for [$`\mathsf{codeScheme}`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/3454fe5447e44ad054fe8a2cd1268943e20c15e8/SpqrBridge/Code/Adapter.lean#L368). The budgeted transfer carries the bound from the right to the
 left. The two rows above give what the transfer needs. Each label names the section that supplies
 it.
 
@@ -69,7 +69,7 @@ The proof has three steps.
 2. *Relate the two games.* SparsePostQuantumRatchet-verify proves that the code
    [refines](https://beneficial-ai-foundation.github.io/spqr-blueprint/The-code-refines-a-model-of-the-spec/#--informal-preview-main_theorem--statement)
    [`BraidModel`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/Spqr/Specs/Braid/StateMachine/Model.lean#L30), and {ref "relation"}[section 3.5] relates `BraidModel` to `SPQR.Chunked` by
-   [`ChunkedRel`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/56d9fa08abc4f51613ddbf6ceb23bbcae723a01d/SpqrBridge/Relation/ChunkedRel.lean#L93). The composition of the two relations is the relation
+   [`ChunkedRel`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/3454fe5447e44ad054fe8a2cd1268943e20c15e8/SpqrBridge/Relation/ChunkedRel.lean#L93). The composition of the two relations is the relation
    {bpref "bridge_ra"}[$`R_A`] of party states, and {bpref "bridge_rm"}[$`R_M`] relates the
    messages. `BraidModel` has no scheme. It occurs only inside $`R_A`. Assume
    $`\mathsf{BridgeObligations}`, and take states related by $`R_A` on a reachable run, whose
@@ -98,7 +98,7 @@ In detail, {bpref "bridge_code_correctness"}[] is the
 * $`\mathit{budget}` is $`2^{64} - 2`.
 
 Premises 1 and 2 on $`\mathit{Inv}_2` and $`V_2` are short lemmas of this repository
-([`spqr_potential_ge_one`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/56d9fa08abc4f51613ddbf6ceb23bbcae723a01d/SpqrBridge/Transfer/PotentialTransferSPQR.lean#L52) and [`spqr_potential_init`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/56d9fa08abc4f51613ddbf6ceb23bbcae723a01d/SpqrBridge/Transfer/PotentialTransferSPQR.lean#L60)). The lemmas of
+([`spqr_potential_ge_one`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/3454fe5447e44ad054fe8a2cd1268943e20c15e8/SpqrBridge/Transfer/PotentialTransferSPQR.lean#L52) and [`spqr_potential_init`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/3454fe5447e44ad054fe8a2cd1268943e20c15e8/SpqrBridge/Transfer/PotentialTransferSPQR.lean#L60)). The lemmas of
 secure-messaging prove premises 3 and 4. They need the sound decoders of section 3.3. {bpref "bridge_code_obligations"}[] proves premise 5. The
 premise $`q + 2 < 2^{64}` of {bpref "bridge_code_correctness"}[] gives $`q < \mathit{budget}`.
 The figure shows which section supplies each argument.

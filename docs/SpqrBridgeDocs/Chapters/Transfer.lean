@@ -27,7 +27,7 @@ set_option pp.rawOnError true
 tag := "transfer"
 %%%
 
-This section supplies [`GameRel`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/56d9fa08abc4f51613ddbf6ceb23bbcae723a01d/SpqrBridge/Transfer/PotentialTransfer.lean#L64) and the budgeted transfer of the bottom row of the {ref "proof"}[map].
+This section supplies [`GameRel`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/3454fe5447e44ad054fe8a2cd1268943e20c15e8/SpqrBridge/Transfer/PotentialTransfer.lean#L64) and the budgeted transfer of the bottom row of the {ref "proof"}[map].
 {bpref "bridge_code_correctness"}[] is an instance of the budgeted transfer, and
 {bpref "bridge_code_obligations"}[] proves its last premise for the code. The start of {ref "proof"}[chapter 3] shows how the pieces of the proof of
 {bpref "bridge_code_correctness"}[] fit.
@@ -304,7 +304,7 @@ true but weak bound. For example, for $`q \ge 1`, $`\varepsilon = \infty` gives 
 
 For {bpref "bridge_code_correctness"}[], $`\varepsilon` is the correctness error of
 {bpref "bridge_code_kem"}[$`\mathsf{codeKem}`]. The lemmas of secure-messaging prove premise 4 for
-this $`\varepsilon` and [$`\mathsf{smScheme}`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/56d9fa08abc4f51613ddbf6ceb23bbcae723a01d/SpqrBridge/Code/CodeParams.lean#L219), with the potential [$`\mathsf{failurePotential}`](https://github.com/Beneficial-AI-Foundation/secure-messaging/blob/5cc3869e0126c69c4816b3c9fe97eaa3f68b3fa0/SecureMessaging/SCKA/MLKEMBraid/Correctness/Risk.lean#L84)
+this $`\varepsilon` and [$`\mathsf{smScheme}`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/3454fe5447e44ad054fe8a2cd1268943e20c15e8/SpqrBridge/Code/CodeParams.lean#L219), with the potential [$`\mathsf{failurePotential}`](https://github.com/Beneficial-AI-Foundation/secure-messaging/blob/5cc3869e0126c69c4816b3c9fe97eaa3f68b3fa0/SecureMessaging/SCKA/MLKEMBraid/Correctness/Risk.lean#L84)
 ({ref "sm-inputs"}[section 3.2]). {bpref "bridge_code_obligations"}[] proves
 premise 5 for $`\mathsf{codeScheme}`, with $`\mathit{budget} = 2^{64} - 2`. The conclusion is then
 the statement of {bpref "bridge_code_correctness"}[]. Under the hypothesis

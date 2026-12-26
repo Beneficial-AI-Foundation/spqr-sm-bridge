@@ -57,11 +57,11 @@ accepts less than $`2^{64}` bits. The initial key is part of that input, and {bp
 lengths up to `usize::MAX - 32`. Therefore, for initial keys of about $`2^{61}` bytes or more, the axiom
 claims more than the Rust code gives.
 
-[CI](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/56d9fa08abc4f51613ddbf6ceb23bbcae723a01d/.github/workflows/ci.yml#L68) runs `lake comparator` on the main theorems, on
+[CI](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/3454fe5447e44ad054fe8a2cd1268943e20c15e8/.github/workflows/ci.yml#L68) runs `lake comparator` on the main theorems, on
 {bpref "bridge_obligations"}[`bridgeObligations`] and on the three facts about the Rust erasure code, as listed in
-[`comparator.json`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/56d9fa08abc4f51613ddbf6ceb23bbcae723a01d/comparator.json). The CI job fails if one of them uses another axiom, or if a
+[`comparator.json`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/3454fe5447e44ad054fe8a2cd1268943e20c15e8/comparator.json). The CI job fails if one of them uses another axiom, or if a
 statement differs from the trusted copy in
-[`comparator/ComparatorChallenge.lean`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/56d9fa08abc4f51613ddbf6ceb23bbcae723a01d/comparator/ComparatorChallenge.lean).
+[`comparator/ComparatorChallenge.lean`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/3454fe5447e44ad054fe8a2cd1268943e20c15e8/comparator/ComparatorChallenge.lean).
 
 # Trusted steps
 %%%
@@ -83,17 +83,17 @@ from the Rust code to that translation.
   [`libcrux_hmac.hmac`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/SrcTranslated/FunsExternal.lean#L1548) have no definition. The theorems hold for every function of their type that
   meets the axioms.
 * *Total wrappers.* secure-messaging needs total primitives, but the code's primitives succeed
-  only on part of their inputs. [$`\mathsf{fit}`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/56d9fa08abc4f51613ddbf6ceb23bbcae723a01d/SpqrBridge/Code/CodePrims.lean#L40)
+  only on part of their inputs. [$`\mathsf{fit}`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/3454fe5447e44ad054fe8a2cd1268943e20c15e8/SpqrBridge/Code/CodePrims.lean#L40)
   reads a byte list as $`n` bytes and uses zero bytes when the length is wrong.
-  [$`\mathsf{pick}`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/56d9fa08abc4f51613ddbf6ceb23bbcae723a01d/SpqrBridge/Code/CodePrims.lean#L50)
+  [$`\mathsf{pick}`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/3454fe5447e44ad054fe8a2cd1268943e20c15e8/SpqrBridge/Code/CodePrims.lean#L50)
   chooses a value with a given property when one exists. {bpref "bridge_code_kem"}[$`\mathsf{codePrims}`]
   uses $`\mathsf{pick}` to make the primitives of the code total. Its key generation and `Encaps1`
   are the FIPS 203 specifications `fipsKeyGen` and `fipsEncaps1`, which are total already.
   {bpref "bridge_code_params"}[$`\mathsf{codeParams}`] uses $`\mathsf{fit}` to read byte strings of fixed length.
-  [`codePrims_seededAgrees`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/56d9fa08abc4f51613ddbf6ceb23bbcae723a01d/SpqrBridge/Code/CodePrims.lean#L113)
-  in [`SpqrBridge/Code/CodePrims.lean`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/56d9fa08abc4f51613ddbf6ceb23bbcae723a01d/SpqrBridge/Code/CodePrims.lean) proves that
+  [`codePrims_seededAgrees`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/3454fe5447e44ad054fe8a2cd1268943e20c15e8/SpqrBridge/Code/CodePrims.lean#L113)
+  in [`SpqrBridge/Code/CodePrims.lean`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/3454fe5447e44ad054fe8a2cd1268943e20c15e8/SpqrBridge/Code/CodePrims.lean) proves that
   $`\mathsf{codePrims}` agrees with the code wherever the code succeeds.
-  [`SpqrBridge/Obligations/CodeContracts.lean`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/56d9fa08abc4f51613ddbf6ceb23bbcae723a01d/SpqrBridge/Obligations/CodeContracts.lean)
+  [`SpqrBridge/Obligations/CodeContracts.lean`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/3454fe5447e44ad054fe8a2cd1268943e20c15e8/SpqrBridge/Obligations/CodeContracts.lean)
   and the files under `SpqrBridge/Relation` prove, for each call that the proof uses, that $`\mathsf{codePrims}` agrees with the code there and that
   $`\mathsf{fit}` returns its input unchanged.
 * *The RNG.* {bpref "bridge_code_scheme"}[$`\mathsf{codeScheme}`] answers each request with uniform bytes, as secure-messaging does.
@@ -126,7 +126,7 @@ number := false
   Without it, the bound is $`q\varepsilon` and gives no number. If the bound on the right side is
   at least 1, it gives no information.
 * A refused send leaves the game unchanged. Therefore, the bound alone does not exclude a code that
-  refuses every send. The field [`send_total`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/56d9fa08abc4f51613ddbf6ceb23bbcae723a01d/SpqrBridge/Obligations/Obligations.lean#L92) of {bpref "bridge_obligations"}[$`\mathsf{BridgeObligations}`] excludes it for a reachable state whose epoch
+  refuses every send. The field [`send_total`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/3454fe5447e44ad054fe8a2cd1268943e20c15e8/SpqrBridge/Obligations/Obligations.lean#L92) of {bpref "bridge_obligations"}[$`\mathsf{BridgeObligations}`] excludes it for a reachable state whose epoch
   plus one is less than $`2^{64}`, for a buffer of length $`\mathsf{sendLen}(s)`. `send_total`
   does not say that [`fill_bytes`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/SrcTranslated/Types.lean#L175) succeeds.
 * {bpref "bridge_real_scheme"}[$`\mathsf{realScheme}`] samples a new generator state for each
