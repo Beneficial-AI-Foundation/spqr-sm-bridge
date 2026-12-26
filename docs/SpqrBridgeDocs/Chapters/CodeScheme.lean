@@ -42,8 +42,9 @@ SpqrBridge treats `fill_bytes` as an *oracle*: a function that the program calls
 
 The figure shows the three layers of a send. Layer 1 is the extracted [`States.send`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/SrcTranslated/Funs.lean#L10501), with the RNG
 `rng : R` as an argument. The extracted code has no implementation of `fill_bytes`. It is a
-[field](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/SrcTranslated/Types.lean#L175) of the trait instance
-[`i₁ : rand_1.rng.Rng R`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/SrcTranslated/Types.lean#L182), which is also an argument. Layer 2 is the oracle program {bpref "bridge_send_program"}[$`\mathsf{sendProg}`]. Layer 3 is
+[field](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/SrcTranslated/Types.lean#L175) of the `RngCore` part of the trait instance
+[`i₁ : rand_1.rng.Rng R`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/SrcTranslated/Types.lean#L182), which is also an argument. The code calls it as
+`i₁.rand_core_1RngCoreInst.fill_bytes`. Layer 2 is the oracle program {bpref "bridge_send_program"}[$`\mathsf{sendProg}`]. Layer 3 is
 {bpref "bridge_uniform_send"}[$`\mathsf{codeSendA}`], which answers the oracle with uniform bytes.
 {bpref "bridge_code_scheme"}[$`\mathsf{codeScheme}`] uses $`\mathsf{codeSendA}` as the send of both parties.
 
