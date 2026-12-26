@@ -246,7 +246,7 @@
   \raggedright
   \begin{itemize}\footnotesize\setlength{\itemsep}{0.5em}
     \item \code{send\_total} and \code{codeSend\_key\_length} prove the first row. The second row is a hypothesis of
-      \code{real\_correctness\_error\_le}, and \code{OsRng} stays outside it.
+      \code{rng\_correctness\_error\_le}, and \code{OsRng} stays outside it.
     \item The third row is open work for the transfer of the security proof.
   \end{itemize}
 \end{frame}
@@ -263,12 +263,12 @@
       generator answers every program that requests at most 64 bytes on each path like \code{unifImpl}.};
     \node[proof, n] (p) at (0, 0) {\code{send\_eq\_prog}: the extracted \code{send} is the
       oracle program, for every RNG.};
-    \node[proof, n] (b) at (0, -2.0) {\code{send\_bridge}:\\\code{realSendA i₁ i₂ seed s}
+    \node[proof, n] (b) at (0, -2.0) {\code{send\_bridge}:\\\code{rngSendA i₁ i₂ seed s}
       $=^d$ \code{codeSendA s}.};
-    \node[proof, n] (e) at (4.0, -2.0) {\code{realScheme\_}\\\code{correctnessExp}: the two correctness
+    \node[proof, n] (e) at (4.0, -2.0) {\code{rngScheme\_}\\\code{correctnessExp}: the two correctness
       experiments have equal distributions.};
-    \node[proof, n] (r) at (8.0, -2.0) {\code{real\_correctness\_error\_le}: the bound
-      $q \cdot \varepsilon$ for \code{realScheme}, for $q + 2 < 2^{64}$.};
+    \node[proof, n] (r) at (8.0, -2.0) {\code{rng\_correctness\_error\_le}: the bound
+      $q \cdot \varepsilon$ for \code{rngScheme}, for $q + 2 < 2^{64}$.};
     \draw[flow, dashed] (t) -- (h);
     \draw[flow] (h) -- (b);
     \draw[flow] (p) -- (b);
@@ -279,7 +279,7 @@
 
   \raggedright
   \begin{itemize}\footnotesize\setlength{\itemsep}{0.3em}
-    \item \code{realScheme} samples a new state from \code{seed} for each send query and drops the
+    \item \code{rngScheme} samples a new state from \code{seed} for each send query and drops the
       final state. The leaking sends keep the uniform oracle of \code{codeScheme}. These choices
       are part of the scheme, not theorems.
     \item A tape of 64 bytes cannot answer two sends of 64 bytes. So the result does not cover

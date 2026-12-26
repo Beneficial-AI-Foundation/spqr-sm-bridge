@@ -86,7 +86,7 @@ the same on such seeds is a question about the specification, not about the proo
 tag := "real-generator-premise"
 %%%
 
-{bpref "bridge_real_correctness"}[] assumes {bpref "bridge_ideal_rng"}[$`\mathsf{IdealRng}`], which asks
+{bpref "bridge_rng_correctness"}[] assumes {bpref "bridge_ideal_rng"}[$`\mathsf{IdealRng}`], which asks
 for exactly uniform answers. `OsRng` and every other generator with a small state do not meet it
 ({ref "assumptions"}[section 2.3]). A real generator needs a computational version: a bound
 $`\varepsilon` on the advantage of a stated class of observers that try to tell the generator

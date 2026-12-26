@@ -27,7 +27,7 @@ consequences are conditional on the sampling:
 
 These statements do not give the length of `buf`. The premise `buf.length = sendLen s` of
 `send_total` and `send_refines_bytes` is a separate fact about the RNG. In `codeScheme`,
-`sendBuf` asks for a buffer of this length. For `realScheme`, `send_bridge` reduces each send to
+`sendBuf` asks for a buffer of this length. For `rngScheme`, `send_bridge` reduces each send to
 the send of `codeScheme`, under `IdealRng`.
 -/
 

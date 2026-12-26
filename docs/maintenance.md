@@ -23,8 +23,8 @@ that prove `BridgeObligations`:
 ## The comparator
 
 `lake comparator` audits eight theorems: `bridgeObligations`, `code_correctness_error_le`,
-`real_correctness_error_le`, `code_correctness_error_le_fips203`,
-`real_correctness_error_le_fips203`, `polyStreamDecoder_sound`, `encode_bytes_inv` and
+`rng_correctness_error_le`, `code_correctness_error_le_fips203`,
+`rng_correctness_error_le_fips203`, `polyStreamDecoder_sound`, `encode_bytes_inv` and
 `next_chunk_eq_encode`. `comparator.json` lists them and the permitted axioms: the three axioms of
 Lean, `libcrux_hmac.hmac_sha256_tag32_spec` and `spqr.kdf.hkdf_to_slice_spec`.
 
@@ -65,8 +65,8 @@ All files are in `SpqrBridge/`. The subfolders group the files by topic, close t
 |---|---|
 | `CodeCorrectness.lean` | the main theorem |
 | `Fips203Bound.lean` | the correctness bound with the FIPS 203 failure rate |
-| `Rng/RealScheme.lean` | `real_correctness_error_le`, the bound for `realScheme` under `IdealRng` |
-| `Rng/IdealRng.lean` | `IdealRng`, `send_bridge`, `idealRng_tape` and `realScheme` |
+| `Rng/RngScheme.lean` | `rng_correctness_error_le`, the bound for `rngScheme` under `IdealRng` |
+| `Rng/IdealRng.lean` | `IdealRng`, `send_bridge`, `idealRng_tape` and `rngScheme` |
 | `Obligations/Obligations.lean` | `bridgeObligations`, the proof of `BridgeObligations` |
 | `Obligations/CodeBound.lean` | `BridgeObligations`, the game invariant of the code, the budgeted transfer |
 | `Obligations/CodeContracts.lean` | the contracts of the code calls that the proof uses, from the agreement in `Code/CodePrims.lean` |

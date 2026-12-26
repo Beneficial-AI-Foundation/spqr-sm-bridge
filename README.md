@@ -23,7 +23,7 @@ This is `code_correctness_error_le` in `SpqrBridge/CodeCorrectness.lean`. Here `
 Lean translation of the Rust state machine, which SparsePostQuantumRatchet-verify produces.
 `ε` is the correctness error of the code's
 ML-KEM-768 model. The game is the correctness experiment of §3.1 of [ADJKS25].
-`real_correctness_error_le` gives the same bound for a generator that meets the assumption
+`rng_correctness_error_le` gives the same bound for a generator that meets the assumption
 `IdealRng`. `IdealRng` asks for exactly uniform bytes. It is an idealization: `OsRng` does not
 meet it, and a premise for a real generator is open work (Appendix B of the manual).
 
@@ -37,7 +37,7 @@ premise `CoefficientFailureBound .MLKEM768 concreteNTTRingOps specPrims` holds, 
 `2^(-164.8)` is the FIPS 203 Table 1 decapsulation-failure rate of ML-KEM-768.
 `CoefficientFailureBound` is a premise of secure-messaging about the decryption noise of the
 honest run. secure-messaging needs it for its own ML-KEM-768 too, and no proof of it exists yet.
-`real_correctness_error_le_fips203` gives the same number for a generator that meets
+`rng_correctness_error_le_fips203` gives the same number for a generator that meets
 `IdealRng`.
 
 Both theorems rest on:

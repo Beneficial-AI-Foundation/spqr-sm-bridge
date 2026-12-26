@@ -56,7 +56,7 @@ produces with Charon and Aeneas. $`\varepsilon` is the
 correctness error of the code's specification of ML-KEM-768. Under the hypothesis
 [$`\mathsf{CoefficientFailureBound}`](https://github.com/Beneficial-AI-Foundation/secure-messaging/blob/5cc3869e0126c69c4816b3c9fe97eaa3f68b3fa0/SecureMessaging/KEM/MLKEM/Correctness/NoiseModel.lean#L206), $`\varepsilon \le 2^{-164.8}`, and hence the bound is $`q \cdot 2^{-164.8}`
 ({bpref "bridge_fips203_correctness"}[]). No proof of this hypothesis exists yet
-({ref "open-work"}[Open work]). {bpref "bridge_real_correctness"}[] gives the same bound for a real generator that meets the assumption {bpref "bridge_ideal_rng"}[$`\mathsf{IdealRng}`].
+({ref "open-work"}[Open work]). {bpref "bridge_rng_correctness"}[] gives the same bound for a generator that meets the assumption {bpref "bridge_ideal_rng"}[$`\mathsf{IdealRng}`].
 
 The theorem rests on two axioms about external Rust functions and on Lean specifications of
 libcrux ML-KEM ({ref "assumptions"}[Assumptions and limits]).
@@ -114,9 +114,9 @@ secure-messaging for a continuous key agreement: an initial state for each party
   * `SPQR.scheme` over the parameters of the code. Each send samples its own coins.
   * SpqrBridge
 *
-  * {bpref "bridge_real_scheme"}[$`\mathsf{realScheme}`]
-  * [`SpqrBridge.realScheme`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/3454fe5447e44ad054fe8a2cd1268943e20c15e8/SpqrBridge/Rng/IdealRng.lean#L269)
-  * The extracted code as an SCKA scheme with a real RNG.
+  * {bpref "bridge_rng_scheme"}[$`\mathsf{rngScheme}`]
+  * [`SpqrBridge.rngScheme`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/3454fe5447e44ad054fe8a2cd1268943e20c15e8/SpqrBridge/Rng/IdealRng.lean#L269)
+  * The extracted code as an SCKA scheme, run with a generator.
   * SpqrBridge
 :::
 

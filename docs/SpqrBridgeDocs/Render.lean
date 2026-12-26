@@ -28,7 +28,7 @@ has theorems. Other blocks state what the main results need. -/
 def mainResultCss : String := r#"
 [id="--informal-preview-bridge_code_correctness--statement"],
 [id="--informal-preview-bridge_fips203_correctness--statement"],
-[id="--informal-preview-bridge_real_correctness--statement"],
+[id="--informal-preview-bridge_rng_correctness--statement"],
 [id="--informal-preview-bridge_decoder_sound--statement"],
 [id="--informal-preview-bridge_obligations--statement"],
 [id="--informal-preview-bridge_init_rel--statement"],
@@ -36,7 +36,7 @@ def mainResultCss : String := r#"
 [id="--informal-preview-bridge_receive_chunked--statement"],
 [id="--informal-preview-bridge_budgeted_transfer--statement"],
 [id="--informal-preview-bridge_code_obligations--statement"],
-[id="--informal-preview-bridge_real_scheme_exp--statement"] {
+[id="--informal-preview-bridge_rng_scheme_exp--statement"] {
   border: 2px solid #1e6b3a !important;
   border-left-width: 8px !important;
   background: #f1f8f2 !important;
