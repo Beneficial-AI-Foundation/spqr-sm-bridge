@@ -142,9 +142,10 @@ number := false
   over the KEM exchanges, and a union bound needs no independence between exchanges. It needs, for
   each exchange, that the coins of the key generation and of the encapsulation are uniform and
   independent of each other. In SPQR, one party generates the keys and the other party
-  encapsulates. So the two coins of an exchange stay independent if each party has its own
-  generator, the two initial states are independent, and each output of a generator is uniform.
-  This holds even when each generator passes its state on. This argument is not in Lean.
+  encapsulates. With one generator for each party whose state passes on, this requirement is a
+  premise on the two generators. Independent initial states and uniform outputs do not imply it
+  alone, because the schedule of the adversary decides which outputs an exchange uses. This
+  argument is not in Lean.
 * libsignal v0.84.0 wraps [`rand::rngs::OsRng`](https://docs.rs/rand_core/0.9.3/rand_core/struct.OsRng.html) with `unwrap_err` in
   [`SessionCipher_EncryptMessage`](https://github.com/signalapp/libsignal/blob/c02859f57552477680fb7928c3c3426193040313/rust/bridge/shared/src/protocol.rs#L1039-L1056) and passes the result down to
   [`spqr::send`](https://github.com/signalapp/libsignal/blob/c02859f57552477680fb7928c3c3426193040313/rust/protocol/src/state/session.rs#L614). `OsRng` calls [`getrandom`](https://docs.rs/getrandom/0.3.3/getrandom/). `OsRng` does not
