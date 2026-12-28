@@ -120,23 +120,22 @@ about a state $`s` of one party in a {bpref "bridge_reach"}[reachable run]:
 
 ```anchor BridgeObligations (project := ".") (module := SpqrBridge.Obligations.CodeBound)
 structure BridgeObligations : Prop where
-  /-- Let `ReachParty s n`, `s.epochOf.val + 1 < 2 ^ 64` and `buf.length = sendLen s`. Then
-  `codeSend s buf = some out` for some `out`. Issue #785, statement 1. -/
+  /-- From a reachable state `s` with `s.epochOf.val + 1 < 2⁶⁴`, a send with `sendLen s` bytes
+  succeeds. -/
   send_total : ∀ (s : States) (n : ℕ) (buf : Slice Std.U8), ReachParty s n →
     s.epochOf.val + 1 < 2 ^ 64 → buf.length = sendLen s →
       ∃ out, codeSend s buf = some out
-  /-- Let `ReachRecv s msg n`, `Refines s σ` and `msg.epoch.val + 1 < 2 ^ 64`. If
-  `BraidModel.receive codePrims σ (absMsg msg) = some (σ', k)`, then `codeRecv s msg = some out` for
-  some `out` with `Refines out.state σ'` and `out.key.map absKey = k`. Issue #785, statement 2. -/
+  /-- If `ReachRecv s msg n`, `s` refines `σ`, `msg.epoch.val + 1 < 2⁶⁴` and `BraidModel` accepts
+  `absMsg msg` in `σ`, the code accepts `msg` in `s` with a state that refines the new model state
+  and the corresponding key. -/
   recv_complete : ∀ (s : States) (n : ℕ) (σ σ' : BraidModel.State encoding.polynomial.PolyEncoder
       encoding.polynomial.PolyDecoder) (msg : Message) (k : Option Key),
     ReachRecv s msg n → Refines s σ → msg.epoch.val + 1 < 2 ^ 64 →
       BraidModel.receive codePrims σ (absMsg msg) = some (σ', k) →
         ∃ out, codeRecv s msg = some out ∧ Refines out.state σ' ∧ out.key.map absKey = k
-  /-- Let `ReachParty s n`, `s.epochOf.val + 1 < 2 ^ 64`, `buf.length = sendLen s`,
-  `Refines s σ` and `codeSend s buf = some out`. Let `(σ', m, k) = BraidModel.send codePrims σ buf.val`.
-  Then `Refines out.state σ'`, `absMsg out.msg = m` and `out.key.map absKey = k`. Issue #787,
-  statement 5. -/
+  /-- If `s` is reachable, refines `σ` and satisfies `s.epochOf.val + 1 < 2⁶⁴`, a successful send
+  with `sendLen s` bytes `buf` gives a state, message and key that correspond to the outputs of
+  `BraidModel.send` on `σ` and `buf`. -/
   send_refines_bytes : ∀ (s : States) (n : ℕ) (σ : BraidModel.State encoding.polynomial.PolyEncoder
       encoding.polynomial.PolyDecoder) (buf : Slice Std.U8) (out : v1.chunked.states.Send),
     ReachParty s n → s.epochOf.val + 1 < 2 ^ 64 → buf.length = sendLen s →

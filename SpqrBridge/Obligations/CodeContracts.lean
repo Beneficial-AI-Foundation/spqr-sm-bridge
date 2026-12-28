@@ -11,18 +11,20 @@ import SpqrBridge.Obligations.CodeBound
 /-!
 # Contracts between the total definitions and the code
 
-These statements make sure that `fit` and `pick` hide no mismatch with the code.
+The primitives `codePrims` and the parameters `codeParams` are total: `fit n l` reads a byte list
+`l` as `n` bytes, and `pick p` chooses a value that satisfies `p` if there is one. This file
+relates them, and the code game, to the extracted code:
 
-* Primitives: where `fit` is the identity, and where each total field agrees with the
-  code.
-* Game invariant: `CodeGameInv` holds initially, every query keeps it, and it bounds the
-  epochs. At the receive boundary `nA + nB = budget`, the epoch argument uses
-  `epoch_bound_strong`, not `epoch_budget`.
-* Upstream adapters: the facts that connect the issues of SparsePostQuantumRatchet-verify to the
-  fields of `BridgeObligations`.
-* Decoder: on states that satisfy `L2.Inv`, the decoder wrapper runs the code's own calls.
+* primitives: the lengths on which `fit` is the identity, and the agreement of each total
+  primitive with the code;
+* game invariant: `CodeGameInv` holds initially, every query keeps it, and it bounds the epochs;
+* refinement: every reachable party state refines a `BraidModel` state, the code ignores a message
+  of an earlier epoch, and `recv_complete` with a bound on the state epoch implies `recv_complete`
+  with a bound on the message epoch;
+* decoder: if `K ≤ 2¹⁶` and `L2.Inv (codec.ser p) d`, then `L2.polyStreamDecoder` parses with
+  `codec` the optional bytes that the code's `decoded_message d` returns. If also `0 < K`, adding
+  any encoded chunk of `p` gives the same state as the code's `add_chunk`.
 -/
-
 namespace SpqrBridge
 
 open Aeneas Aeneas.Std Result spqr spqr.v1.chunked.states BraidModel
@@ -32,8 +34,7 @@ open SCKAScheme
 
 /-! ## Primitives -/
 
-/-- Key generation returns a 2400-byte `dk`, a 64-byte header and a 1152-byte vector, for any
-randomness. So `fit` is the identity on all three. -/
+/-- Key generation returns a 2400-byte `dk`, a 64-byte header and a 1152-byte vector. -/
 theorem keyGen_lengths (r : Bytes) :
     (codePrims.keyGen r).1.length = 2400 ∧ (codePrims.keyGen r).2.1.length = 64 ∧
       (codePrims.keyGen r).2.2.length = 1152 := by
@@ -46,15 +47,15 @@ theorem encaps1_lengths (hdr r : Bytes) (h : hdr.length = 64) :
       (codePrims.encaps1 hdr r).2.2.length = 32 := by
   exact fipsEncaps1_lengths hdr r (by omega)
 
-/-- Where the code's `encaps2` succeeds, `codePrims.encaps2` is its result, of 128 bytes. The
-header argument is ignored, as in the code. -/
+/-- Where the code's `encaps2` succeeds, `codePrims.encaps2` with any header is its result, of
+128 bytes. -/
 theorem encaps2_agree (ek es ct2 : alloc.vec.Vec Std.U8) (hdr : Bytes)
     (h : incremental_mlkem768.encaps2 ek es = ok ct2) :
     codePrims.encaps2 es.val hdr ek.val = ct2.val ∧ ct2.length = 128 := by
   exact ⟨codePrims_seededAgrees.encaps2 ek es ct2 hdr h, encaps2_ok_length ek es ct2 h⟩
 
-/-- Let `ek.length = 1152` and `es.length = 2080`. Then `incremental_mlkem768.encaps2 ek es = ok ct2`
-for some `ct2`. The statement gives no property of `ct2`. This is the success part of #788. -/
+/-- If `ek.length = 1152` and `es.length = 2080`, then `incremental_mlkem768.encaps2 ek es = ok ct2`
+for some `ct2`. -/
 theorem encaps2_ok (ek es : alloc.vec.Vec Std.U8) (hek : ek.length = 1152)
     (hes : es.length = 2080) : ∃ ct2, incremental_mlkem768.encaps2 ek es = ok ct2 := by
   exact exists_ok_of_spec (incremental_mlkem768.encaps2_spec ek es hek hes)
@@ -72,8 +73,7 @@ theorem kdfOK_agree (k : B 32) (ep : Std.U64) :
   rw [kdfOKTotal, codePrims_seededAgrees.kdfOk k.1 ep]
   exact fit_of_length (crypto.hkdf_length _ _ _ _)
 
-/-- Let `k.length ≤ u32::MAX` and `d.length ≤ u32::MAX`. Then `codePrims.mac k d` has 32 bytes.
-The two bounds are the premises of the HMAC axiom `hmac_sha256_tag32_spec`. -/
+/-- If `k.length ≤ u32::MAX` and `d.length ≤ u32::MAX`, then `codePrims.mac k d` has 32 bytes. -/
 theorem mac_length (k d : Bytes) (hk : k.length ≤ Std.U32.max) (hd : d.length ≤ Std.U32.max) :
     (codePrims.mac k d).length = 32 :=
   mac_length_u32 k d hk hd
@@ -85,19 +85,13 @@ theorem codeGameInv_init (k : InitKey) :
     CodeGameInv (initGameState (initAState k) (initBState k)) :=
   codeGameInvRaw_init k
 
-/-- Every correctness query keeps `CodeGameInv`, including failed sends, key-length refusals
-and stale deliveries. -/
+/-- Every query of the correctness game keeps `CodeGameInv`. -/
 theorem codeGameInv_pres (sampleInitKey : ProbComp InitKey) :
     QueryImpl.PreservesInv (sckaCorrectnessImpl (codeScheme sampleInitKey)) CodeGameInv :=
   codeGameInvRaw_pres sampleInitKey
 
-/-- Let `s : GameState States States (B 32) Message` satisfy `CodeGameInv s`. Then
-`s.stA.epochOf.val ≤ s.nA + s.nB + 1` and `s.stB.epochOf.val ≤ s.nA + s.nB + 1`. For every `n`,
-`m` and `t`, if `s.msgA n = some (m, t)` or `s.msgB n = some (m, t)`, then
-`m.epoch.val ≤ s.nA + s.nB`.
-
-Consequence: if `s.nA + s.nB ≤ 2^64 - 2`, then `m.epoch.val + 1 < 2^64` for every recorded
-message `m`. -/
+/-- If `CodeGameInv s`, then both state epochs are at most `s.nA + s.nB + 1`, and the epoch of
+every recorded message is at most `s.nA + s.nB`. -/
 -- ANCHOR: codeGameInv_epochs
 theorem codeGameInv_epochs (s : GameState States States (B 32) Message) (h : CodeGameInv s) :
     s.stA.epochOf.val ≤ s.nA + s.nB + 1 ∧ s.stB.epochOf.val ≤ s.nA + s.nB + 1 ∧
@@ -107,9 +101,9 @@ theorem codeGameInv_epochs (s : GameState States States (B 32) Message) (h : Cod
     :=
   codeGameInvRaw_epochs s h
 
-/-! ## Upstream adapters -/
+/-! ## Refinement -/
 
-/-- Let `ReachParty s n`. Then `Refines s σ` for some `σ`. -/
+/-- If `ReachParty s n`, then `Refines s σ` for some `σ`. -/
 theorem reachParty_refines (s : States) (n : ℕ) (h : ReachParty s n) :
     ∃ σ, Refines s σ := by
   obtain ⟨P, hP⟩ := codeAgrees_exists
@@ -139,18 +133,16 @@ theorem reachParty_refines (s : States) (n : ℕ) (h : ReachParty s n) :
   | recvA m out _ _ hout ih => exact ⟨hrecv _ m out hout ih.1, ih.2⟩
   | recvB m out _ _ hout ih => exact ⟨ih.1, hrecv _ m out hout ih.2⟩
 
-/-- Let `msg.epoch < s.epochOf`. Then `codeRecv s msg = some { key := none, state := s }`. The
-statement has no bound on the epochs. -/
+/-- If `msg.epoch < s.epochOf`, then `codeRecv s msg = some { key := none, state := s }`. -/
 theorem codeRecv_stale (s : States) (msg : Message) (h : msg.epoch.val < s.epochOf.val) :
     codeRecv s msg = some { key := none, state := s } := by
   simp only [codeRecv, recv_of_lt s msg h]
   rfl
 
-/-- Let `hok` be the field `recv_complete` with the state's bound `σ.epoch + 1 < 2 ^ 64` in place
-of the message's bound `msg.epoch.val + 1 < 2 ^ 64`. Then `recv_complete` holds as
-`BridgeObligations` states it. If the message is stale, `codeRecv_stale` and `recv_refines` give
-the result with no bound. Otherwise `msg.epoch ≥ σ.epoch`, so the message's bound gives the
-state's bound. The upstream `recv_ok` (issue #785, statement 2) has the state's bound. -/
+/-- Assume that for every `ReachRecv s msg n` with `s` refining `σ` and `σ.epoch + 1 < 2⁶⁴`,
+acceptance by `BraidModel` implies acceptance by the code with a state that refines the new model
+state and the corresponding key. Then the same implication holds with `msg.epoch.val + 1 < 2⁶⁴` in
+place of the bound on `σ.epoch`. -/
 theorem recv_complete_of_state_epoch
     (hok : ∀ (s : States) (n : ℕ) (σ σ' : BraidModel.State encoding.polynomial.PolyEncoder
         encoding.polynomial.PolyDecoder) (msg : Message) (k : Option Key),
@@ -162,6 +154,8 @@ theorem recv_complete_of_state_epoch
     (hreach : ReachRecv s msg n) (hσ : Refines s σ) (hep : msg.epoch.val + 1 < 2 ^ 64)
     (hm : BraidModel.receive codePrims σ (absMsg msg) = some (σ', k)) :
     ∃ out, codeRecv s msg = some out ∧ Refines out.state σ' ∧ out.key.map absKey = k := by
+  -- A stale message gives the result with no bound, by `codeRecv_stale` and `recv_refines`.
+  -- Otherwise `msg.epoch ≥ σ.epoch`, so the message bound gives the state bound.
   rcases Nat.lt_or_ge msg.epoch.val s.epochOf.val with hlt | hge
   · have hstale := codeRecv_stale s msg hlt
     obtain ⟨σ'', h1, h2⟩ := recv_refines codePrims codePrims_seededAgrees.toCodeAgrees s σ hσ
@@ -174,9 +168,8 @@ theorem recv_complete_of_state_epoch
 
 /-! ## Decoder -/
 
-/-- Let `hK : 0 < K`, `hKN : K ≤ 2 ^ 16` and `codec : L2.Codec M K`. Let `d` satisfy
-`L2.Inv (codec.ser p)`, and let `c = (L2.ecp K hK hKN codec).encode p i`. Then the code's
-`add_chunk d (L2.toChunk c.1 c.2)` returns `ok d'` for some `d'`, and `addChunk d c = d'` in
+/-- Let `0 < K ≤ 2¹⁶` and `c = (L2.ecp K hK hKN codec).encode p i`. If `L2.Inv (codec.ser p) d`,
+then the code's `add_chunk d (L2.toChunk c.1 c.2)` returns `ok d'` with `d' = addChunk d c` in
 `L2.polyStreamDecoder`. -/
 theorem polyStreamDecoder_addChunk_code {M : Type} (K : ℕ) (hK : 0 < K) (hKN : K ≤ 2 ^ 16)
     (codec : L2.Codec M K) (d : (L2.polyStreamDecoder K hKN codec).D) (p : M) (i : ℕ)
@@ -194,9 +187,8 @@ theorem polyStreamDecoder_addChunk_code {M : Type} (K : ℕ) (hK : 0 < K) (hKN :
   simp only [L2.polyStreamDecoder, hd']
   rfl
 
-/-- Let `hKN : K ≤ 2 ^ 16` and `codec : L2.Codec M K`. Let `d` satisfy
-`L2.Inv (codec.ser p)`. Then the code's `decoded_message d` returns `ok r` for some `r`,
-and `decodedPayload d = r.bind fun v => codec.parse (L2.unflatten K v.val)` in
+/-- If `K ≤ 2¹⁶` and `L2.Inv (codec.ser p) d`, then the code's `decoded_message d` returns `ok r`
+with `decodedPayload d = r.bind fun v => codec.parse (L2.unflatten K v.val)` in
 `L2.polyStreamDecoder`. -/
 theorem polyStreamDecoder_decoded_code {M : Type} (K : ℕ) (hKN : K ≤ 2 ^ 16)
     (codec : L2.Codec M K) (d : (L2.polyStreamDecoder K hKN codec).D) (p : M)
