@@ -7,6 +7,7 @@ import SpqrBridge.Code.KeyLength
 import SpqrBridge.ErasureCode.NextChunkWrap
 import SpqrBridge.Obligations.CodeBound
 import SpqrBridge.Relation.ChunkedFacts
+import SpqrBridge.Transfer.PotentialTransfer
 
 /-!
 # The send arms of the relation

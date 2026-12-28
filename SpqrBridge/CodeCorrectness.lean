@@ -6,6 +6,7 @@ Authors: Beneficial AI Foundation
 import SpqrBridge.Code.GameInvSteps
 import SpqrBridge.Obligations.Obligations
 import SpqrBridge.Relation.ChunkedSendAll
+import SpqrBridge.Transfer.BudgetedPotential
 import SpqrBridge.Transfer.PotentialTransferSPQR
 
 /-!

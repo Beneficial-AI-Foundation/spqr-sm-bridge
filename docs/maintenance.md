@@ -69,7 +69,7 @@ All files are in `SpqrBridge/`. The subfolders group the files by topic, close t
 | `Rng/IdealRng.lean` | `IdealRng`, `send_bridge`, `idealRng_tape` and `rngScheme` |
 | `Rng/SendProgram.lean` | the extracted `send` equals the send program `sendResult` run with the RNG, for every RNG |
 | `Obligations/Obligations.lean` | `bridgeObligations`, the proof of `BridgeObligations` |
-| `Obligations/CodeBound.lean` | `BridgeObligations`, the reachable states of the code, the budgeted transfer |
+| `Obligations/CodeBound.lean` | `BridgeObligations` and the reachable states of the code |
 | `Obligations/CodeContracts.lean` | the refinement of the reachable code states by `BraidModel` |
 | `Code/Adapter.lean`, `Code/EpochBound.lean` | the code as an SCKA scheme, and its epoch bound |
 | `Code/SampleBytes.lean` | `sampleB_split`: for `m ≤ n`, `sampleB n` has the distribution of independent draws of `sampleB m` and `sampleB (n - m)`, concatenated |
