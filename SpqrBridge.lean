@@ -27,6 +27,7 @@ import SpqrBridge.Rng.SendProgram
 import SpqrBridge.Rng.FillBytes
 import SpqrBridge.Rng.UniformSend
 import SpqrBridge.Rng.IdealRng
+import SpqrBridge.Rng.Equivalence
 import SpqrBridge.Rng.RngScheme
 import SpqrBridge.Kem.SpecPrims
 import SpqrBridge.Kem.NttAgree
