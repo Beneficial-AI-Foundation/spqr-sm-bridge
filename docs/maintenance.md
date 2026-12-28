@@ -70,7 +70,7 @@ All files are in `SpqrBridge/`. The subfolders group the files by topic, close t
 | `Rng/SendProgram.lean` | the extracted `send` equals the send program `sendResult` run with the RNG, for every RNG |
 | `Obligations/Obligations.lean` | `bridgeObligations`, the proof of `BridgeObligations` |
 | `Obligations/CodeBound.lean` | `BridgeObligations`, the game invariant of the code, the budgeted transfer |
-| `Obligations/CodeContracts.lean` | the contracts of the code calls that the proof uses, from the agreement in `Code/CodePrims.lean` |
+| `Obligations/CodeContracts.lean` | the game invariant theorems that the proof uses, and the theorem that every reachable code state refines a `BraidModel` state |
 | `Code/Adapter.lean`, `Code/EpochBound.lean` | the code as an SCKA scheme, and its epoch bound |
 | `Code/SampleBytes.lean` | `sampleB_split`: for `m ≤ n`, `sampleB n` has the distribution of independent draws of `sampleB m` and `sampleB (n - m)`, concatenated |
 | `Code/CodePrims.lean`, `Code/CodeParams.lean` | the primitives of the code with their total wrappers, which agree with the code where it succeeds, and the secure-messaging parameters built from them |

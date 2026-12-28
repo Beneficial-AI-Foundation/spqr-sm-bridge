@@ -4,7 +4,7 @@ Released under MIT license as described in the file LICENSE.
 Authors: Beneficial AI Foundation
 -/
 import SpqrBridge.Kem.KpkeAgree
-import SpqrBridge.Obligations.CodeContracts
+import SpqrBridge.Code.CodeParams
 import Spqr.Crypto.Fips203.Refinement.LibcruxDecaps
 import Spqr.Specs.IncrementalMlkem768.Encaps2
 import Spqr.Specs.IncrementalMlkem768.Decaps
