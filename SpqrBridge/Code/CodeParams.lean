@@ -123,10 +123,6 @@ noncomputable def encaps2Det (st : B 2080) (h : B 64) (v : B 1152) : B 128 :=
 noncomputable def decapsDet (sk : B 2400) (c : B 960 × B 128) : Option (B 32) :=
   some (fit 32 (codePrims.decaps sk.1 c.1.1 c.2.1))
 
-/-- `encaps1Fn h` samples `t` with `sampleB 32` and returns `encaps1Of h t`. -/
-noncomputable def encaps1Fn (h : B 64) : ProbComp (B 2080 × B 960 × B 32) :=
-  encaps1Of h <$> sampleB 32
-
 /-- The code's incremental ML-KEM-768 with explicit coins: 64 bytes for key generation and 32
 bytes for `Encaps1`. -/
 noncomputable def codeDet : KEMScheme.IncrementalKEMDet ProbComp (B 32) PK (B 2400) (B 960 × B 128)
@@ -153,9 +149,6 @@ noncomputable def codeDet : KEMScheme.IncrementalKEMDet ProbComp (B 32) PK (B 24
 noncomputable abbrev codeKem : KEMScheme ProbComp (B 32) PK (B 2400) (B 960 × B 128) :=
   codeDet.toKEM
 -- ANCHOR_END: codeKem
-
-/-- The incremental structure of `codeKem`. -/
-noncomputable abbrev codeInc : codeKem.IncrementalStructure := codeDet.toIncremental
 
 /-! ## The parameter record -/
 

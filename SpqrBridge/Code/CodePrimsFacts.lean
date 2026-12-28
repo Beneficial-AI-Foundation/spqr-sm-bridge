@@ -17,17 +17,12 @@ import Spqr.Specs.IncrementalMlkem768.Encaps2
   32 bytes. The MAC has 32 bytes when the key and the data each have at most `u32::MAX` bytes.
   The MAC length rests on the HMAC axiom `hmac_sha256_tag32_spec`.
 * `codePrims.ekMatches` accepts a generated key.
-* List facts: `fit` on a list of the right length, and cutting a list of `32 K` elements into
-  `K` blocks of 32 and joining them back.
+* List facts: cutting a list of `32 K` elements into `K` blocks of 32 and joining them back.
 -/
 
 namespace SpqrBridge
 
 open Aeneas Aeneas.Std Result spqr spqr.v1.chunked.states BraidModel
-
-/-- If `h : l.length = n`, then `fit n l = ⟨l, h⟩`. -/
-theorem fit_eq {n : ℕ} {l : List Std.U8} (h : l.length = n) : fit n l = ⟨l, h⟩ :=
-  Subtype.ext (fit_of_length h)
 
 /-- The secret key, header and vector of `fipsKeyGen r` have 2400, 64 and 1152 bytes. -/
 theorem fipsKeyGen_lengths (r : Bytes) :
