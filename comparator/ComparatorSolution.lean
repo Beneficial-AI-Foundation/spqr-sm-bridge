@@ -10,4 +10,4 @@ import SpqrBridge.ErasureCode.PolyDecoderSound
 import SpqrBridge.ErasureCode.PolyEncoderChunk
 import SpqrBridge.Fips203Bound
 
-/-! # Solution for `lake comparator`: the modules that prove the eight theorems. -/
+/-! # Solution for `lake comparator`: the modules that prove the ten theorems. -/

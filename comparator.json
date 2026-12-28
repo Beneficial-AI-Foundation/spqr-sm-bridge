@@ -5,8 +5,10 @@
     "SpqrBridge.bridgeObligations",
     "SpqrBridge.code_correctness_error_le",
     "SpqrBridge.rng_correctness_error_le",
+    "SpqrBridge.rng_correctness_error_le_of_fill_bytes_bridge",
     "SpqrBridge.code_correctness_error_le_fips203",
     "SpqrBridge.rng_correctness_error_le_fips203",
+    "SpqrBridge.rng_correctness_error_le_fips203_of_fill_bytes_bridge",
     "SpqrBridge.L2.polyStreamDecoder_sound",
     "SpqrBridge.L2.encode_bytes_inv",
     "SpqrBridge.L2.next_chunk_eq_encode"

@@ -22,18 +22,24 @@ that prove `BridgeObligations`:
 
 ## The comparator
 
-`lake comparator` audits eight theorems: `bridgeObligations`, `code_correctness_error_le`,
-`rng_correctness_error_le`, `code_correctness_error_le_fips203`,
-`rng_correctness_error_le_fips203`, `polyStreamDecoder_sound`, `encode_bytes_inv` and
-`next_chunk_eq_encode`. `comparator.json` lists them and the permitted axioms: the three axioms of
+`lake comparator` audits ten theorems: `bridgeObligations`, `code_correctness_error_le`,
+`rng_correctness_error_le`, `rng_correctness_error_le_of_fill_bytes_bridge`,
+`code_correctness_error_le_fips203`, `rng_correctness_error_le_fips203`,
+`rng_correctness_error_le_fips203_of_fill_bytes_bridge`, `polyStreamDecoder_sound`,
+`encode_bytes_inv` and `next_chunk_eq_encode`. `comparator.json` lists them and the permitted axioms: the three axioms of
 Lean, `libcrux_hmac.hmac_sha256_tag32_spec` and `spqr.kdf.hkdf_to_slice_spec`.
 
-`comparator/ComparatorChallenge.lean` states the eight theorems with `sorry`. It imports no module
+`comparator/ComparatorChallenge.lean` states the ten theorems with `sorry`. It imports no module
 that proves them, so it is the trusted copy of the statements.
 `comparator/ComparatorSolution.lean` imports the modules that prove them. `lake comparator` makes
 sure that each proved theorem has the statement of the challenge, about the same definitions. It
 also makes sure that each proof uses only the permitted axioms and replays in a fresh kernel. If
 you change one of these statements, change the challenge too.
+
+The comparator checks the statements against the definitions of this repository. It does not
+check that `fill_bytes_bridge`, `fillBytes` and `uniformFill` match the bridging-examples
+definitions they follow. bridging-examples names `uniformFill` `Crypto.fillBytes`. Review
+`SpqrBridge/Rng/FillBytes.lean` and `SpqrBridge/Rng/UniformSend.lean` by hand when they change.
 
 `lake comparator` runs in a `bwrap` sandbox. It needs `bubblewrap` and unprivileged user
 namespaces, so it runs on Linux only. After `lake build`, run:

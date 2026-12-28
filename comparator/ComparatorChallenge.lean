@@ -13,7 +13,7 @@ import LatticeCrypto.MLKEM.Concrete.NTT
 /-!
 # Challenge for `lake comparator`
 
-The trusted statements of the eight theorems that `comparator.json` lists, proved with `sorry`.
+The trusted statements of the ten theorems that `comparator.json` lists, proved with `sorry`.
 The module imports no module that proves one of them. `lake comparator` checks that the solution
 proves the same statements, about the same definitions, with the permitted axioms only.
 -/
@@ -39,6 +39,14 @@ theorem rng_correctness_error_le (sampleInitKey : ProbComp InitKey)
     1 - Pr{let x ← correctnessExp (rngScheme sampleInitKey i₁ i₂ seed) adv}[x = true] ≤
       (q : ℝ≥0∞) * codeKem.correctnessError ProbCompRuntime.probComp := sorry
 
+theorem rng_correctness_error_le_of_fill_bytes_bridge (sampleInitKey : ProbComp InitKey)
+    {R : Type} (i₁ : rand_1.rng.Rng R) (i₂ : rand_core_1.CryptoRng R) (initial : ProbComp R)
+    (hF : fill_bytes_bridge i₁.rand_core_1RngCoreInst initial 64)
+    (adv : SCKACorrectnessAdversary Message) (q : ℕ)
+    (hq : SendQueryBound adv q) (hq64 : q + 2 < 2 ^ 64) :
+    1 - Pr{let x ← correctnessExp (rngScheme sampleInitKey i₁ i₂ initial) adv}[x = true] ≤
+      (q : ℝ≥0∞) * codeKem.correctnessError ProbCompRuntime.probComp := sorry
+
 theorem code_correctness_error_le_fips203
     (hModel : MLKEM.CoefficientFailureBound .MLKEM768 MLKEM.Concrete.concreteNTTRingOps
       specPrims)
@@ -55,6 +63,17 @@ theorem rng_correctness_error_le_fips203
     (hI : IdealRng i₁ seed 64) (adv : SCKACorrectnessAdversary Message) (q : ℕ)
     (hq : SendQueryBound adv q) (hq64 : q + 2 < 2 ^ 64) :
     1 - Pr{let x ← correctnessExp (rngScheme sampleInitKey i₁ i₂ seed) adv}[x = true] ≤
+      (q : ℝ≥0∞) * MLKEM.fips203DecapsulationFailureBound .MLKEM768 := sorry
+
+theorem rng_correctness_error_le_fips203_of_fill_bytes_bridge
+    (hModel : MLKEM.CoefficientFailureBound .MLKEM768 MLKEM.Concrete.concreteNTTRingOps
+      specPrims)
+    (sampleInitKey : ProbComp InitKey)
+    {R : Type} (i₁ : rand_1.rng.Rng R) (i₂ : rand_core_1.CryptoRng R) (initial : ProbComp R)
+    (hF : fill_bytes_bridge i₁.rand_core_1RngCoreInst initial 64)
+    (adv : SCKACorrectnessAdversary Message) (q : ℕ)
+    (hq : SendQueryBound adv q) (hq64 : q + 2 < 2 ^ 64) :
+    1 - Pr{let x ← correctnessExp (rngScheme sampleInitKey i₁ i₂ initial) adv}[x = true] ≤
       (q : ℝ≥0∞) * MLKEM.fips203DecapsulationFailureBound .MLKEM768 := sorry
 
 end SpqrBridge
