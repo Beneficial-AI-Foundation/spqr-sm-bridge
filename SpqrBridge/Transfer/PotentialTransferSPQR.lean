@@ -9,13 +9,22 @@ import SecureMessaging.SCKA.SPQR.Correctness
 /-!
 # Transfer of the SPQR correctness bound
 
-Two uses of `correctness_error_le_of_transfer`. `transferObligations_self` relates every scheme to
-itself, so the obligations can be met. `spqr_correctness_error_le_of_transfer` takes `S₂` to be
-secure-messaging's SPQR scheme, with the invariant and potential of `SPQR.correctness_error_le`:
-a scheme that meets the obligations against it inherits the bound `q` times the KEM correctness
-error.
--/
+## Main results
 
+* `transferObligations_self`: every scheme meets `TransferObligations` against itself, with
+  equality as the three relations;
+* `spqr_correctness_error_le_of_transfer`: if the stream decoders are sound and a scheme meets
+  `TransferObligations` against the SPQR scheme of secure-messaging, with the invariant
+  `Braid.CorrectnessInv` on the translated state and `SPQR.Ct1AckInv`, then every adversary making
+  at most `q` send queries breaks its correctness with probability at most `q · ε`, with `ε` the
+  correctness error of the KEM.
+
+## Proof
+
+`correctness_error_le_of_transfer` applies with the invariant and potential of
+`SPQR.correctness_error_le`, by `spqr_potential_ge_one`, `spqr_potential_init`,
+`SPQR.correctnessImpl_preserves_correctnessInv` and `SPQR.wp_failurePotential_query_le`.
+-/
 open OracleSpec OracleComp ENNReal
 open OracleComp.ProgramLogic OracleComp.ProgramLogic.Relational
 open SCKAScheme
@@ -24,8 +33,8 @@ namespace SpqrBridge
 
 variable {IK StA StB I Rho Rand : Type}
 
-/-- Every scheme meets the obligations against itself, with equality as all three relations and
-any invariant. -/
+/-- Every scheme meets `TransferObligations` against itself, with equality as the three relations
+and any invariant. -/
 theorem transferObligations_self [DecidableEq I] (S : SCKAScheme ProbComp IK StA StB I Rho Rand)
     (Inv : IK → GameState StA StB I Rho → Prop) :
     TransferObligations S S Inv Eq Eq Eq where
@@ -47,16 +56,17 @@ theorem transferObligations_self [DecidableEq I] (S : SCKAScheme ProbComp IK StA
     rw [← h.stB]
     rcases S.recvB s₁.stB _ with _ | ⟨k, t, st⟩ <;> simp [RecvRel]
 
-/-- The potential of `SPQR.correctness_error_le` is at least one on a game state whose
-correctness flag is false. -/
+/-- If the correctness flag of the SPQR game state `s` is false, then
+`1 ≤ Braid.failurePotential s.toBraid`. -/
 theorem spqr_potential_ge_one (P : SPQR.Parameters ProbComp) [DecidableEq P.K]
     [DecidableEq P.EpochKey] {AuthState : Type}
     (s : SPQR.GameState P AuthState) (hs : s.correct = false) :
     1 ≤ Braid.failurePotential s.toBraid := by
   simp [Braid.failurePotential, SPQR.GameState.toBraid, hs]
 
-/-- The initial game states of secure-messaging's SPQR scheme satisfy the invariant of
-`SPQR.correctness_error_le` and have potential zero. -/
+/-- Every initial game state of `SPQR.scheme P auth sampleInitKey` satisfies `SPQR.Ct1AckInv`, and
+its Braid translation satisfies `Braid.CorrectnessInv` for the initial key and has
+`Braid.failurePotential` zero. -/
 theorem spqr_potential_init (P : SPQR.Parameters ProbComp) [DecidableEq P.K]
     [DecidableEq P.EpochKey] {InitKey AuthState : Type}
     (auth : RatchetedAuthenticator InitKey P.EpochKey AuthState
@@ -82,10 +92,16 @@ theorem spqr_potential_init (P : SPQR.Parameters ProbComp) [DecidableEq P.K]
       Braid.pairFailure, SCKAScheme.initGameState, Braid.initA, Braid.initB,
       Braid.State.controlPosition, Braid.State.epoch]
 
-/-- Let `S₁` be an SCKA scheme with the epoch keys of secure-messaging's SPQR scheme, related to
-that scheme through `TransferObligations` with the invariant of `SPQR.correctness_error_le`. With
-sound stream decoders, every adversary against `S₁` making at most `q` send queries causes a false
-correctness flag with probability at most `q` times the KEM correctness error. -/
+/-- Let `Π := SPQR.scheme P auth sampleInitKey` and let `ε` be the correctness error of
+`P.det.toKEM`. Assume:
+
+* The four stream decoders of `P` are sound.
+* `S₁` meets `TransferObligations` against `Π` with the invariant that the translated state
+  satisfies `Braid.CorrectnessInv` for the initial key and the SPQR state satisfies
+  `SPQR.Ct1AckInv`.
+* `adv` makes at most `q` send queries.
+
+Then `1 - Pr[correctnessExp S₁ adv = true] ≤ q · ε`. -/
 -- ANCHOR: spqr_correctness_error_le_of_transfer
 theorem spqr_correctness_error_le_of_transfer
     (P : SPQR.Parameters ProbComp) [DecidableEq P.K] [DecidableEq P.EpochKey]

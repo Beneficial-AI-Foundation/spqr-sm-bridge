@@ -9,21 +9,28 @@ import VCVio.ProgramLogic.Relational.Basic
 /-!
 # Transfer of the SCKA correctness bound between related schemes
 
-Let `S₂` be an SCKA scheme whose correctness bound is proved with
-`SCKAScheme.correctness_error_le_of_potential`, from an invariant `Inv₂` and a potential `V₂`.
-Let `S₁` be a second scheme, related to `S₂` by relations `RA`, `RB` on party states and `RM` on
-messages. If the two schemes correspond query by query (`TransferObligations`), then `S₁` has the
-same bound `q · ε` (`correctness_error_le_of_transfer`).
+Let `S₁` and `S₂` be SCKA schemes with the same epoch-key type `I`, and let `RA`, `RB` relate
+their party states and `RM` their messages. `GameRel` relates the game states of their
+correctness games, and `TransferObligations` asks that the two schemes correspond query by query.
 
-The proof applies `correctness_error_le_of_potential` to `S₁` with the trivial invariant and the
-potential `transferPotential`: `1` once the flag of `S₁` is false, and otherwise the least `V₂` of a
-related `S₂` game state that meets `Inv₂`, capped at `1`. The cap makes every state without a
-related state cost nothing, so `S₁` needs no invariant of its own, and no relation is needed after
-the flag becomes false. Each query is handled by a coupling of one step of the two games
-(`step_relTriple`), not by a coupling of the whole runs, so the adversary is never shared between
-the games.
+## Main results
+
+* `correctness_error_le_of_transfer`: if `S₂` meets the premises of
+  `SCKAScheme.correctness_error_le_of_potential` with invariant `Inv₂`, potential `V₂` and error
+  `ε`, and `S₁` meets `TransferObligations` against `S₂`, then every adversary against `S₁` with at
+  most `q` send queries breaks correctness with probability at most `q · ε`.
+
+## Proof
+
+`correctness_error_le_of_potential` applies to `S₁` with the trivial invariant and the potential
+`transferPotential`: `1` once the flag of `S₁` is false, and otherwise the infimum of `V₂` over
+related `S₂` game states that meet `Inv₂` for some initial key, capped at `1`.
+
+* `step_relTriple`: from related states where the flag of `S₁` is true and the state of `S₂`
+  satisfies `Inv₂`, each query of the two games is coupled so that the successor states are
+  related or the flag of `S₂` is false;
+* `wp_le_of_relTriple` and `transferPotential_le` turn this coupling into the step bound for `S₁`.
 -/
-
 open OracleSpec OracleComp ENNReal MeasureTheory
 open OracleComp.ProgramLogic OracleComp.ProgramLogic.Relational
 open SCKAScheme
@@ -57,9 +64,9 @@ variable {IK₁ StA₁ StB₁ Rho₁ Rand₁ IK₂ StA₂ StB₂ Rho₂ Rand₂ 
 
 /-! ### Related game states -/
 
-/-- Two game states are related when their party states are related by `RA` and `RB`, their
-transit arrays hold messages related by `RM` with equal epochs, and all other bookkeeping of the
-correctness game (key tables, counters, current epochs, correctness flag) is equal. -/
+/-- The relation of two game states: party states related by `RA` and `RB`, transit arrays with
+messages related by `RM` and equal epochs, and equal key tables, send counters, current epochs and
+correctness flags. -/
 -- ANCHOR: GameRel
 structure GameRel (RA : StA₁ → StA₂ → Prop) (RB : StB₁ → StB₂ → Prop)
     (RM : Rho₁ → Rho₂ → Prop)
@@ -89,8 +96,7 @@ def SendRel {St₁ St₂ : Type} (R : St₁ → St₂ → Prop) (RM : Rho₁ →
 -- ANCHOR_END: SendRel
 
 /-- Correspondence of two receive results: the second scheme refuses, or both accept with the
-same key and epoch and related next states. A refusal of the second scheme is compatible with any
-result of the first, because it clears the second game's correctness flag. -/
+same key and epoch and related next states. -/
 -- ANCHOR: RecvRel
 def RecvRel {St₁ St₂ : Type} (R : St₁ → St₂ → Prop) :
     Option (Option (ℕ × I) × ℕ × St₁) → Option (Option (ℕ × I) × ℕ × St₂) → Prop
@@ -99,14 +105,11 @@ def RecvRel {St₁ St₂ : Type} (R : St₁ → St₂ → Prop) :
   | none, some _ => False
 -- ANCHOR_END: RecvRel
 
-/-- The per-query obligations that relate `S₁` to `S₂`. In each obligation the two game states
-are related, the flag of the first is true, and the second meets `S₂`'s invariant `Inv₂`.
-
-* `init`: every initial pair of party states of `S₁` has a related initial pair of `S₂`, from a
-  supported initial key. This is a statement about supports only.
-* `sendA`, `sendB`: the sends of the two schemes are coupled on `SendRel`.
-* `recvA`, `recvB`: on a delivered message and its related message, the receives agree in the
-  sense of `RecvRel`. -/
+/-- The per-query obligations that relate `S₁` to `S₂`: every initial pair of party states of
+`S₁` has a related initial pair of `S₂`; and from related game states where the flag of `S₁` is
+true and `S₂` meets the invariant `Inv₂`, the sends are coupled on `SendRel`, and the receives
+of messages related by `RM` and recorded at the same index with the same sending epoch satisfy
+`RecvRel`. -/
 -- ANCHOR: TransferObligations
 structure TransferObligations [DecidableEq I]
     (S₁ : SCKAScheme ProbComp IK₁ StA₁ StB₁ I Rho₁ Rand₁)
@@ -225,9 +228,8 @@ section Potential
 variable (RA : StA₁ → StA₂ → Prop) (RB : StB₁ → StB₂ → Prop) (RM : Rho₁ → Rho₂ → Prop)
   (Inv₂ : IK₂ → GameState StA₂ StB₂ I Rho₂ → Prop) (V₂ : GameState StA₂ StB₂ I Rho₂ → ℝ≥0∞)
 
-/-- The potential of a game state of `S₁`: `1` if its flag is false, and otherwise the least
-potential `V₂` of a related game state of `S₂` that meets `Inv₂` for some initial key, capped at
-`1`. -/
+/-- The potential of a game state of `S₁`: `1` if its flag is false, and otherwise the infimum of
+`V₂` over related game states of `S₂` that meet `Inv₂` for some initial key, capped at `1`. -/
 -- ANCHOR: transferPotential
 noncomputable def transferPotential (s₁ : GameState StA₁ StB₁ I Rho₁) : ℝ≥0∞ :=
   if s₁.correct then
@@ -245,8 +247,8 @@ theorem transferPotential_le_one (s₁ : GameState StA₁ StB₁ I Rho₁) :
   · exact min_le_left _ _
   · exact le_rfl
 
-/-- If `V₂` is at least `1` on false flags, the potential of a game state of `S₁` is at most
-`V₂` of any `S₂` state that meets `Inv₂` and is related to it or has a false flag. -/
+/-- If `V₂ ≥ 1` on states with a false flag, then the potential of `s₁` is at most `V₂ s₂` for
+every `s₂` that meets `Inv₂` and is either related to `s₁` or has a false flag. -/
 theorem transferPotential_le (hV₂ : ∀ s : GameState StA₂ StB₂ I Rho₂, s.correct = false → 1 ≤ V₂ s)
     {s₁ : GameState StA₁ StB₁ I Rho₁} {s₂ : GameState StA₂ StB₂ I Rho₂} {ik₂ : IK₂}
     (hinv : Inv₂ ik₂ s₂) (h : GameRel RA RB RM s₁ s₂ ∨ s₂.correct = false) :
@@ -283,9 +285,9 @@ variable [DecidableEq I] {S₁ : SCKAScheme ProbComp IK₁ StA₁ StB₁ I Rho�
   {Inv₂ : IK₂ → GameState StA₂ StB₂ I Rho₂ → Prop}
   {RA : StA₁ → StA₂ → Prop} {RB : StB₁ → StB₂ → Prop} {RM : Rho₁ → Rho₂ → Prop}
 
-/-- One query of the two correctness games, from related states where the first flag is true and
-the second state meets `Inv₂`, is coupled so that the successor states are related or the second
-flag is false. -/
+/-- If `TransferObligations S₁ S₂ Inv₂ RA RB RM`, then one query of the two correctness games,
+from related states where the flag of `S₁` is true and `s₂` meets `Inv₂`, is coupled so that the
+successor states are related or the flag of `S₂` is false. -/
 theorem step_relTriple (hob : TransferObligations S₁ S₂ Inv₂ RA RB RM) (ik₂ : IK₂)
     (t : (sckaCorrectnessSpec Rho₁).Domain)
     (s₁ : GameState StA₁ StB₁ I Rho₁) (s₂ : GameState StA₂ StB₂ I Rho₂)
@@ -364,10 +366,17 @@ end Step
 
 /-! ### The transfer theorem -/
 
-/-- Let `S₂` satisfy the premises of `SCKAScheme.correctness_error_le_of_potential` with invariant
-`Inv₂`, potential `V₂` and error `ε`, and let `S₁` be related to `S₂` by `RA`, `RB`, `RM` through
-`TransferObligations`. Then every adversary against `S₁` making at most `q` send queries causes a
-false correctness flag with probability at most `q · ε`. -/
+/-- Let `S₁` and `S₂` be SCKA schemes with the same epoch-key type. Assume:
+
+* In the correctness game of `S₂`, `V₂` is at least one when the correctness flag is false.
+* Every initial state of `S₂` satisfies `Inv₂` for its initial key, and `V₂` is zero on it.
+* Every query of `S₂` preserves `Inv₂` and, on states satisfying it, raises the expected value of
+  `V₂` by at most `ε` for a send and by at most zero for other queries.
+* `TransferObligations S₁ S₂ Inv₂ RA RB RM` holds for the party-state relations `RA`, `RB` and the
+  message relation `RM`.
+* `adv` makes at most `q` send queries.
+
+Then `1 - Pr[correctnessExp S₁ adv = true] ≤ q · ε`. -/
 theorem correctness_error_le_of_transfer [DecidableEq I]
     (S₁ : SCKAScheme ProbComp IK₁ StA₁ StB₁ I Rho₁ Rand₁)
     (S₂ : SCKAScheme ProbComp IK₂ StA₂ StB₂ I Rho₂ Rand₂)

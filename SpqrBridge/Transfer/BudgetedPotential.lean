@@ -8,18 +8,35 @@ import SpqrBridge.Transfer.PotentialTransfer
 /-!
 # The potential transfer with a send budget
 
-`correctness_error_le_of_transfer` needs the step obligations on every related state. This file
-weakens that: the obligations need to hold only on states of `S₁` that meet an invariant `Inv₁`,
-and a send only below a `budget` of successful sends, a receive up to it.
+Let `S₁` and `S₂` be SCKA schemes with the same epoch-key type. Let `S₂` meet the premises of the
+potential method with invariant `Inv₂`, potential `V₂` and error `ε`: `Inv₂` holds initially and
+every query preserves it, `V₂` is at least one when the correctness flag is false and zero
+initially, and on states of `Inv₂` a send raises its expected value by at most `ε` and other
+queries do not raise it.
 
-The potential method of SM (`wp_simulateQ_run_le`) has a fixed invariant. Here the invariant is
-indexed by the number `k` of send queries that the adversary has left
-(`wp_simulateQ_run_le_budget`). On the correctness game, the index is `Inv₁ s ∧ nA + nB + k ≤ q`:
-every send query raises `nA + nB` by at most one and uses one unit of `k`, and every other query
-keeps `nA + nB` (`nA_add_nB_le`). So a send query sees `nA + nB < q`, and every query sees
-`nA + nB ≤ q`.
+This file gives the transfer `correctness_error_le_of_transfer` with the step obligations required
+only on states of `S₁` that satisfy an invariant `Inv₁`: for a send if `nA + nB < budget`, and for
+a receive if `nA + nB ≤ budget`.
+
+## Main results
+
+* `wp_simulateQ_run_le_budget`: the potential bound for an invariant indexed by the number of
+  counted queries left;
+* `correctness_error_le_of_budgeted_steps`: under the budgeted obligations, if `adv` makes at
+  most `q` send queries and `q < budget`, then `1 - Pr[correctnessExp S₁ adv = true] ≤ q · ε`.
+
+## Proof
+
+`correctness_error_le_of_budgeted_steps` applies `wp_simulateQ_run_le_budget` with the invariant
+`Inv₁ s ∧ nA + nB + k ≤ q` for `k` send queries left and the potential `transferPotential`:
+
+* `nA_add_nB_le`: a send query raises `nA + nB` by at most one, and no other query raises it. So
+  `nA + nB < q` before a send and `nA + nB ≤ q` before every query. As `q < budget`, the step
+  obligations apply.
+* `step_relTriple_of`: from related states, if the sends are coupled by `SendRel` and receives of
+  corresponding recorded messages satisfy `RecvRel`, then the query is coupled so that the next
+  states are related or the second correctness flag is false.
 -/
-
 open OracleSpec OracleComp ENNReal
 open OracleComp.ProgramLogic OracleComp.ProgramLogic.Relational
 open SCKAScheme
@@ -32,11 +49,14 @@ section Generic
 
 variable {ι : Type} {spec : OracleSpec ι} {σ α : Type}
 
-/-- Let `Inv k` be an invariant indexed by the number `k` of `p`-queries left. A `p`-query with
-`0 < k` moves `Inv k` to `Inv (k - 1)`, and another query keeps `Inv k`. A query from a state of
-`Inv k` that is allowed (`0 < k` for a `p`-query) raises the expected score by at most `ε` for a
-`p`-query and `0` otherwise. Then a computation with at most `q` `p`-queries, run from a state
-of `Inv q`, raises the expected score by at most `q · ε`. -/
+/-- Let `Inv k` be an invariant indexed by the number `k` of `p`-queries left. Assume, for every
+query `t` with `p t → 0 < k`, from every state of `Inv k`:
+
+* every outcome satisfies `Inv (k - 1)` if `p t`, and `Inv k` otherwise;
+* the expected score rises by at most `ε` if `p t`, and does not rise otherwise.
+
+Then a computation with at most `q` `p`-queries, run from a state of `Inv q`, raises the expected
+score by at most `q · ε`. -/
 theorem wp_simulateQ_run_le_budget
     (impl : QueryImpl spec (StateT σ ProbComp))
     (Inv : ℕ → σ → Prop) (score : σ → ℝ≥0∞)
@@ -91,8 +111,8 @@ section Counters
 
 variable [DecidableEq I]
 
-/-- A query of the correctness game raises `nA + nB` by at most one if it is a send, and keeps
-it otherwise. -/
+/-- In every outcome of a query of the correctness game, `nA + nB` grows by at most one for a send
+and does not grow for other queries. -/
 theorem nA_add_nB_le (S : SCKAScheme ProbComp IK₁ StA₁ StB₁ I Rho₁ Rand₁)
     (t : (sckaCorrectnessSpec Rho₁).Domain) (s : GameState StA₁ StB₁ I Rho₁)
     (z) (hz : z ∈ support ((sckaCorrectnessImpl S t).run s)) :
@@ -132,8 +152,13 @@ variable [DecidableEq I] {S₁ : SCKAScheme ProbComp IK₁ StA₁ StB₁ I Rho�
   {S₂ : SCKAScheme ProbComp IK₂ StA₂ StB₂ I Rho₂ Rand₂}
   {RA : StA₁ → StA₂ → Prop} {RB : StB₁ → StB₂ → Prop} {RM : Rho₁ → Rho₂ → Prop}
 
-/-- The version of `step_relTriple` that needs the step obligations only at the given pair of
-states: the send obligations only if the query is a send. -/
+/-- Let `s₁` and `s₂` be related game states. Assume:
+
+* For a send query, the sends of both parties from `s₁` and `s₂` are coupled by `SendRel`.
+* For both parties, receives of corresponding recorded messages satisfy `RecvRel`.
+
+Then the query `t` from `s₁` and `s₂` is coupled so that the next states are related or the
+correctness flag of the second game is false. -/
 theorem step_relTriple_of (t : (sckaCorrectnessSpec Rho₁).Domain)
     (s₁ : GameState StA₁ StB₁ I Rho₁) (s₂ : GameState StA₂ StB₂ I Rho₂)
     (h : GameRel RA RB RM s₁ s₂)
@@ -218,12 +243,20 @@ end Step
 
 /-! ### The budgeted transfer theorem -/
 
-/-- Let `S₂` satisfy the premises of `SCKAScheme.correctness_error_le_of_potential` with invariant
-`Inv₂`, potential `V₂` and error `ε`. Let `S₁` have an invariant `Inv₁` that holds initially and
-that every query keeps. Assume the step obligations of `TransferObligations` on states that meet
-`Inv₁`, for a send only if `nA + nB < budget`, for a receive only if `nA + nB ≤ budget`. Then every
-adversary against `S₁` with at most `q < budget` send queries causes a false correctness flag with
-probability at most `q · ε`. -/
+/-- Let `S₁` and `S₂` be SCKA schemes with the same epoch-key type. Assume:
+
+* In the correctness game of `S₂`, `V₂` is at least one when the correctness flag is false.
+* Every initial state of `S₂` satisfies `Inv₂` for its initial key, and `V₂` is zero on it.
+* Every query of `S₂` preserves `Inv₂` and, on states satisfying it, raises the expected value of
+  `V₂` by at most `ε` for a send and by at most zero for other queries.
+* Every initial state of `S₁` satisfies `Inv₁`, and its party states have a related initial pair
+  of `S₂`. Every query of `S₁` preserves `Inv₁`.
+* From related states that satisfy `Inv₁` and `Inv₂`, with the first correctness flag true, sends
+  are coupled by `SendRel` if `nA + nB < budget`, and receives of corresponding recorded messages
+  satisfy `RecvRel` if `nA + nB ≤ budget`.
+* `adv` makes at most `q` send queries and `q < budget`.
+
+Then `1 - Pr[correctnessExp S₁ adv = true] ≤ q · ε`. -/
 theorem correctness_error_le_of_budgeted_steps [DecidableEq I]
     (S₁ : SCKAScheme ProbComp IK₁ StA₁ StB₁ I Rho₁ Rand₁)
     (S₂ : SCKAScheme ProbComp IK₂ StA₂ StB₂ I Rho₂ Rand₂)
