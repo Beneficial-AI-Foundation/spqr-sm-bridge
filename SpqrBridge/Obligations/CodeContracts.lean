@@ -3,19 +3,16 @@ Copyright (c) 2026 Beneficial AI Foundation. All rights reserved.
 Released under MIT license as described in the file LICENSE.
 Authors: Beneficial AI Foundation
 -/
-import SpqrBridge.Code.GameInvSteps
+import SpqrBridge.Code.EpochBound
 import SpqrBridge.Obligations.CodeBound
 
 /-!
-# Contracts between the code game and the code
+# Reachable code states refine `BraidModel`
 
-This file relates the code game of `codeScheme` and the parameters `codeParams` to the extracted
-code:
-
-* game invariant: `CodeGameInv` holds initially, every query keeps it, and it bounds the epochs;
-* refinement: every reachable party state refines a `BraidModel` state, the code ignores a message
-  of an earlier epoch, and `recv_complete` with a bound on the state epoch implies `recv_complete`
-  with a bound on the message epoch.
+* `reachParty_refines`: every reachable party state refines a `BraidModel` state.
+* `codeRecv_stale`: the code ignores a message of an earlier epoch.
+* `recv_complete_of_state_epoch`: `recv_complete` with a bound on the state epoch implies
+  `recv_complete` with a bound on the message epoch.
 -/
 namespace SpqrBridge
 
@@ -23,29 +20,6 @@ open Aeneas Aeneas.Std Result spqr spqr.v1.chunked.states BraidModel
 open OracleSpec OracleComp ENNReal
 open OracleComp.ProgramLogic OracleComp.ProgramLogic.Relational
 open SCKAScheme
-
-/-! ## Game invariant -/
-
-/-- The initial game state of the code satisfies `CodeGameInv`. -/
-theorem codeGameInv_init (k : InitKey) :
-    CodeGameInv (initGameState (initAState k) (initBState k)) :=
-  codeGameInvRaw_init k
-
-/-- Every query of the correctness game keeps `CodeGameInv`. -/
-theorem codeGameInv_pres (sampleInitKey : ProbComp InitKey) :
-    QueryImpl.PreservesInv (sckaCorrectnessImpl (codeScheme sampleInitKey)) CodeGameInv :=
-  codeGameInvRaw_pres sampleInitKey
-
-/-- If `CodeGameInv s`, then both state epochs are at most `s.nA + s.nB + 1`, and the epoch of
-every recorded message is at most `s.nA + s.nB`. -/
--- ANCHOR: codeGameInv_epochs
-theorem codeGameInv_epochs (s : GameState States States (B 32) Message) (h : CodeGameInv s) :
-    s.stA.epochOf.val ≤ s.nA + s.nB + 1 ∧ s.stB.epochOf.val ≤ s.nA + s.nB + 1 ∧
-      ∀ n m t, (s.msgA n = some (m, t) ∨ s.msgB n = some (m, t)) →
-        m.epoch.val ≤ s.nA + s.nB
--- ANCHOR_END: codeGameInv_epochs
-    :=
-  codeGameInvRaw_epochs s h
 
 /-! ## Refinement -/
 

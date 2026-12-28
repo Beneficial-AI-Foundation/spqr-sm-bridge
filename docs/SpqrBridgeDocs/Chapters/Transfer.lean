@@ -169,7 +169,7 @@ game state $`s` come from one run of {bpref "bridge_reach"}[$`\mathsf{CodeReach}
 :::leanPillCaption "the game invariant of the code"
 :::
 
-```anchor CodeGameInv (project := ".") (module := SpqrBridge.Obligations.CodeBound)
+```anchor CodeGameInv (project := ".") (module := SpqrBridge.Code.GameInvSteps)
 def CodeGameInv (s : GameState States States (B 32) Message) : Prop :=
   ∃ mA mB, CodeReach s.stA s.stB mA mB (s.nA + s.nB) ∧
     RecordedAs s.msgA s.nA mA ∧ RecordedAs s.msgB s.nB mB

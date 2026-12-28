@@ -7,7 +7,7 @@ import SpqrBridge.Code.EpochBound
 import SecureMessaging.SCKA.Correctness
 
 /-!
-# Step facts for the code-side game invariant
+# The code-side game invariant
 
 Facts about one query of the correctness game on `codeScheme`: a successful send or receive step
 in terms of `codeSend` and `codeRecv`, the fields that the game's send and receive updates change,
@@ -16,9 +16,10 @@ and how a recorded message table grows by one send.
 A message table `msg : ℕ → Option (α × β)` records a list `ms` if, for every `k < ms.length`,
 entry `k + 1` is `some (ms[k], t)` for some `t`, and every other entry is `none`.
 
-The invariant `CodeGameInvRaw` states that the party states and the recorded message lists come
-from one `CodeReach` run, and that the send counters are the lengths of those lists.
-`codeGameInvRaw_pres` states that every query preserves it.
+The invariant `CodeGameInv` states that the party states and the recorded message lists come from
+one `CodeReach` run, and that the send counters are the lengths of those lists.
+`codeGameInv_init` states that it holds initially, `codeGameInv_pres` that every query preserves
+it, and `codeGameInv_epochs` that it bounds the epochs of the states and of the recorded messages.
 -/
 
 namespace SpqrBridge
@@ -137,25 +138,31 @@ theorem mem_of_recorded {msg : ℕ → Option (α × β)} {count : ℕ} {ms : Li
 
 end Record
 
-/-! ## The invariant, unfolded -/
+/-! ## The invariant -/
 
-/-- `msg` records the list `ms`, and `count` is its length. -/
-def RecordedRaw {α β : Type} (msg : ℕ → Option (α × β)) (count : ℕ) (ms : List α) : Prop :=
+/-- Whether the transit array `msg` with send count `count` records `ms`: `count = ms.length`,
+entry `k + 1` of `msg` is `some (ms[k], t)` for some `t` for every `k < count`, and every other
+entry is `none`. -/
+def RecordedAs (msg : ℕ → Option (Message × ℕ)) (count : ℕ) (ms : List Message) : Prop :=
   count = ms.length ∧ msg 0 = none ∧ ∀ k, (msg (k + 1)).map Prod.fst = ms[k]?
 
-/-- Whether there are lists `mA` and `mB` of lengths `s.nA` and `s.nB`, recorded in `s.msgA` and
-`s.msgB`, with `CodeReach s.stA s.stB mA mB (s.nA + s.nB)`. -/
-def CodeGameInvRaw (s : GameState States States (B 32) Message) : Prop :=
+/-- Whether the party states and the message lists recorded in `s.msgA` and `s.msgB` come from one
+`CodeReach` run with `s.nA + s.nB` sends, and the lists have lengths `s.nA` and `s.nB`. -/
+-- ANCHOR: CodeGameInv
+def CodeGameInv (s : GameState States States (B 32) Message) : Prop :=
   ∃ mA mB, CodeReach s.stA s.stB mA mB (s.nA + s.nB) ∧
-    RecordedRaw s.msgA s.nA mA ∧ RecordedRaw s.msgB s.nB mB
+    RecordedAs s.msgA s.nA mA ∧ RecordedAs s.msgB s.nB mB
+-- ANCHOR_END: CodeGameInv
 
-theorem codeGameInvRaw_init (k : InitKey) :
-    CodeGameInvRaw (initGameState (initAState k) (initBState k)) :=
+/-- The initial game state of the code satisfies `CodeGameInv`. -/
+theorem codeGameInv_init (k : InitKey) :
+    CodeGameInv (initGameState (initAState k) (initBState k)) :=
   ⟨[], [], CodeReach.init k, ⟨rfl, rfl, fun _ => rfl⟩, ⟨rfl, rfl, fun _ => rfl⟩⟩
 
 set_option linter.constructorNameAsVariable false in
-theorem codeGameInvRaw_pres (sampleInitKey : ProbComp InitKey) :
-    QueryImpl.PreservesInv (sckaCorrectnessImpl (codeScheme sampleInitKey)) CodeGameInvRaw := by
+/-- Every query of the correctness game keeps `CodeGameInv`. -/
+theorem codeGameInv_pres (sampleInitKey : ProbComp InitKey) :
+    QueryImpl.PreservesInv (sckaCorrectnessImpl (codeScheme sampleInitKey)) CodeGameInv := by
   -- The linter `constructorNameAsVariable` reaches its recursion limit on binders whose type
   -- mentions the support of a sampler, so it is off here. For the same reason, the proof rewrites
   -- a hypothesis `_ ∈ support (codeSendA s)` in place and never passes it to a lemma.
@@ -228,11 +235,15 @@ theorem codeGameInvRaw_pres (sampleInitKey : ProbComp InitKey) :
       · rw [h3, h5]; exact hA
       · rw [h4, h6]; exact hB
 
-theorem codeGameInvRaw_epochs (s : GameState States States (B 32) Message)
-    (h : CodeGameInvRaw s) :
+/-- If `CodeGameInv s`, then both state epochs are at most `s.nA + s.nB + 1`, and the epoch of
+every recorded message is at most `s.nA + s.nB`. -/
+-- ANCHOR: codeGameInv_epochs
+theorem codeGameInv_epochs (s : GameState States States (B 32) Message) (h : CodeGameInv s) :
     s.stA.epochOf.val ≤ s.nA + s.nB + 1 ∧ s.stB.epochOf.val ≤ s.nA + s.nB + 1 ∧
       ∀ n m t, (s.msgA n = some (m, t) ∨ s.msgB n = some (m, t)) →
-        m.epoch.val ≤ s.nA + s.nB := by
+        m.epoch.val ≤ s.nA + s.nB
+-- ANCHOR_END: codeGameInv_epochs
+    := by
   obtain ⟨mA, mB, hR, hA, hB⟩ := h
   obtain ⟨hsA, hsB, hm⟩ := epoch_bound_strong hR
   refine ⟨hsA, hsB, fun n m t hn => ?_⟩
