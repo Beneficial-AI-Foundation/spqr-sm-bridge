@@ -3,7 +3,7 @@ Copyright (c) 2026 Beneficial AI Foundation. All rights reserved.
 Released under MIT license as described in the file LICENSE.
 Authors: Beneficial AI Foundation
 -/
-import SpqrBridge.Code.SendFacts
+import SpqrBridge.Code.Adapter
 
 /-!
 # The send program is the extracted code
@@ -20,6 +20,13 @@ namespace SpqrBridge
 
 open Aeneas Aeneas.Std Result spqr spqr.v1.chunked.states
 open OracleSpec OracleComp
+
+/-- `Std.bind (uncurry f q) k = uncurry (fun a b => Std.bind (f a b) k) q`. -/
+theorem uncurry_bind {α β γ δ : Type} (f : α → β → Result γ) (k : γ → Result δ) (q : α × β) :
+    Std.bind (uncurry f q) k = uncurry (fun a b => Std.bind (f a b) k) q := rfl
+
+/-- `uncurry f = fun q => f q.1 q.2`. -/
+theorem uncurry_eq {α β γ : Type} (f : α → β → γ) : uncurry f = fun q => f q.1 q.2 := rfl
 
 /-- `sendResult s` runs `sendProg s` and returns the second component of its value. -/
 noncomputable def sendResult (s : States) :

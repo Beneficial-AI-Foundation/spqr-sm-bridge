@@ -21,8 +21,9 @@ secure-messaging `SCKAScheme`:
 * `send` and `recv` report the message epoch minus 1, the epoch that `lib.rs` passes to
   `chain.send_key` and `chain.recv_key`.
 
-`CodeReach` is the reachability predicate on the code states of both parties and the messages they
-sent.
+`codeSend_eq_some_iff` restates `codeSend s buf = some out` on the extracted `States.send`, run
+with the generator whose `fill_bytes` returns `buf`. `CodeReach` is the reachability predicate on
+the code states of both parties and the messages they sent.
 -/
 
 namespace SpqrBridge
@@ -44,37 +45,6 @@ theorem exists_ok_of_spec {α : Type} {x : Result α} {P : α → Prop} (h : x �
 -- ANCHOR: InitKey
 def InitKey : Type := {k : Slice Std.U8 // k.length + 32 ≤ Std.Usize.max}
 -- ANCHOR_END: InitKey
-
-/-- If `to_vec key = ok v` and `Authenticator.new v ep = ok a`, then
-`key.length + 32 ≤ usize::MAX`. -/
-theorem auth_new_ok_imp {key : Slice Std.U8} {v : alloc.vec.Vec Std.U8} {ep : Std.U64}
-    {a : authenticator.Authenticator}
-    (hv : alloc.slice.Slice.to_vec core.clone.CloneU8 key = ok v)
-    (h : authenticator.Authenticator.new v ep = ok a) : key.length + 32 ≤ Std.Usize.max := by
-  simp only [authenticator.Authenticator.new, Result.bind_eq_ok] at h
-  obtain ⟨z, hz, hu⟩ := h
-  have hb := authenticator.Authenticator.length_le_of_update_ok hu
-  have hz' : z.length = 32 := (WP.post_of_ok (alloc.vec.from_elem_spec _ _ _ rfl) hz).2
-  have hd : v.deref.length = key.length := by
-    simp only [alloc.vec.Vec.deref, Slice.length, Slice.from_val, Slice.to_vec_U8_ok_val hv]
-  have hb' : z.length + key.length ≤ Usize.max := hd ▸ hb
-  omega
-
-/-- If `States.init_a key = ok s`, then `key.length + 32 ≤ usize::MAX`. -/
-theorem init_a_ok_imp (key : Slice Std.U8) (s : States) (h : States.init_a key = ok s) :
-    key.length + 32 ≤ Std.Usize.max := by
-  simp only [States.init_a, v1.chunked.send_ek.KeysUnsampled.new,
-    v1.unchunked.send_ek.KeysUnsampled.new, Result.bind_eq_ok] at h
-  obtain ⟨_, ⟨_, ⟨v, hv, a, ha, -⟩, -⟩, -⟩ := h
-  exact auth_new_ok_imp hv ha
-
-/-- If `States.init_b key = ok s`, then `key.length + 32 ≤ usize::MAX`. -/
-theorem init_b_ok_imp (key : Slice Std.U8) (s : States) (h : States.init_b key = ok s) :
-    key.length + 32 ≤ Std.Usize.max := by
-  simp only [States.init_b, v1.chunked.send_ct.NoHeaderReceived.new,
-    v1.unchunked.send_ct.NoHeaderReceived.new, Result.bind_eq_ok] at h
-  obtain ⟨_, ⟨_, -, _, -, _, -, _, ⟨v, hv, a, ha, -⟩, -⟩, -⟩ := h
-  exact auth_new_ok_imp hv ha
 
 /-- The value `a` of a result `r = ok a`. -/
 noncomputable def okOf {α : Type} (r : Result α) (h : ∃ a, r = ok a) : α := Classical.choose h
@@ -199,6 +169,30 @@ noncomputable def outOf (r : Result (core.result.Result v1.chunked.states.Send s
 Aeneas failure or a Rust `Err`. -/
 noncomputable def codeSend (s : States) (buf : Slice Std.U8) : Option v1.chunked.states.Send :=
   outOf (sendRest s buf)
+
+/-- `codeSend s buf = some out` exactly when the extracted `send` on `s`, run with the constant
+generator whose `fill_bytes` returns `buf`, succeeds with output `out`. -/
+theorem codeSend_eq_some_iff (s : States) (buf : Slice Std.U8) (out : v1.chunked.states.Send) :
+    codeSend s buf = some out ↔
+      ∃ r, States.send (constRng buf) (constCrypto buf) s () = ok (.Ok out, r) := by
+  unfold codeSend sendRest outOf
+  generalize States.send (constRng buf) (constCrypto buf) s () = x
+  cases x with
+  | ret v =>
+    obtain ⟨o, r⟩ := v
+    cases o with
+    | Ok o =>
+      simp only [bind_ok, Result.match.ok, Option.some.injEq, Result.ok.injEq, Prod.mk.injEq,
+        core.result.Result.Ok.injEq, and_true, exists_const]
+    | Err e =>
+      simp only [bind_ok, Result.match.ok, Result.ok.injEq, Prod.mk.injEq, reduceCtorEq,
+        false_and, exists_false]
+  | vis i k =>
+    simp only [bind_vis, Result.match.vis, reduceCtorEq, false_iff, not_exists]
+    exact fun _ h => vis_not_ok h
+  | div =>
+    simp only [bind_div, Result.match.div, reduceCtorEq, false_iff, not_exists]
+    exact fun _ h => div_not_ok h
 
 /-- The output of the extracted `recv` on `s` and `msg`, or `none` on an Aeneas failure or a
 Rust `Err`. -/

@@ -27,12 +27,6 @@ namespace SpqrBridge
 open Aeneas Aeneas.Std Result spqr spqr.v1.chunked.states BraidModel
 open ErasureCodePayload.Streaming
 
-/-- Related states have the same epoch. -/
-theorem SameState.epoch {σ : BState} {st : SMState} (h : SameState σ st) :
-    σ.epoch = st.epoch := by
-  cases σ <;> cases st <;> simp only [SameState] at h <;>
-    simp only [State.epoch, SPQR.Chunked.PartyState.epoch, h.1]
-
 /-- `BraidModel.receive codePrims σ (absMsg msg)` returns a state `σ'` with `ChunkedRel σ' r.state`
 and the key of `r`, and `r.receivingEpoch = msg'.epoch - 1`. -/
 def BraidAccepts (σ : BState) (msg : Message) (msg' : SPQR.Chunked.Message L2.Sym)

@@ -4,8 +4,9 @@ Released under MIT license as described in the file LICENSE.
 Authors: Beneficial AI Foundation
 -/
 import SpqrBridge.Code.KeyLength
-import SpqrBridge.Obligations.CodeContracts
+import SpqrBridge.Obligations.CodeBound
 import SpqrBridge.Relation.ChunkedFacts
+import SpqrBridge.Transfer.PotentialTransfer
 
 /-!
 # The receive arms of the relation
@@ -560,27 +561,5 @@ theorem recv_ekReceivedCt1Sampled_ack (σ : BState) (ep : ℕ) (a : Auth) (hdr :
     simp only [BraidModel.receive, BraidModel.State.epoch, absMsg, hpay, hme, gt_iff_lt, lt_irrefl,
       ite_false, BraidModel.receiveEq] <;>
     exact ⟨_, rfl, completeCt2_rel ep' a' hdr es c1 vec h64 hmk, trivial⟩
-
-/-- Let `st` be the state `ekSentCt1Received ⟨ep, a, sk, c1⟩ dec`. Assume:
-
-* `BridgeObligations`;
-* `s` is reachable with `n` sends, and the other party sent `msg` in that run;
-* `msg.epoch.val + 1 < 2⁶⁴`, `RA s st` and `RM msg msg'`;
-* `msg` carries a `ct2` chunk and `msg'.epoch = ep`.
-
-Then `RecvRel RA` relates `recvStep s msg` and `SPQR.recvSCKA codeParams codeAuth st msg'`. -/
-theorem recvRel_ekSentCt1Received_ct2 (hB : BridgeObligations) (s : States) (n : ℕ) (ep : ℕ)
-    (a : Auth) (sk : B 2400) (c1 : B 960) (dec : encoding.polynomial.PolyDecoder)
-    (msg : Message) (msg' : SPQR.Chunked.Message L2.Sym) (c : encoding.Chunk)
-    (hreach : ReachRecv s msg n) (hep : msg.epoch.val + 1 < 2 ^ 64)
-    (hRA : RA s (.ekSentCt1Received ⟨ep, a, sk, c1⟩ dec)) (hRM : RM msg msg')
-    (hpay : msg.payload = .Ct2 c) (hepoch : msg'.epoch = ep) :
-    RecvRel RA (recvStep s msg)
-      (SPQR.recvSCKA codeParams codeAuth (.ekSentCt1Received ⟨ep, a, sk, c1⟩ dec) msg') := by
-  obtain ⟨σ, hσ, hrel⟩ := hRA
-  have h64 : ep < 2 ^ 64 := by rw [← hepoch, ← hRM.1]; omega
-  exact recvRel_of_braid hB s n σ _ msg msg' hreach hσ hep hRM fun r hr =>
-    recv_ekSentCt1Received_ct2 σ ep a sk c1 dec msg msg' c hrel hRM hpay hepoch h64
-      r hr
 
 end SpqrBridge

@@ -169,7 +169,7 @@ game state $`s` come from one run of {bpref "bridge_reach"}[$`\mathsf{CodeReach}
 :::leanPillCaption "the game invariant of the code"
 :::
 
-```anchor CodeGameInv (project := ".") (module := SpqrBridge.Obligations.CodeBound)
+```anchor CodeGameInv (project := ".") (module := SpqrBridge.Code.GameInvSteps)
 def CodeGameInv (s : GameState States States (B 32) Message) : Prop :=
   ∃ mA mB, CodeReach s.stA s.stB mA mB (s.nA + s.nB) ∧
     RecordedAs s.msgA s.nA mA ∧ RecordedAs s.msgB s.nB mB
@@ -215,7 +215,7 @@ number of sends. $`\mathsf{BudgetedTransferObligations}\ S_1\ S_2\ \mathit{Inv}_
 :::leanPillCaption "the budgeted obligations"
 :::
 
-```anchor BudgetedTransferObligations (project := ".") (module := SpqrBridge.Obligations.CodeBound)
+```anchor BudgetedTransferObligations (project := ".") (module := SpqrBridge.Transfer.BudgetedPotential)
 structure BudgetedTransferObligations
     (S₁ : SCKAScheme ProbComp IK₁ StA₁ StB₁ I Rho₁ Rand₁)
     (S₂ : SCKAScheme ProbComp IK₂ StA₂ StB₂ I Rho₂ Rand₂)
@@ -272,7 +272,7 @@ correctness error at most $`q\varepsilon`.
 :::leanPillCaption "budgeted transfer"
 :::
 
-```anchor correctness_error_le_of_budgeted_transfer (project := ".") (module := SpqrBridge.Obligations.CodeBound)
+```anchor correctness_error_le_of_budgeted_transfer (project := ".") (module := SpqrBridge.Transfer.BudgetedPotential)
 theorem correctness_error_le_of_budgeted_transfer
     (S₁ : SCKAScheme ProbComp IK₁ StA₁ StB₁ I Rho₁ Rand₁)
     (S₂ : SCKAScheme ProbComp IK₂ StA₂ StB₂ I Rho₂ Rand₂)
