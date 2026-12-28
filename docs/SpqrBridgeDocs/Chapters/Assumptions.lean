@@ -93,7 +93,7 @@ from the Rust code to that translation.
   [`codePrims_seededAgrees`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/3454fe5447e44ad054fe8a2cd1268943e20c15e8/SpqrBridge/Code/CodePrims.lean#L113)
   in [`SpqrBridge/Code/CodePrims.lean`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/3454fe5447e44ad054fe8a2cd1268943e20c15e8/SpqrBridge/Code/CodePrims.lean) proves that
   $`\mathsf{codePrims}` agrees with the code wherever the code succeeds.
-  [`SpqrBridge/Obligations/CodeContracts.lean`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/3454fe5447e44ad054fe8a2cd1268943e20c15e8/SpqrBridge/Obligations/CodeContracts.lean)
+  [`SpqrBridge/Code/CodePrimsFacts.lean`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/91f961a1f0162e7852a7437c50deefb6138ada58/SpqrBridge/Code/CodePrimsFacts.lean)
   and the files under `SpqrBridge/Relation` prove, for each call that the proof uses, that $`\mathsf{codePrims}` agrees with the code there and that
   $`\mathsf{fit}` returns its input unchanged.
 * *The RNG.* {bpref "bridge_code_scheme"}[$`\mathsf{codeScheme}`] answers each request with uniform bytes, as secure-messaging does.
