@@ -5,6 +5,7 @@ import SecureMessagingDocs.Visuals.GameBoxes
 import SecureMessagingDocs.Visuals.AnchorPill
 import SpqrBridgeDocs.Visuals.Figures
 import SpqrBridge.Rng.RngScheme
+import SpqrBridge.Rng.Equivalence
 import SpqrBridge.Fips203Bound
 
 /-! # Blueprint chapter: the code as an SCKA scheme -/
@@ -296,7 +297,7 @@ A generator is a value of a type $`R` with a [`fill_bytes`](https://github.com/B
 definition. This section defines the assumption
 {bpref "bridge_fill_bytes_bridge"}[$`\mathsf{fill\_bytes\_bridge}`] that its `fill_bytes` fills every
 fixed list of buffers like {bpref "bridge_uniform_send"}[$`\mathsf{unifImpl}`], the assumption
-{bpref "bridge_ideal_rng"}[$`\mathsf{IdealRng}`] for every oracle program, which implies it, and the scheme
+{bpref "bridge_ideal_rng"}[$`\mathsf{IdealRng}`] for every oracle program, which is equivalent to it, and the scheme
 {bpref "bridge_rng_scheme"}[$`\mathsf{rngScheme}`], which runs the extracted code with a generator.
 {bpref "bridge_rng_correctness"}[] states the bound for $`\mathsf{rngScheme}`, and the section
 {ref "rng-scheme"}[The scheme with an ideal generator] explains how the Lean code proves it.
@@ -446,18 +447,26 @@ uniform bytes and $`\mathsf{tapeRng}` answers each call of `fill_bytes` with the
 theorem idealRng_tape (n : ℕ) : IdealRng tapeRng (tapeSeed n) n
 ```
 
-$`\mathsf{IdealRng}` implies $`\mathsf{fill\_bytes\_bridge}`, so the tape generator also meets
-$`\mathsf{fill\_bytes\_bridge}`. No proof shows the converse.
+By {bpref "bridge_ideal_rng_fill"}[], the two assumptions are equivalent, so the tape generator also
+meets $`\mathsf{fill\_bytes\_bridge}`.
 
-:::defTitle "bridge_ideal_rng_fill" "An ideal generator fills every list of buffers uniformly"
+:::defTitle "bridge_ideal_rng_fill" "The two assumptions on the generator are equivalent"
 :::
 
-::::theorem "bridge_ideal_rng_fill" (parent := "bridge_randomness") (lean := "SpqrBridge.idealRng_fill_bytes_bridge, SpqrBridge.fill_bytes_bridge_tape") (uses := "bridge_ideal_rng, bridge_fill_bytes_bridge")
+::::theorem "bridge_ideal_rng_fill" (parent := "bridge_randomness") (lean := "SpqrBridge.idealRng_iff_fill_bytes_bridge, SpqrBridge.idealRng_fill_bytes_bridge, SpqrBridge.fill_bytes_bridge_idealRng, SpqrBridge.fill_bytes_bridge_tape") (uses := "bridge_ideal_rng, bridge_fill_bytes_bridge")
 Let $`i`, $`\mathit{seed}` and $`n` be as in {bpref "bridge_ideal_rng"}[], and let $`i.\mathsf{core}` be
-the implementation of `RngCore` in $`i`. If $`\mathsf{IdealRng}(i, \mathit{seed}, n)`, then
-$`\mathsf{fill\_bytes\_bridge}(i.\mathsf{core}, \mathit{seed}, n)`. In particular,
+the implementation of `RngCore` in $`i`. Then $`\mathsf{IdealRng}(i, \mathit{seed}, n)` holds if and
+only if $`\mathsf{fill\_bytes\_bridge}(i.\mathsf{core}, \mathit{seed}, n)` holds. In particular,
 $`\mathsf{fill\_bytes\_bridge}(\mathsf{tapeCore}, \mathsf{tapeSeed}(n), n)` holds, where $`\mathsf{tapeCore}`
 is the implementation of `RngCore` in $`\mathsf{tapeRng}`.
+
+:::leanPillCaption "the two assumptions are equivalent"
+:::
+
+```anchor idealRng_iff_fill_bytes_bridge (project := ".") (module := SpqrBridge.Rng.Equivalence)
+theorem idealRng_iff_fill_bytes_bridge {R : Type} (i : rand_1.rng.Rng R) (seed : ProbComp R)
+    (n : ℕ) : IdealRng i seed n ↔ fill_bytes_bridge i.rand_core_1RngCoreInst seed n
+```
 
 :::leanPillCaption "an ideal generator fills every list of buffers uniformly"
 :::
@@ -472,6 +481,14 @@ theorem idealRng_fill_bytes_bridge {R : Type} (i : rand_1.rng.Rng R) (seed : Pro
 
 ```anchor fill_bytes_bridge_tape (project := ".") (module := SpqrBridge.Rng.IdealRng)
 theorem fill_bytes_bridge_tape (n : ℕ) : fill_bytes_bridge tapeCore (tapeSeed n) n
+```
+
+:::leanPillCaption "uniform answers to fixed lists give uniform answers to every program"
+:::
+
+```anchor fill_bytes_bridge_idealRng (project := ".") (module := SpqrBridge.Rng.Equivalence)
+theorem fill_bytes_bridge_idealRng {R : Type} (i : rand_1.rng.Rng R) (seed : ProbComp R)
+    (n : ℕ) (h : fill_bytes_bridge i.rand_core_1RngCoreInst seed n) : IdealRng i seed n
 ```
 ::::
 

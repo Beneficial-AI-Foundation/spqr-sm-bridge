@@ -75,6 +75,7 @@ All files are in `SpqrBridge/`. The subfolders group the files by topic, close t
 | `Rng/FillBytes.lean` | `fillBytes`, `uniformFill` and `totalBytes`, the helpers of `fill_bytes_bridge` |
 | `Rng/UniformSend.lean` | `fill_bytes_bridge`, `send_fill_bridge`, `rngSendA` and `rngScheme` |
 | `Rng/IdealRng.lean` | `IdealRng`, `idealRng_fill_bytes_bridge`, `send_bridge` and `idealRng_tape` |
+| `Rng/Equivalence.lean` | `fill_bytes_bridge_idealRng` and `idealRng_iff_fill_bytes_bridge`: the two premises are equivalent |
 | `Rng/SendProgram.lean` | the extracted `send` equals the send program `sendResult` run with the RNG, for every RNG |
 | `Obligations/Obligations.lean` | `bridgeObligations`, the proof of `BridgeObligations` |
 | `Obligations/CodeBound.lean` | `BridgeObligations` and the reachable states of the code |

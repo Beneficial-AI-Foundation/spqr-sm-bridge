@@ -73,7 +73,7 @@ In {bpref "bridge_code_scheme"}[$`\mathsf{codeScheme}`], the game answers each c
 once for 64 bytes (key generation), once for 32 bytes (the first encapsulation stage), or not at
 all. {bpref "bridge_rng_correctness"}[] carries the bound to a generator that
 meets the assumption {bpref "bridge_fill_bytes_bridge"}[$`\mathsf{fill\_bytes\_bridge}`], or
-{bpref "bridge_ideal_rng"}[$`\mathsf{IdealRng}`], which implies it. These assumptions are exact, and `OsRng` meets neither
+{bpref "bridge_ideal_rng"}[$`\mathsf{IdealRng}`], which is equivalent to it. These assumptions are exact, and `OsRng` meets neither
 ({ref "assumptions"}[section 2.3]).
 
 The bound holds for every $`\mathsf{sampleInitKey}`, for example a constant. The proof needs no entropy in

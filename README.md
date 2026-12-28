@@ -25,11 +25,11 @@ Lean translation of the Rust state machine, which SparsePostQuantumRatchet-verif
 ML-KEM-768 model. The game is the correctness experiment of §3.1 of [ADJKS25].
 `rng_correctness_error_le_of_fill_bytes_bridge` gives the same bound for a generator that meets
 the assumption `fill_bytes_bridge`, in the form of bridging-examples. `rng_correctness_error_le`
-gives it under `IdealRng`, which implies `fill_bytes_bridge`. No proof shows that
-`fill_bytes_bridge` is strictly weaker. In both theorems, each send draws a new generator state,
-so they do not cover one generator whose state passes from one send to the next. Both ask for
-exactly uniform bytes. They are idealizations: `OsRng` meets neither, and a premise for a real
-generator is open work (Appendix B of the manual).
+gives it under `IdealRng`. The two premises are equivalent for the same budget
+(`idealRng_iff_fill_bytes_bridge` in `SpqrBridge/Rng/Equivalence.lean`). In both theorems, each
+send draws a new generator state, so they do not cover one generator whose state passes from one
+send to the next. Both ask for exactly uniform bytes. They are idealizations: `OsRng` meets
+neither, and a premise for a real generator is open work (Appendix B of the manual).
 
 `code_correctness_error_le_fips203` in `SpqrBridge/Fips203Bound.lean` gives a number. If the
 premise `CoefficientFailureBound .MLKEM768 concreteNTTRingOps specPrims` holds, then

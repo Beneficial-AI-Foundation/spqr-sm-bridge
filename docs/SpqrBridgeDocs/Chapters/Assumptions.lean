@@ -98,8 +98,8 @@ from the Rust code to that translation.
   $`\mathsf{fit}` returns its input unchanged.
 * *The RNG.* {bpref "bridge_code_scheme"}[$`\mathsf{codeScheme}`] answers each request with uniform bytes, as secure-messaging does.
   {bpref "bridge_fill_bytes_bridge"}[$`\mathsf{fill\_bytes\_bridge}`] states in Lean an exact form of the assumption that a generator gives uniform bytes, and
-  {bpref "bridge_ideal_rng"}[$`\mathsf{IdealRng}`] a form for adaptive oracle programs that implies it.
-  No proof shows that the first form is strictly weaker. A generator meets either form only
+  {bpref "bridge_ideal_rng"}[$`\mathsf{IdealRng}`] an equivalent form for adaptive oracle programs
+  ({bpref "bridge_ideal_rng_fill"}[]). A generator meets either form only
   if its initial state has at least $`256^{64}` values, and `OsRng` does not.
   The limits below explain why.
 * *The tools.* Charon, Aeneas and its library, VCVio and Lean.
@@ -139,10 +139,9 @@ number := false
   independent, as in {bpref "bridge_code_scheme"}[$`\mathsf{codeScheme}`]. The theorem does not
   cover one generator whose state passes from one send to the next, for example a seeded
   `ChaCha20Rng`. The natural premise for that case is $`\mathsf{IdealRng}` with the budget
-  $`64q` for the whole run, because it states the adaptive case directly. The generator is
-  deterministic, so each path of such a run fills one fixed list of buffers. So
-  $`\mathsf{fill\_bytes\_bridge}` with the same budget probably implies $`\mathsf{IdealRng}`, but
-  Lean does not prove this converse. Lean does not state or prove this case either. For correctness, the
+  $`64q` for the whole run, because it states the adaptive case directly. By
+  {bpref "bridge_ideal_rng_fill"}[], $`\mathsf{fill\_bytes\_bridge}` with the same budget is
+  equivalent. Lean does not state or prove this case. For correctness, the
   difference matters less than for security. The bound $`q\varepsilon` comes from a union bound
   over the KEM exchanges, and a union bound needs no independence between exchanges. It needs, for
   each exchange, that the coins of the key generation and of the encapsulation are uniform and
