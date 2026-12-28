@@ -14,14 +14,15 @@ their party states and `RM` their messages. `GameRel` relates the game states of
 correctness games, and `TransferObligations` asks that the two schemes correspond query by query.
 
 This file gives the definitions and lemmas of the transfer of the correctness bound from `S₂` to
-`S₁`. `Transfer/BudgetedPotential.lean` proves the transfer theorems.
+`S₁`.
 
 * `SendRel` and `RecvRel`: the relations between the results of one send and of one receive.
 * `GameRel.sendAUpdate`, `GameRel.sendBUpdate`, `GameRel.recvAUpdate` and `GameRel.recvBUpdate`:
   the updates of the game state keep `GameRel`.
 * `transferPotential`: `1` once the flag of `S₁` is false, and otherwise the infimum of `V₂` over
   related `S₂` game states that meet `Inv₂` for some initial key, capped at `1`.
-* `wp_le_of_relTriple`: a coupling on `R` bounds an expectation by an expectation.
+* `wp_le_of_relTriple`: if two computations are coupled on `R` and `f a ≤ g b` for supported
+  outcomes `a`, `b` related by `R`, then the expectation of `f` is at most that of `g`.
 * `castQuery`: a query of the game of `S₁` read as the same query of the game of `S₂`.
 -/
 open OracleSpec OracleComp ENNReal MeasureTheory

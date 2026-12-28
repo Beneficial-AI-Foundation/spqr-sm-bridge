@@ -7,7 +7,7 @@ import SpqrBridge.Code.EpochBound
 import SpqrBridge.Obligations.CodeBound
 
 /-!
-# Reachable code states refine `BraidModel`
+# Reachable code states as refinements of `BraidModel` states
 
 * `reachParty_refines`: every reachable party state refines a `BraidModel` state.
 * `codeRecv_stale`: the code ignores a message of an earlier epoch.

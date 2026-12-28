@@ -27,8 +27,8 @@ receive if `nA + nB ≤ budget`.
 * `correctness_error_le_of_budgeted_transfer`: the same bound, with the obligations collected in
   the record `BudgetedTransferObligations`;
 * `correctness_error_le_of_transfer`: the same bound under `TransferObligations`, the obligations
-  on every state, for every adversary with at most `q` send queries. It is the case `Inv₁ = True`
-  and `budget = q + 1`.
+  with no invariant of `S₁` and no budget, for every adversary with at most `q` send queries. It
+  is the case `Inv₁ = True` and `budget = q + 1`.
 
 ## Proof
 
