@@ -12,11 +12,14 @@ import Spqr.Specs.IncrementalMlkem768.Encaps2
 /-!
 # Facts about `codePrims`
 
-* Output lengths: `fipsKeyGen` gives the lengths of the code, and so does `fipsEncaps1` on
-  headers of at least 64 bytes. A successful `encaps2` gives 128 bytes and a successful `decaps`
-  32 bytes. The MAC has 32 bytes when the key and the data each have at most `u32::MAX` bytes.
-  The MAC length rests on the HMAC axiom `hmac_sha256_tag32_spec`.
+* Output lengths: `fipsKeyGen` and `codePrims.keyGen` give the lengths of the code, and so do
+  `fipsEncaps1` on headers of at least 64 bytes and `codePrims.encaps1` on 64-byte headers. A
+  successful `encaps2` gives 128 bytes and a successful `decaps` 32 bytes. The MAC has 32 bytes
+  when the key and the data each have at most `u32::MAX` bytes. The MAC length rests on the HMAC
+  axiom `hmac_sha256_tag32_spec`.
 * `codePrims.ekMatches` accepts a generated key.
+* Agreement with the code: `encaps2` succeeds on a 1152-byte key and a 2080-byte state, and
+  where the code's `encaps2` or `decaps` succeeds, `codePrims` returns its result.
 * List facts: cutting a list of `32 K` elements into `K` blocks of 32 and joining them back.
 -/
 
@@ -39,6 +42,19 @@ theorem fipsEncaps1_lengths (hdr r : Bytes) (h : 64 ≤ hdr.length) :
   simp only [fipsEncaps1, h, _root_.dite_true, Fips203.Refinement.toU8List_length,
     Fips203.Refinement.ct1List_length]
   exact ⟨rfl, trivial, trivial⟩
+
+/-- Key generation returns a 2400-byte `dk`, a 64-byte header and a 1152-byte vector. -/
+theorem keyGen_lengths (r : Bytes) :
+    (codePrims.keyGen r).1.length = 2400 ∧ (codePrims.keyGen r).2.1.length = 64 ∧
+      (codePrims.keyGen r).2.2.length = 1152 := by
+  exact fipsKeyGen_lengths r
+
+/-- On a 64-byte header, `Encaps1` returns a 2080-byte state, a 960-byte `ct1` and a 32-byte
+shared secret. -/
+theorem encaps1_lengths (hdr r : Bytes) (h : hdr.length = 64) :
+    (codePrims.encaps1 hdr r).1.length = 2080 ∧ (codePrims.encaps1 hdr r).2.1.length = 960 ∧
+      (codePrims.encaps1 hdr r).2.2.length = 32 := by
+  exact fipsEncaps1_lengths hdr r (by omega)
 
 /-- `codePrims.ekMatches` accepts the header `pk1Bytes seed` and vector `pk2Bytes seed` of the key
 generated from `seed`. -/
@@ -106,5 +122,26 @@ theorem mac_length_u32 (k d : Bytes) (hk : k.length ≤ Std.U32.max) (hd : d.len
   have hl := WP.post_of_ok hs ht
   rw [this]
   exact hl
+
+/-! ## Agreement with the code -/
+
+/-- Where the code's `encaps2` succeeds, `codePrims.encaps2` with any header is its result, of
+128 bytes. -/
+theorem encaps2_agree (ek es ct2 : alloc.vec.Vec Std.U8) (hdr : Bytes)
+    (h : incremental_mlkem768.encaps2 ek es = ok ct2) :
+    codePrims.encaps2 es.val hdr ek.val = ct2.val ∧ ct2.length = 128 := by
+  exact ⟨codePrims_seededAgrees.encaps2 ek es ct2 hdr h, encaps2_ok_length ek es ct2 h⟩
+
+/-- If `ek.length = 1152` and `es.length = 2080`, then `incremental_mlkem768.encaps2 ek es = ok ct2`
+for some `ct2`. -/
+theorem encaps2_ok (ek es : alloc.vec.Vec Std.U8) (hek : ek.length = 1152)
+    (hes : es.length = 2080) : ∃ ct2, incremental_mlkem768.encaps2 ek es = ok ct2 := by
+  exact exists_ok_of_spec (incremental_mlkem768.encaps2_spec ek es hek hes)
+
+/-- Where the code's `decaps` succeeds, `codePrims.decaps` is its result, of 32 bytes. -/
+theorem decaps_agree (dk ct1 ct2 ss : alloc.vec.Vec Std.U8)
+    (h : incremental_mlkem768.decaps dk ct1 ct2 = ok ss) :
+    codePrims.decaps dk.val ct1.val ct2.val = ss.val ∧ ss.length = 32 := by
+  exact ⟨codePrims_seededAgrees.decaps dk ct1 ct2 ss h, decaps_ok_length dk ct1 ct2 ss h⟩
 
 end SpqrBridge

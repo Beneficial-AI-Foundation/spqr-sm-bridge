@@ -4,7 +4,7 @@ Released under MIT license as described in the file LICENSE.
 Authors: Beneficial AI Foundation
 -/
 import SpqrBridge.Code.KeyLength
-import SpqrBridge.Obligations.CodeContracts
+import SpqrBridge.Obligations.CodeBound
 import SpqrBridge.Relation.ChunkedFacts
 
 /-!
