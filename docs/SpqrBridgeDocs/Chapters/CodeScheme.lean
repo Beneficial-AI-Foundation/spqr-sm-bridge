@@ -394,7 +394,7 @@ $`\begin{array}{l}
 :::leanPillCaption "one send with a generator"
 :::
 
-```anchor rngSendA (project := ".") (module := SpqrBridge.Rng.IdealRng)
+```anchor rngSendA (project := ".") (module := SpqrBridge.Rng.UniformSend)
 noncomputable def rngSendA {R : Type} (i₁ : rand_1.rng.Rng R) (i₂ : rand_core_1.CryptoRng R)
     (seed : ProbComp R) (s : States) :
     ProbComp (Option (Option (ℕ × B 32) × Message × ℕ × States)) := do
@@ -405,7 +405,7 @@ noncomputable def rngSendA {R : Type} (i₁ : rand_1.rng.Rng R) (i₂ : rand_cor
 :::leanPillCaption "the scheme with a generator"
 :::
 
-```anchor rngScheme (project := ".") (module := SpqrBridge.Rng.IdealRng)
+```anchor rngScheme (project := ".") (module := SpqrBridge.Rng.UniformSend)
 noncomputable def rngScheme (sampleInitKey : ProbComp InitKey) {R : Type}
     (i₁ : rand_1.rng.Rng R) (i₂ : rand_core_1.CryptoRng R) (seed : ProbComp R) :
     SCKAScheme ProbComp InitKey States States (B 32) Message (Slice Std.U8) :=
