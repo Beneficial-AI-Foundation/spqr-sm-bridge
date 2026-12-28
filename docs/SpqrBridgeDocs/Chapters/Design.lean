@@ -24,7 +24,7 @@ This appendix records two design choices and their alternatives.
 # Why `BraidModel` is in the middle
 
 Any proof must relate code states to secure-messaging states by a relation carried along a run,
-because [`send`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/SrcTranslated/Funs.lean#L10501) maps a state to a state and the two state types differ. SpqrBridge uses one
+because [`send`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/d6464b8d3035d9944719e6eb50c2ef8cb463eb2c/SrcTranslated/Funs.lean#L10501) maps a state to a state and the two state types differ. SpqrBridge uses one
 relation {bpref "bridge_ra"}[$`R_A`] for both parties. The step facts also
 need a reachability invariant ({bpref "bridge_reach"}[$`\mathsf{CodeReach}`]), because on other states they fail or no
 theorem states them:
@@ -64,7 +64,7 @@ A step of route A mixes two kinds of facts:
   * Deviations of the code from §2.5
 :::
 
-Route B proves the left column once, against [`BraidModel`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/Spqr/Specs/Braid/StateMachine/Model.lean#L30), in SparsePostQuantumRatchet-verify,
+Route B proves the left column once, against [`BraidModel`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/d6464b8d3035d9944719e6eb50c2ef8cb463eb2c/Spqr/Specs/Braid/StateMachine/Model.lean#L30), in SparsePostQuantumRatchet-verify,
 and the right column in this repository. Therefore, each repository proves facts about what it owns, and `BraidModel` reads like the
 specification with each deviation named. A new version of the code redoes $`\mathsf{Refines}` and its
 theorems, and the proofs of this repository that unfold extracted functions, for example
@@ -73,7 +73,7 @@ theorems, and the proofs of this repository that unfold extracted functions, for
 # How to model the RNG
 
 The extracted code is deterministic, and VCVio proofs need a distribution. `OsRng` holds no state:
-each call of [`fill_bytes`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/SrcTranslated/Types.lean#L175) asks the generator of the operating system for new bytes. Every
+each call of [`fill_bytes`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/d6464b8d3035d9944719e6eb50c2ef8cb463eb2c/SrcTranslated/Types.lean#L175) asks the generator of the operating system for new bytes. Every
 approach below models these bytes as exactly uniform. `OsRng` does not give exactly uniform
 bytes in this sense ({ref "assumptions"}[section 2.3]), so this is an idealization. The approaches differ in how
 they state it.

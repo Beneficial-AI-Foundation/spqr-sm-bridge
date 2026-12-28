@@ -51,7 +51,7 @@ adversary that makes at most $`q` send queries, with $`q + 2 < 2^{64}`. Then
 $$`1 - \Pr\bigl[\Exp{\textsf{cor}}{\mathsf{codeScheme}}(\adv) = 1\bigr] \le q \cdot \varepsilon,`
 where $`\mathsf{codeScheme}` ({bpref "bridge_code_scheme"}[]) is {ref "models"}[`States`] as an SCKA scheme with an ideal
 random number generator (RNG).
-[`States`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/SrcTranslated/Types.lean#L962) is the Lean translation of the Rust state machine, which SparsePostQuantumRatchet-verify
+[`States`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/d6464b8d3035d9944719e6eb50c2ef8cb463eb2c/SrcTranslated/Types.lean#L962) is the Lean translation of the Rust state machine, which SparsePostQuantumRatchet-verify
 produces with Charon and Aeneas. $`\varepsilon` is the
 correctness error of the code's specification of ML-KEM-768. Under the hypothesis
 [$`\mathsf{CoefficientFailureBound}`](https://github.com/Beneficial-AI-Foundation/secure-messaging/blob/5cc3869e0126c69c4816b3c9fe97eaa3f68b3fa0/SecureMessaging/KEM/MLKEM/Correctness/NoiseModel.lean#L206), $`\varepsilon \le 2^{-164.8}`, and hence the bound is $`q \cdot 2^{-164.8}`
@@ -87,13 +87,13 @@ secure-messaging for a continuous key agreement: an initial state for each party
   * Repository
 *
   * {ref "models"}[The extracted code]
-  * [`spqr.v1.chunked.states.States`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/SrcTranslated/Types.lean#L962)
-  * The Charon and Aeneas translation of `States` in [`src/v1/chunked/states.rs`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/src/v1/chunked/states.rs). Deterministic:
+  * [`spqr.v1.chunked.states.States`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/d6464b8d3035d9944719e6eb50c2ef8cb463eb2c/SrcTranslated/Types.lean#L962)
+  * The Charon and Aeneas translation of `States` in [`src/v1/chunked/states.rs`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/d6464b8d3035d9944719e6eb50c2ef8cb463eb2c/src/v1/chunked/states.rs). Deterministic:
     `send` takes an RNG as an argument.
   * SparsePostQuantumRatchet-verify
 *
   * {ref "models"}[`BraidModel`]
-  * [`BraidModel.State`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/Spqr/Specs/Braid/StateMachine/Model.lean#L114)
+  * [`BraidModel.State`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/d6464b8d3035d9944719e6eb50c2ef8cb463eb2c/Spqr/Specs/Braid/StateMachine/Model.lean#L114)
   * An [abstract machine](https://beneficial-ai-foundation.github.io/spqr-blueprint/The-code-refines-a-model-of-the-spec/#--informal-preview-abstract_braid--statement) that follows ML-KEM Braid §2.5. `send` takes the random bytes as
     an argument.
   * SparsePostQuantumRatchet-verify

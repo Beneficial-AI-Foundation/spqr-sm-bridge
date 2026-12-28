@@ -42,15 +42,15 @@ number := false
 Beyond the three standard axioms of Lean, the theorems use two axioms of the trusted base of
 SparsePostQuantumRatchet-verify. Each axiom states a contract of an external Rust function.
 
-* [`libcrux_hmac.hmac_sha256_tag32_spec`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/SrcTranslated/FunsExternal.lean#L1595):
+* [`libcrux_hmac.hmac_sha256_tag32_spec`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/d6464b8d3035d9944719e6eb50c2ef8cb463eb2c/SrcTranslated/FunsExternal.lean#L1595):
   if the key and the data fit in a `u32` length,
-  [`libcrux_hmac.hmac`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/SrcTranslated/FunsExternal.lean#L1548) with SHA-256 and a requested tag length of 32 returns 32 bytes. The axiom fixes the length of the tag, not its
+  [`libcrux_hmac.hmac`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/d6464b8d3035d9944719e6eb50c2ef8cb463eb2c/SrcTranslated/FunsExternal.lean#L1548) with SHA-256 and a requested tag length of 32 returns 32 bytes. The axiom fixes the length of the tag, not its
   value.
-* [`spqr.kdf.hkdf_to_slice_spec`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/Spqr/Specs/Kdf/HkdfToSlice.lean#L29):
+* [`spqr.kdf.hkdf_to_slice_spec`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/d6464b8d3035d9944719e6eb50c2ef8cb463eb2c/Spqr/Specs/Kdf/HkdfToSlice.lean#L29):
   if the output length is at most $`255 \cdot 32`,
-  [`spqr::kdf::hkdf_to_slice`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/SrcTranslated/FunsExternal.lean#L2498) returns the bytes of the Lean specification
-  [`hkdf`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/Spqr/Crypto/Hkdf.lean#L45) (RFC 5869 with
-  [`crypto.HMAC_SHA256`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/Spqr/Crypto/Hkdf.lean#L34)). The Rust function [calls](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/src/kdf.rs#L15) the RustCrypto crates `hkdf` and `sha2`.
+  [`spqr::kdf::hkdf_to_slice`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/d6464b8d3035d9944719e6eb50c2ef8cb463eb2c/SrcTranslated/FunsExternal.lean#L2498) returns the bytes of the Lean specification
+  [`hkdf`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/d6464b8d3035d9944719e6eb50c2ef8cb463eb2c/Spqr/Crypto/Hkdf.lean#L45) (RFC 5869 with
+  [`crypto.HMAC_SHA256`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/d6464b8d3035d9944719e6eb50c2ef8cb463eb2c/Spqr/Crypto/Hkdf.lean#L34)). The Rust function [calls](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/d6464b8d3035d9944719e6eb50c2ef8cb463eb2c/src/kdf.rs#L15) the RustCrypto crates `hkdf` and `sha2`.
 
 *Remark.* The HKDF axiom has no bound on the length of the input key material, but SHA-256
 accepts less than $`2^{64}` bits. The initial key is part of that input, and {bpref "bridge_code_scheme"}[$`\mathsf{InitKey}`] allows
@@ -73,14 +73,14 @@ from the Rust code to that translation.
 
 * *ML-KEM.* In SparsePostQuantumRatchet-verify, the functions of the incremental ML-KEM-768 API
   of libcrux that the code calls are Lean specifications that follow FIPS 203
-  ({Informal.citet FIPS203}[]), not extractions of libcrux. They are [`from_seed`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/SrcTranslated/FunsExternal.lean#L1745), [`pk1`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/SrcTranslated/FunsExternal.lean#L1775), [`pk2`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/SrcTranslated/FunsExternal.lean#L1814),
-  [`sk`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/SrcTranslated/FunsExternal.lean#L1852), [`validate_pk_bytes`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/SrcTranslated/FunsExternal.lean#L1892), [`encapsulate1`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/SrcTranslated/FunsExternal.lean#L1946), [`encapsulate2`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/SrcTranslated/FunsExternal.lean#L1715), [`decapsulate_compressed_key`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/SrcTranslated/FunsExternal.lean#L2013) and
+  ({Informal.citet FIPS203}[]), not extractions of libcrux. They are [`from_seed`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/d6464b8d3035d9944719e6eb50c2ef8cb463eb2c/SrcTranslated/FunsExternal.lean#L1745), [`pk1`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/d6464b8d3035d9944719e6eb50c2ef8cb463eb2c/SrcTranslated/FunsExternal.lean#L1775), [`pk2`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/d6464b8d3035d9944719e6eb50c2ef8cb463eb2c/SrcTranslated/FunsExternal.lean#L1814),
+  [`sk`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/d6464b8d3035d9944719e6eb50c2ef8cb463eb2c/SrcTranslated/FunsExternal.lean#L1852), [`validate_pk_bytes`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/d6464b8d3035d9944719e6eb50c2ef8cb463eb2c/SrcTranslated/FunsExternal.lean#L1892), [`encapsulate1`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/d6464b8d3035d9944719e6eb50c2ef8cb463eb2c/SrcTranslated/FunsExternal.lean#L1946), [`encapsulate2`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/d6464b8d3035d9944719e6eb50c2ef8cb463eb2c/SrcTranslated/FunsExternal.lean#L1715), [`decapsulate_compressed_key`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/d6464b8d3035d9944719e6eb50c2ef8cb463eb2c/SrcTranslated/FunsExternal.lean#L2013) and
   the length constants. FIPS 203 does not standardize the
   incremental API. The specification ties it to FIPS 203 through one law: the two stages together give
-  ML-KEM encapsulation. The specification of [`SampleNTT`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/Spqr/Crypto/Fips203/Sampling/SampleNTT.lean#L159) stops after 1024 byte triples and then uses the
+  ML-KEM encapsulation. The specification of [`SampleNTT`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/d6464b8d3035d9944719e6eb50c2ef8cb463eb2c/Spqr/Crypto/Fips203/Sampling/SampleNTT.lean#L159) stops after 1024 byte triples and then uses the
   zero polynomial, as FIPS 203, Appendix B, permits.
-* *Opaque functions.* [`Fips203.stdPrimitives`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/Spqr/Crypto/Fips203/Primitives.lean#L72) (SHA3 and SHAKE), [`crypto.HMAC_SHA256`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/Spqr/Crypto/Hkdf.lean#L34) and
-  [`libcrux_hmac.hmac`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/SrcTranslated/FunsExternal.lean#L1548) have no definition. The theorems hold for every function of their type that
+* *Opaque functions.* [`Fips203.stdPrimitives`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/d6464b8d3035d9944719e6eb50c2ef8cb463eb2c/Spqr/Crypto/Fips203/Primitives.lean#L72) (SHA3 and SHAKE), [`crypto.HMAC_SHA256`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/d6464b8d3035d9944719e6eb50c2ef8cb463eb2c/Spqr/Crypto/Hkdf.lean#L34) and
+  [`libcrux_hmac.hmac`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/d6464b8d3035d9944719e6eb50c2ef8cb463eb2c/SrcTranslated/FunsExternal.lean#L1548) have no definition. The theorems hold for every function of their type that
   meets the axioms.
 * *Total wrappers.* secure-messaging needs total primitives, but the code's primitives succeed
   only on part of their inputs. [$`\mathsf{fit}`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/3454fe5447e44ad054fe8a2cd1268943e20c15e8/SpqrBridge/Code/CodePrims.lean#L40)
@@ -128,7 +128,7 @@ number := false
 * A refused send leaves the game unchanged. Therefore, the bound alone does not exclude a code that
   refuses every send. The field [`send_total`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/3454fe5447e44ad054fe8a2cd1268943e20c15e8/SpqrBridge/Obligations/Obligations.lean#L92) of {bpref "bridge_obligations"}[$`\mathsf{BridgeObligations}`] excludes it for a reachable state whose epoch
   plus one is less than $`2^{64}`, for a buffer of length $`\mathsf{sendLen}(s)`. `send_total`
-  does not say that [`fill_bytes`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/SrcTranslated/Types.lean#L175) succeeds.
+  does not say that [`fill_bytes`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/d6464b8d3035d9944719e6eb50c2ef8cb463eb2c/SrcTranslated/Types.lean#L175) succeeds.
 * {bpref "bridge_rng_scheme"}[$`\mathsf{rngScheme}`] samples a new generator from
   $`\mathit{seed}` before each send and drops it after the send. The protocol states of both
   parties carry over from send to send. So {bpref "bridge_rng_correctness"}[] is a bound on the
@@ -180,6 +180,6 @@ number := false
   ([#800](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/issues/800)).
   This difference does not affect the theorems, because the specification reads back what it writes. Statements about the bytes
   that libcrux writes do not follow.
-* The specification cites libcrux-ml-kem 0.0.7 and libcrux-hmac 0.0.6, but [`Cargo.lock`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/Cargo.lock) pins 0.0.10 and
+* The specification cites libcrux-ml-kem 0.0.7 and libcrux-hmac 0.0.6, but [`Cargo.lock`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/d6464b8d3035d9944719e6eb50c2ef8cb463eb2c/Cargo.lock) pins 0.0.10 and
   0.0.8. A reading of the source finds the same incremental API, state layout, sampling and
   serialization in both ML-KEM versions. No proof relates the specification to either version.

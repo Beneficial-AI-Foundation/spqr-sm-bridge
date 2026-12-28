@@ -29,7 +29,7 @@ tag := "code-scheme"
 %%%
 
 This section defines what {bpref "bridge_code_correctness"}[] talks about: the code as an SCKA
-scheme {bpref "bridge_code_scheme"}[$`\mathsf{codeScheme}`], in which [`fill_bytes`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/SrcTranslated/Types.lean#L175) returns uniform
+scheme {bpref "bridge_code_scheme"}[$`\mathsf{codeScheme}`], in which [`fill_bytes`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/d6464b8d3035d9944719e6eb50c2ef8cb463eb2c/SrcTranslated/Types.lean#L175) returns uniform
 bytes, the KEM {bpref "bridge_code_kem"}[$`\mathsf{codeKem}`] whose correctness error is
 $`\varepsilon`, and the {ref "correctness-game"}[correctness game]. It also defines the scheme
 $`\mathsf{rngScheme}`, the code run with a generator, which {bpref "bridge_rng_correctness"}[] talks about. On the
@@ -40,10 +40,10 @@ SpqrBridge treats `fill_bytes` as an *oracle*: a function that the program calls
 ::: bridgeSendLayersFigure
 :::
 
-The figure shows the three layers of a send. Layer 1 is the extracted [`States.send`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/SrcTranslated/Funs.lean#L10501), with the RNG
+The figure shows the three layers of a send. Layer 1 is the extracted [`States.send`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/d6464b8d3035d9944719e6eb50c2ef8cb463eb2c/SrcTranslated/Funs.lean#L10501), with the RNG
 `rng : R` as an argument. The extracted code has no implementation of `fill_bytes`. It is a
-[field](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/SrcTranslated/Types.lean#L175) of the `RngCore` part of the trait instance
-[`i₁ : rand_1.rng.Rng R`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/SrcTranslated/Types.lean#L182), which is also an argument. The code calls it as
+[field](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/d6464b8d3035d9944719e6eb50c2ef8cb463eb2c/SrcTranslated/Types.lean#L175) of the `RngCore` part of the trait instance
+[`i₁ : rand_1.rng.Rng R`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/d6464b8d3035d9944719e6eb50c2ef8cb463eb2c/SrcTranslated/Types.lean#L182), which is also an argument. The code calls it as
 `i₁.rand_core_1RngCoreInst.fill_bytes`. Layer 2 is the oracle program {bpref "bridge_send_program"}[$`\mathsf{sendProg}`]. Layer 3 is
 {bpref "bridge_uniform_send"}[$`\mathsf{codeSendA}`], which answers the oracle with uniform bytes.
 {bpref "bridge_code_scheme"}[$`\mathsf{codeScheme}`] uses $`\mathsf{codeSendA}` as the send of both parties.
@@ -61,7 +61,7 @@ number := false
 :::
 
 ::::definition "bridge_send_program" (parent := "bridge_randomness") (lean := "SpqrBridge.fillSpec, spqr.v1.chunked.states.sendLen, SpqrBridge.sendBuf, spqr.v1.chunked.states.sendRest, SpqrBridge.sendProg, SpqrBridge.runProg")
-[$`\mathsf{fillSpec}`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/3454fe5447e44ad054fe8a2cd1268943e20c15e8/SpqrBridge/Code/Adapter.lean#L144) is the oracle specification of [`fill_bytes`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/SrcTranslated/Types.lean#L175): a query is a slice of bytes, and the
+[$`\mathsf{fillSpec}`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/3454fe5447e44ad054fe8a2cd1268943e20c15e8/SpqrBridge/Code/Adapter.lean#L144) is the oracle specification of [`fill_bytes`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/d6464b8d3035d9944719e6eb50c2ef8cb463eb2c/SrcTranslated/Types.lean#L175): a query is a slice of bytes, and the
 answer is a slice of bytes.
 
 :::leanPillCaption "the oracle of fill_bytes"
@@ -71,11 +71,11 @@ answer is a slice of bytes.
 abbrev fillSpec : OracleSpec (Slice Std.U8) := Slice Std.U8 →ₒ Slice Std.U8
 ```
 
-[$`\mathsf{sendLen}`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/Spqr/Specs/Braid/StateMachine/ConstRng.lean#L42)$`(s) \to n`: On input a state $`s`, output the number $`n` of bytes that a send from $`s`
+[$`\mathsf{sendLen}`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/d6464b8d3035d9944719e6eb50c2ef8cb463eb2c/Spqr/Specs/Braid/StateMachine/ConstRng.lean#L42)$`(s) \to n`: On input a state $`s`, output the number $`n` of bytes that a send from $`s`
 requests from `fill_bytes`:
 
-* 64 in [`KeysUnsampled`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/SrcTranslated/Types.lean#L870) (key generation),
-* 32 in [`HeaderReceived`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/SrcTranslated/Types.lean#L940) (the first encapsulation stage),
+* 64 in [`KeysUnsampled`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/d6464b8d3035d9944719e6eb50c2ef8cb463eb2c/SrcTranslated/Types.lean#L870) (key generation),
+* 32 in [`HeaderReceived`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/d6464b8d3035d9944719e6eb50c2ef8cb463eb2c/SrcTranslated/Types.lean#L940) (the first encapsulation stage),
 * 0 in every other state.
 
 $`\mathsf{sendBuf}(s) \to b`: On input a state $`s`, query `fill_bytes` once for $`\mathsf{sendLen}(s)` bytes and
@@ -91,7 +91,7 @@ def sendBuf : States → OracleComp fillSpec (Slice Std.U8)
   | _ => pure noBuf
 ```
 
-[$`\mathsf{sendRest}`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/Spqr/Specs/Braid/StateMachine/ConstRng.lean#L64)$`(s, b) \to r`: On input a state $`s` and a buffer $`b`, run the extracted `send` from $`s`
+[$`\mathsf{sendRest}`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/d6464b8d3035d9944719e6eb50c2ef8cb463eb2c/Spqr/Specs/Braid/StateMachine/ConstRng.lean#L64)$`(s, b) \to r`: On input a state $`s` and a buffer $`b`, run the extracted `send` from $`s`
 with a generator whose `fill_bytes` returns $`b`, and output its result $`r`.
 
 $`\mathsf{sendProg}(s) \to (b, r)`: On input a state $`s`, run $`\mathsf{sendBuf}(s)` to get $`b`, and output
@@ -199,7 +199,7 @@ The section {ref "relation"}[From `BraidModel` to `SPQR.Chunked`] couples $`\mat
 
 ::::definition "bridge_code_scheme" (parent := "bridge_randomness") (lean := "SpqrBridge.InitKey, SpqrBridge.initAState, SpqrBridge.initBState, SpqrBridge.recvStep, SpqrBridge.codeScheme") (uses := "bridge_uniform_send")
 [$`\mathsf{InitKey}`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/3454fe5447e44ad054fe8a2cd1268943e20c15e8/SpqrBridge/Code/Adapter.lean#L54) is the type of initial keys $`k` with $`|k| + 32 \le` `Usize.max`, the keys on which
-[`init_a`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/SrcTranslated/Funs.lean#L9758) and [`init_b`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/SrcTranslated/Funs.lean#L9734) succeed.
+[`init_a`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/d6464b8d3035d9944719e6eb50c2ef8cb463eb2c/SrcTranslated/Funs.lean#L9758) and [`init_b`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/d6464b8d3035d9944719e6eb50c2ef8cb463eb2c/SrcTranslated/Funs.lean#L9734) succeed.
 
 $`\mathsf{recvStep}(s, \rho)`: On input a state $`s` and a message $`\rho`, run the extracted receive and
 output the key, the receive epoch (the epoch of $`\rho` minus one) and the next state, or $`\bot` if the
@@ -292,7 +292,7 @@ scheme $`S` against $`\adv` is $`1 - \Pr\bigl[\Exp{\textsf{cor}}{S}(\adv) = 1\bi
 number := false
 %%%
 
-A generator is a value of a type $`R` with a [`fill_bytes`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/SrcTranslated/Types.lean#L175) function. It is not uniform by
+A generator is a value of a type $`R` with a [`fill_bytes`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/d6464b8d3035d9944719e6eb50c2ef8cb463eb2c/SrcTranslated/Types.lean#L175) function. It is not uniform by
 definition. This section defines the assumption {bpref "bridge_ideal_rng"}[$`\mathsf{IdealRng}`] that it
 behaves like {bpref "bridge_uniform_send"}[$`\mathsf{unifImpl}`], and the scheme
 {bpref "bridge_rng_scheme"}[$`\mathsf{rngScheme}`], which runs the extracted code with a generator.
@@ -306,7 +306,7 @@ behaves like {bpref "bridge_uniform_send"}[$`\mathsf{unifImpl}`], and the scheme
 $`\mathsf{ByteBound}(p, n)` holds if, on every path of the oracle program $`p`, the queries ask for at
 most $`n` bytes in total.
 
-Let $`i` be an implementation of [`Rng`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/SrcTranslated/Types.lean#L182) for a type $`R`, let $`\mathit{seed}` be a distribution on $`R`, and
+Let $`i` be an implementation of [`Rng`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/d6464b8d3035d9944719e6eb50c2ef8cb463eb2c/SrcTranslated/Types.lean#L182) for a type $`R`, let $`\mathit{seed}` be a distribution on $`R`, and
 let $`n` be a natural number. $`\mathsf{IdealRng}(i, \mathit{seed}, n)` holds if, for every program $`p`
 with $`\mathsf{ByteBound}(p, n)`, the two programs below have the same distribution.
 
@@ -371,7 +371,7 @@ generator meets $`\mathsf{IdealRng}(i, \mathit{seed}, n)`. So $`\mathsf{IdealRng
 
 :::::::definition "bridge_rng_scheme" (parent := "bridge_randomness") (lean := "SpqrBridge.rngSendA, SpqrBridge.rngScheme") (uses := "bridge_code_scheme")
 Let $`R` be a type, and let $`i_1` and $`i_2` be implementations of the Rust traits `Rng` and
-[`CryptoRng`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/SrcTranslated/Types.lean#L190) for $`R`. Let $`\mathit{seed}` be a distribution on $`R`.
+[`CryptoRng`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/d6464b8d3035d9944719e6eb50c2ef8cb463eb2c/SrcTranslated/Types.lean#L190) for $`R`. Let $`\mathit{seed}` be a distribution on $`R`.
 
 $`\mathsf{rngSendA}(i_1, i_2, \mathit{seed}, s)`: On input a state $`s`, sample a generator from
 $`\mathit{seed}`, run the extracted `send` from $`s` with it, drop the final generator, and output the
@@ -415,7 +415,7 @@ noncomputable def rngScheme (sampleInitKey : ProbComp InitKey) {R : Type}
 ```
 :::::::
 
-The Rust [`send`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/src/v1/chunked/states.rs#L115-L273) takes a generator `rng: &mut R` with the bound `R: Rng + CryptoRng`. Aeneas turns each
+The Rust [`send`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/d6464b8d3035d9944719e6eb50c2ef8cb463eb2c/src/v1/chunked/states.rs#L115-L273) takes a generator `rng: &mut R` with the bound `R: Rng + CryptoRng`. Aeneas turns each
 trait bound into an argument that holds the methods of the trait. $`i_1` holds the methods of `Rng`,
 among them `fill_bytes`. $`i_2` is the `CryptoRng` implementation, which adds no methods of its own.
 $`\mathit{rng}` is the generator itself, the value that `fill_bytes` reads and updates.

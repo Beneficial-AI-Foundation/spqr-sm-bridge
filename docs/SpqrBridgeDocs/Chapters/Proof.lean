@@ -68,7 +68,7 @@ The proof has three steps.
    sound ({ref "erasure-code"}[section 3.3]).
 2. *Relate the two games.* SparsePostQuantumRatchet-verify proves that the code
    [refines](https://beneficial-ai-foundation.github.io/spqr-blueprint/The-code-refines-a-model-of-the-spec/#--informal-preview-main_theorem--statement)
-   [`BraidModel`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/Spqr/Specs/Braid/StateMachine/Model.lean#L30), and {ref "relation"}[section 3.5] relates `BraidModel` to `SPQR.Chunked` by
+   [`BraidModel`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/d6464b8d3035d9944719e6eb50c2ef8cb463eb2c/Spqr/Specs/Braid/StateMachine/Model.lean#L30), and {ref "relation"}[section 3.5] relates `BraidModel` to `SPQR.Chunked` by
    [`ChunkedRel`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/3454fe5447e44ad054fe8a2cd1268943e20c15e8/SpqrBridge/Relation/ChunkedRel.lean#L93). The composition of the two relations is the relation
    {bpref "bridge_ra"}[$`R_A`] of party states, and {bpref "bridge_rm"}[$`R_M`] relates the
    messages. `BraidModel` has no scheme. It occurs only inside $`R_A`. Assume

@@ -32,7 +32,7 @@ Reachable runs of the code, and the steps of BraidModel that the code takes on t
 :::
 
 The refinement theorems of SparsePostQuantumRatchet-verify map a successful step of the code, from
-states related by [`Refines`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/Spqr/Specs/Braid/StateMachine/Relation.lean#L133), to a [`BraidModel`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/Spqr/Specs/Braid/StateMachine/Model.lean#L30) step. This section states the
+states related by [`Refines`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/d6464b8d3035d9944719e6eb50c2ef8cb463eb2c/Spqr/Specs/Braid/StateMachine/Relation.lean#L133), to a [`BraidModel`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/d6464b8d3035d9944719e6eb50c2ef8cb463eb2c/Spqr/Specs/Braid/StateMachine/Model.lean#L30) step. This section states the
 converse on reachable runs: where `BraidModel` takes a step, the code takes the same step. The
 section defines the reachable runs of the code and states $`\mathsf{BridgeObligations}`, the facts
 about the code that the transfer needs besides `Refines` (top row of the {ref "proof"}[map]). Both
