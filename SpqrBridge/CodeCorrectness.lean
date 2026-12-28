@@ -8,27 +8,49 @@ import SpqrBridge.Relation.ChunkedSendAll
 import SpqrBridge.Transfer.PotentialTransferSPQR
 
 /-!
-# The code-level bound
+# Correctness of the extracted SPQR code
 
-`code_correctness_error_le` bounds the correctness error of the code's scheme:
+Let:
 
-```text
-1 − Pr[correctnessExp (codeScheme sampleInitKey) adv = true] ≤ q · ε
-```
+* `codeScheme sampleInitKey` be the SCKA scheme of the extracted Rust state machine `States`,
+  with initial keys sampled by `sampleInitKey` and each `fill_bytes` call answered with uniform
+  bytes;
+* `G(adv) := correctnessExp (codeScheme sampleInitKey) adv` be its correctness game for an
+  adversary `adv`;
+* `ε := codeKem.correctnessError ProbCompRuntime.probComp` be the correctness error of the code's
+  ML-KEM-768.
 
-Here `adv` makes at most `q` send queries, `q + 2 < 2⁶⁴`, and `ε` is the correctness error of
-`codeKem`. The proof applies `correctness_error_le_of_budgeted_transfer` with `S₁` the code's
-scheme and `S₂` the secure-messaging SPQR scheme over `codeParams`:
+The game is the SCKA correctness game of secure-messaging, as in `SPQR.correctness_error_le`.
 
-1. `S₂` meets the premises of the potential argument, with the invariant and potential of
-   `SPQR.correctness_error_le`, as in `spqr_correctness_error_le_of_transfer`. Its decoders are
-   sound by `L2.polyStreamDecoder_sound`.
-2. The code-side invariant is `CodeGameInv`, with the send budget 2⁶⁴ − 2. Below the budget, the
-   invariant gives the reachability and epoch headroom that `send_chunked` and
-   `receive_chunked` need. It also gives that each delivered message was sent in the same run.
-3. `send_chunked` and `receive_chunked` take `BridgeObligations`, and `bridgeObligations`
-   proves it.
-4. Both parties use the relation `RA`, and messages use `RM`.
+## Main results
+
+If `adv` makes at most `q` send queries and `q + 2 < 2⁶⁴`, then
+
+* `code_correctness_error_le`: `1 - Pr[G(adv) = true] ≤ q · ε`.
+
+## Proof
+
+`correctness_error_le_of_budgeted_transfer` applies with `S₁ = codeScheme sampleInitKey` and
+`S₂ = smScheme sampleInitKey`, the SPQR scheme of secure-messaging over `codeParams`:
+
+* `S₂` meets the premises of the potential method with the invariant `smInv` and the potential
+  of `SPQR.correctness_error_le`, by `spqr_potential_ge_one`, `spqr_potential_init` and
+  `L2.polyStreamDecoder_sound` for the four decoders;
+* `codeBudgetedObligations`: the two schemes meet `BudgetedTransferObligations` with the code
+  invariant `CodeGameInv`, the relations `RA` and `RM`, and the budget `2⁶⁴ - 2`. The sends and
+  receives follow from `send_chunked` and `receive_chunked` with `bridgeObligations`, and
+  `CodeGameInv` gives their reachability and epoch premises (`reachParty_of_codeGameInv`,
+  `reachRecv_of_codeGameInv`, `codeGameInv_epochs`).
+
+## References
+
+The code is the Lean extraction of Signal's SparsePostQuantumRatchet at release v1.6.0, in
+SparsePostQuantumRatchet-verify at commit `d6464b8`. The correctness game follows Definition 3.1
+of:
+
+- [SCKA] Auerbach, Dodis, Jost, Katsumata, Schmidt.
+  *How to Compare Bandwidth Constrained Two-Party Secure Messaging Protocols.*
+  USENIX Security 2025, https://eprint.iacr.org/2025/2267
 -/
 
 namespace SpqrBridge
@@ -38,20 +60,20 @@ open OracleSpec OracleComp ENNReal
 open OracleComp.ProgramLogic OracleComp.ProgramLogic.Relational
 open SCKAScheme
 
-/-- The invariant of `SPQR.correctness_error_le` over `codeParams`. -/
+/-- The Braid correctness invariant for `ik` on the translated game state, and the SPQR invariant
+`SPQR.Ct1AckInv` on `ct1Ack` messages. -/
 abbrev smInv (ik : InitKey) (s : GameState SMState SMState (B 32) (SPQR.Chunked.Message L2.Sym)) :
     Prop :=
   Braid.CorrectnessInv codeAuth ik (SPQR.GameState.toBraid s) ∧ SPQR.Ct1AckInv s
 
-/-- Let `CodeGameInv s`. Then `ReachParty s.stA (s.nA + s.nB)` and
-`ReachParty s.stB (s.nA + s.nB)`. -/
+/-- If `CodeGameInv s`, then both party states satisfy `ReachParty` with `s.nA + s.nB` sends. -/
 theorem reachParty_of_codeGameInv {s : GameState States States (B 32) Message}
     (h : CodeGameInv s) : ReachParty s.stA (s.nA + s.nB) ∧ ReachParty s.stB (s.nA + s.nB) := by
   obtain ⟨mA, mB, hr, -, -⟩ := h
   exact ⟨⟨_, _, mA, mB, hr, Or.inl rfl⟩, ⟨_, _, mA, mB, hr, Or.inr rfl⟩⟩
 
-/-- Let `CodeGameInv s`. If `s.msgB n = some (ρ, tsnd)`, then `ReachRecv s.stA ρ (s.nA + s.nB)`.
-If `s.msgA n = some (ρ, tsnd)`, then `ReachRecv s.stB ρ (s.nA + s.nB)`. -/
+/-- If `CodeGameInv s`, then every message `ρ` recorded in the transit array of one party satisfies
+`ReachRecv` with the state of the other party and `s.nA + s.nB` sends. -/
 theorem reachRecv_of_codeGameInv {s : GameState States States (B 32) Message}
     (h : CodeGameInv s) {n tsnd : ℕ} {ρ : Message} :
     (s.msgB n = some (ρ, tsnd) → ReachRecv s.stA ρ (s.nA + s.nB)) ∧
@@ -61,8 +83,8 @@ theorem reachRecv_of_codeGameInv {s : GameState States States (B 32) Message}
     fun hm => ⟨_, _, mA, mB, hr, .inr ⟨rfl, mem_of_recorded hA hm⟩⟩⟩
 
 /-- `codeScheme sampleInitKey` and `smScheme sampleInitKey` meet `BudgetedTransferObligations`
-with the invariants `smInv` and `CodeGameInv`, the relation `RA` for both parties, the relation
-`RM` for messages, and the send budget 2⁶⁴ − 2. -/
+with the invariants `smInv` and `CodeGameInv`, the relations `RA` and `RM`, and the budget
+`2⁶⁴ - 2`. -/
 theorem codeBudgetedObligations (sampleInitKey : ProbComp InitKey) :
     BudgetedTransferObligations (codeScheme sampleInitKey) (smScheme sampleInitKey) smInv
       CodeGameInv RA RA RM (2 ^ 64 - 2) where
@@ -89,16 +111,9 @@ theorem codeBudgetedObligations (sampleInitKey : ProbComp InitKey) :
     exact receive_chunked bridgeObligations s₁.stB _ s₂.stB ρ₁ ρ₂ ((reachRecv_of_codeGameInv hinv).2 h₁)
       (by omega) hrel.stB hρ
 
-/-- Let `sampleInitKey` be a sampler of initial keys and `adv` a correctness adversary with at
-most `q` send queries, that is `SendQueryBound adv q`, with `q + 2 < 2⁶⁴`. Let `ε` be the
-correctness error of `codeKem`. Then
-
-```text
-1 − Pr[correctnessExp (codeScheme sampleInitKey) adv = true] ≤ q · ε
-```
-
-`codeScheme` answers each `fill_bytes` call with uniform bytes through `unifImpl`. The statement
-gives no bound for another generator. -/
+/-- If `adv` makes at most `q` send queries and `q + 2 < 2⁶⁴`, then
+`1 - Pr[correctnessExp (codeScheme sampleInitKey) adv = true] ≤ q · ε`, with `ε` the correctness
+error of `codeKem`. -/
 -- ANCHOR: code_correctness_error_le
 theorem code_correctness_error_le (sampleInitKey : ProbComp InitKey)
     (adv : SCKACorrectnessAdversary Message) (q : ℕ)
