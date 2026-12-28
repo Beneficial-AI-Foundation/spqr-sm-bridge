@@ -6,24 +6,27 @@ Authors: Beneficial AI Foundation
 import SpqrBridge.Code.EpochBound
 
 /-!
-# Keys from `send` and `recv` have 32 bytes
+# Length of the epoch secrets
 
-`codeSend_key_length` and `codeRecv_key_length`: for every state, buffer and message, each key
-that `codeSend` or `codeRecv` returns has a 32-byte secret.
+## Main results
 
-Only two transitions emit a key (`send_key_epoch`, `recv_key_epoch`): `send` from
-`HeaderReceived` (`send_ct1`) and `recv` of the last `Ct2` chunk in `EkSentCt1Received`
-(`recv_ct2`). Both take the secret from `hkdf_to_vec` with output length 32, so the length
-comes from `hkdf_to_vec_spec`, which rests on the HKDF axiom `hkdf_to_slice_spec`.
+* `codeSend_key_length`: every epoch secret returned by `codeSend` has 32 bytes;
+* `codeRecv_key_length`: every epoch secret returned by `codeRecv` has 32 bytes.
+
+## Proof
+
+* `send_key_epoch` and `recv_key_epoch` identify the two cases that emit a key: `send_ct1` in
+  `HeaderReceived` and `recv_ct2` in `EkSentCt1Received`.
+* Both derive the secret with `hkdf_to_vec` at output length 32. The length follows from
+  `hkdf_to_vec_spec`, which rests on the HKDF axiom `hkdf_to_slice_spec`.
 -/
-
 namespace SpqrBridge
 
 open Aeneas Aeneas.Std Result spqr spqr.v1.chunked.states
 open core.result.Result.Insts.CoreOpsTry (branch_eq_continue)
 open core.result.Result.Insts.CoreOpsTry_traitFromResidualResult (from_residual_ne_ok)
 
-/-- The epoch secret that `send_ct1` returns has 32 bytes. -/
+/-- The epoch secret that a successful `send_ct1` returns has 32 bytes. -/
 theorem send_ct1_secret_length {R : Type} (i₁ : rand_1.rng.Rng R) (i₂ : rand_core_1.CryptoRng R)
     (self : v1.unchunked.send_ct.HeaderReceived) (rng : R) {r}
     (h : v1.unchunked.send_ct.HeaderReceived.send_ct1 i₁ i₂ self rng = ok r) :
@@ -37,7 +40,7 @@ theorem send_ct1_secret_length {R : Type} (i₁ : rand_1.rng.Rng R) (i₂ : rand
   exact (WP.post_of_ok (kdf.hkdf_to_vec_spec _ _ _ _ (by simp only [UScalar.ofNatCore_val_eq,
     Nat.reduceMul, Nat.reduceLeDiff])) hk).2
 
-/-- The epoch secret that `send_ct1_chunk` returns has 32 bytes. -/
+/-- The epoch secret that a successful `send_ct1_chunk` returns has 32 bytes. -/
 theorem send_ct1_chunk_secret_length {R : Type} (i₁ : rand_1.rng.Rng R)
     (i₂ : rand_core_1.CryptoRng R) (self : v1.chunked.send_ct.HeaderReceived) (rng : R) {r}
     (h : v1.chunked.send_ct.HeaderReceived.send_ct1_chunk i₁ i₂ self rng = ok r) :
@@ -95,7 +98,7 @@ theorem recv_ct2_chunk_secret_length (self : v1.chunked.send_ek.EkSentCt1Receive
       obtain ⟨-, rfl⟩ := h
       exact recv_ct2_secret_length _ _ _ hr
 
-/-- Let `codeSend s buf = some out`. Then each `es` in `out.key` has `es.secret.length = 32`. -/
+/-- If `codeSend s buf = some out`, then the epoch secret in `out.key`, if any, has 32 bytes. -/
 theorem codeSend_key_length : ∀ (s : States) (buf : Slice Std.U8) (out : v1.chunked.states.Send),
     codeSend s buf = some out → ∀ es ∈ out.key, es.secret.val.length = 32 := by
   intro s buf out h es hes
@@ -109,7 +112,7 @@ theorem codeSend_key_length : ∀ (s : States) (buf : Slice Std.U8) (out : v1.ch
   subst hk
   exact send_ct1_chunk_secret_length _ _ _ _ hc
 
-/-- Let `codeRecv s msg = some out`. Then each `es` in `out.key` has `es.secret.length = 32`. -/
+/-- If `codeRecv s msg = some out`, then the epoch secret in `out.key`, if any, has 32 bytes. -/
 theorem codeRecv_key_length : ∀ (s : States) (msg : Message) (out : v1.chunked.states.Recv),
     codeRecv s msg = some out → ∀ es ∈ out.key, es.secret.val.length = 32 := by
   intro s msg out h es hes

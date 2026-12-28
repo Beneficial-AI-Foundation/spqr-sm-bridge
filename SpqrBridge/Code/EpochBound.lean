@@ -10,16 +10,23 @@ import Spqr.Specs.Braid.StateMachine.EpochDispatch
 /-!
 # Epoch bound for the adapter
 
-`epoch_bound_strong`: in every configuration that a correctness game on `codeScheme` reaches,
-both state epochs are at most the number of successful sends plus one, and every recorded message
-epoch is at most the number of successful sends. `epoch_bound` is the weaker form with the bound
-`n + 1` for the messages too. Deliveries, replays and stale messages do not
-count. A failed call leaves both states and both message lists unchanged, so the bound also
-holds after a failure.
+Let `CodeReach sA sB mA mB n` hold: the code states `sA` and `sB` are reached after `n` sends, in
+which A sent the messages `mA` and B sent `mB`.
 
-The proof uses two step facts. A successful `send` keeps the state epoch and stamps the
-message with it (`send_epoch`). After a successful `recv`, the state epoch is at most the
-larger of the old state epoch and the incoming message epoch plus one (`recv_epoch_le`).
+## Main results
+
+* `epoch_bound_strong`: both state epochs are at most `n + 1`, and the epoch of every message in
+  `mA ++ mB` is at most `n`;
+* `epoch_bound`: the same with the bound `n + 1` for the messages;
+* `epoch_budget`: if `n ≤ q` and `q + 2 < 2⁶⁴`, each of these epochs plus one is below `2⁶⁴`.
+
+## Proof
+
+Induction on `CodeReach`, with two step facts:
+
+* `send_epoch`: a successful `send` keeps the state epoch and stamps the message with it;
+* `recv_epoch_le`: after a successful `recv`, the state epoch is at most the larger of the old
+  state epoch and the message epoch plus one.
 -/
 
 namespace SpqrBridge
@@ -73,7 +80,7 @@ theorem epochOf_le_keyFloor (s : States) : s.epochOf.val ≤ keyFloor s := by
 theorem keyFloor_le_epochOf_succ (s : States) : keyFloor s ≤ s.epochOf.val + 1 := by
   cases s <;> simp only [States.epochOf, keyFloor] <;> omega
 
-/-- Let `States.recv s msg = ok (.Ok r)`. Then
+/-- If `States.recv s msg = ok (.Ok r)`, then
 `r.state.epochOf.val ≤ max s.epochOf.val (msg.epoch.val + 1)`. -/
 theorem recv_epoch_le (s : States) (msg : Message) (r : v1.chunked.states.Recv)
     (h : States.recv s msg = ok (.Ok r)) :
@@ -97,14 +104,14 @@ theorem recv_epoch_le (s : States) (msg : Message) (r : v1.chunked.states.Recv)
       rw [hme] at hlt ⊢
       omega
 
-/-- Let `codeSend s buf = some out`. Then
+/-- If `codeSend s buf = some out`, then
 `States.send (constRng buf) (constCrypto buf) s () = ok (.Ok out, rng')` for some `rng'`. -/
 theorem codeSend_some {s : States} {buf : Slice Std.U8} {out : v1.chunked.states.Send}
     (h : codeSend s buf = some out) :
     ∃ rng', States.send (constRng buf) (constCrypto buf) s () = ok (.Ok out, rng') :=
   (codeSend_eq_some_iff s buf out).mp h
 
-/-- Let `codeRecv s msg = some out`. Then `States.recv s msg = ok (.Ok out)`. -/
+/-- If `codeRecv s msg = some out`, then `States.recv s msg = ok (.Ok out)`. -/
 theorem codeRecv_some {s : States} {msg : Message} {out : v1.chunked.states.Recv}
     (h : codeRecv s msg = some out) : States.recv s msg = ok (.Ok out) := by
   unfold codeRecv at h
@@ -125,8 +132,8 @@ theorem initBState_epoch (k : InitKey) : (initBState k).epochOf.val ≤ 1 := by
   have := epochOf_le_keyFloor (initBState k)
   omega
 
-/-- Let `CodeReach sA sB mA mB n`. Then `sA.epochOf.val ≤ n + 1`, `sB.epochOf.val ≤ n + 1`, and
-`m.epoch.val ≤ n` for every `m` in `mA ++ mB`. -/
+/-- If `CodeReach sA sB mA mB n`, then both state epochs are at most `n + 1` and the epoch of
+every message in `mA ++ mB` is at most `n`. -/
 theorem epoch_bound_strong {sA sB : States} {mA mB : List Message} {n : ℕ}
     (h : CodeReach sA sB mA mB n) :
     sA.epochOf.val ≤ n + 1 ∧ sB.epochOf.val ≤ n + 1 ∧
@@ -165,8 +172,8 @@ theorem epoch_bound_strong {sA sB : States} {mA mB : List Message} {n : ℕ}
     have := hm m (List.mem_append_left _ hmem)
     exact ⟨hA, by omega, hm⟩
 
-/-- Let `CodeReach sA sB mA mB n`. Then `sA.epochOf.val ≤ n + 1`, `sB.epochOf.val ≤ n + 1`, and
-`m.epoch.val ≤ n + 1` for every `m` in `mA ++ mB`. -/
+/-- If `CodeReach sA sB mA mB n`, then both state epochs and the epoch of every message in
+`mA ++ mB` are at most `n + 1`. -/
 -- ANCHOR: epoch_bound
 theorem epoch_bound {sA sB : States} {mA mB : List Message} {n : ℕ}
     (h : CodeReach sA sB mA mB n) :
@@ -177,9 +184,8 @@ theorem epoch_bound {sA sB : States} {mA mB : List Message} {n : ℕ}
   obtain ⟨hA, hB, hm⟩ := epoch_bound_strong h
   exact ⟨hA, hB, fun m hmem => Nat.le_succ_of_le (hm m hmem)⟩
 
-/-- Let `CodeReach sA sB mA mB n`, `n ≤ q` and `q + 2 < 2 ^ 64`. Then
-`sA.epochOf.val + 1 < 2 ^ 64`, `sB.epochOf.val + 1 < 2 ^ 64`, and `m.epoch.val + 1 < 2 ^ 64`
-for every `m` in `mA ++ mB`. -/
+/-- If `CodeReach sA sB mA mB n`, `n ≤ q` and `q + 2 < 2⁶⁴`, then `e + 1 < 2⁶⁴` for both state
+epochs `e` and the epoch `e` of every message in `mA ++ mB`. -/
 -- ANCHOR: epoch_budget
 theorem epoch_budget {sA sB : States} {mA mB : List Message} {n q : ℕ}
     (h : CodeReach sA sB mA mB n) (hn : n ≤ q) (hq64 : q + 2 < 2 ^ 64) :
