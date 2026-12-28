@@ -67,11 +67,12 @@ All files are in `SpqrBridge/`. The subfolders group the files by topic, close t
 | `Fips203Bound.lean` | the correctness bound with the FIPS 203 failure rate |
 | `Rng/RngScheme.lean` | `rng_correctness_error_le`, the bound for `rngScheme` under `IdealRng` |
 | `Rng/IdealRng.lean` | `IdealRng`, `send_bridge`, `idealRng_tape` and `rngScheme` |
+| `Rng/SendProgram.lean` | the extracted `send` equals the send program `sendResult` run with the RNG, for every RNG |
 | `Obligations/Obligations.lean` | `bridgeObligations`, the proof of `BridgeObligations` |
 | `Obligations/CodeBound.lean` | `BridgeObligations`, the game invariant of the code, the budgeted transfer |
 | `Obligations/CodeContracts.lean` | the contracts of the code calls that the proof uses, from the agreement in `Code/CodePrims.lean` |
 | `Code/Adapter.lean`, `Code/EpochBound.lean` | the code as an SCKA scheme, and its epoch bound |
-| `Code/RngMonad.lean` | the extracted `send` equals the send program `sendResult` run with the RNG, for every RNG |
+| `Code/SampleBytes.lean` | `sampleB_split`: for `m ≤ n`, `sampleB n` has the distribution of independent draws of `sampleB m` and `sampleB (n - m)`, concatenated |
 | `Code/CodePrims.lean`, `Code/CodeParams.lean` | the primitives of the code with their total wrappers, which agree with the code where it succeeds, and the secure-messaging parameters built from them |
 | `Code/SendFacts.lean`, `Code/KeyLength.lean`, `Code/GameInvSteps.lean`, `Code/CodePrimsFacts.lean` | facts about the code |
 | `Relation/ChunkedRel.lean`, `Relation/ChunkedSend*.lean`, `Relation/ChunkedRecv*.lean`, `Relation/ChunkedFacts.lean` | the relation between `BraidModel` and `SPQR.Chunked`, with every arm |

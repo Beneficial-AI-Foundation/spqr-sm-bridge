@@ -3,7 +3,7 @@ import SpqrBridge.Transfer.PotentialTransferSPQR
 import SpqrBridge.Transfer.BudgetedPotential
 import SpqrBridge.Code.Adapter
 import SpqrBridge.Code.SendFacts
-import SpqrBridge.Code.RngMonad
+import SpqrBridge.Code.SampleBytes
 import SpqrBridge.Code.EpochBound
 import SpqrBridge.Code.KeyLength
 import SpqrBridge.Code.GameInvSteps
@@ -24,6 +24,7 @@ import SpqrBridge.Relation.ChunkedRecv
 import SpqrBridge.Relation.ChunkedRecvAll
 import SpqrBridge.Relation.ChunkedSend
 import SpqrBridge.Relation.ChunkedSendAll
+import SpqrBridge.Rng.SendProgram
 import SpqrBridge.Rng.IdealRng
 import SpqrBridge.Rng.RngScheme
 import SpqrBridge.Kem.SpecPrims

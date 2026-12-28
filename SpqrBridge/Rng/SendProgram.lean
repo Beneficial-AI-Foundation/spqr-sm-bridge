@@ -9,16 +9,11 @@ import SpqrBridge.Code.SendFacts
 # The send program is the extracted code
 
 `sendProg s` is a send on `s` as an oracle program over `fill_bytes`. Let `R` be the type of an RNG
-`rng` with the instances `i₁ : rand_1.rng.Rng R` and `i₂ : rand_core_1.CryptoRng R`. Below, the
-query is `sendBuf s` run with `fillImpl i₁` from `rng`.
+`rng` with the instances `i₁ : rand_1.rng.Rng R` and `i₂ : rand_core_1.CryptoRng R`.
 
 ## Main results
 
-* `send_eq_prog`: `States.send i₁ i₂ s rng = runProg i₁ (sendResult s) rng`;
-* `send_eq_rest`: `States.send` is the query followed by `sendRest` on its buffer;
-* `sample_ok_of_send_ok`: if `States.send` returns `ok`, the query returns `ok`;
-* `send_ok_of_codeSend`: if the query returns `ok (buf, rng')` and `codeSend s buf = some out`,
-  then `States.send` returns `ok (.Ok out, rng')`.
+* `send_eq_prog`: `States.send i₁ i₂ s rng = runProg i₁ (sendResult s) rng`.
 -/
 
 namespace SpqrBridge
@@ -77,45 +72,5 @@ theorem send_eq_prog {R : Type} (i₁ : rand_1.rng.Rng R) (i₂ : rand_core_1.Cr
   | _ =>
     simp only [sendResult, sendProg, sendBuf, pure_bind, runProg_pure, sendRest, States.send,
       Std.bind_assoc, uncurry_bind, bind_ok]
-
-/-- `States.send i₁ i₂ s rng` runs `sendBuf s` with `fillImpl i₁` from `rng`, then runs
-`sendRest s` on the resulting buffer. It propagates either failure and pairs a successful result
-with the updated generator state. -/
-theorem send_eq_rest {R : Type} (i₁ : rand_1.rng.Rng R) (i₂ : rand_core_1.CryptoRng R)
-    (s : States) (rng : R) :
-    States.send i₁ i₂ s rng =
-      Std.bind ((simulateQ (fillImpl i₁) (sendBuf s)).run rng) fun p =>
-        Std.bind (sendRest s p.1) fun a => ok (a, p.2) := by
-  rw [send_eq_prog]
-  simp only [sendResult, sendProg, runProg, bind_assoc, pure_bind, simulateQ_bind,
-    simulateQ_pure, StateT.run_bind, StateT.run_pure]
-  show Std.bind (Std.bind ((simulateQ (fillImpl i₁) (sendBuf s)).run rng)
-      fun q => ok (sendRest s q.1, q.2)) (fun q => Std.bind q.1 fun a => ok (a, q.2)) = _
-  simp only [Std.bind_assoc, bind_ok]
-
-/-- If `States.send i₁ i₂ s rng = ok x`, then `sendBuf s` run with `fillImpl i₁` from `rng`
-returns `ok (buf, rng')` for some `buf` and `rng'`. -/
-theorem sample_ok_of_send_ok {R : Type} (i₁ : rand_1.rng.Rng R) (i₂ : rand_core_1.CryptoRng R)
-    (s : States) (rng : R)
-    (x : core.result.Result v1.chunked.states.Send spqr.Error × R)
-    (h : States.send i₁ i₂ s rng = ok x) :
-    ∃ buf rng', (simulateQ (fillImpl i₁) (sendBuf s)).run rng = ok (buf, rng') := by
-  rw [send_eq_rest] at h
-  generalize (simulateQ (fillImpl i₁) (sendBuf s)).run rng = y at h
-  cases y with
-  | ret p => exact ⟨p.1, p.2, rfl⟩
-  | vis i k => exact absurd h (by simp only [bind_vis]; exact vis_not_ok)
-  | div => exact absurd h (by simp only [bind_div]; exact div_not_ok)
-
-/-- If `sendBuf s` run with `fillImpl i₁` from `rng` returns `ok (buf, rng')` and
-`codeSend s buf = some out`, then `States.send i₁ i₂ s rng = ok (.Ok out, rng')`. -/
-theorem send_ok_of_codeSend {R : Type} (i₁ : rand_1.rng.Rng R) (i₂ : rand_core_1.CryptoRng R)
-    (s : States) (rng rng' : R) (buf : Slice Std.U8) (out : v1.chunked.states.Send)
-    (hs : (simulateQ (fillImpl i₁) (sendBuf s)).run rng = ok (buf, rng'))
-    (h : codeSend s buf = some out) :
-    States.send i₁ i₂ s rng = ok (.Ok out, rng') := by
-  obtain ⟨r, hr⟩ := (codeSend_eq_some_iff s buf out).mp h
-  rw [send_eq_rest, hs, bind_ok]
-  simp only [sendRest, hr, bind_ok]
 
 end SpqrBridge
