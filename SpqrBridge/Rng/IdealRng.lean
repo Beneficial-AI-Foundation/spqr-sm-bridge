@@ -8,54 +8,42 @@ import VCVio.OracleComp.QueryTracking.QueryBound
 import VCVio.EvalDist.EvalDistEq
 
 /-!
-# The assumption on the generator, as a Lean statement
+# The assumption on the generator
 
-`IdealRng i seed n` is the assumption on the generator, ported from bridging-examples
-(`BridgingExamples/ByteMask/Bridge.lean`, commit `a95e0a6`). It says: for every oracle program
-`p` whose queries ask for at most `n` bytes in total (`ByteBound p n`), the two computations below
-have the same distribution.
+Let `i : rand_1.rng.Rng R` be a generator and `seed : ProbComp R` a distribution on its states.
+`IdealRng i seed n` states: for every oracle program `p` whose queries ask for at most `n` bytes
+in total, running `p` with the `fill_bytes` of `i` from one state sampled from `seed` gives the
+distribution of running `p` with uniform answers.
 
-* Sample a state `rng` from `seed`, interpret `p` with the `fill_bytes` of `i` from `rng`
-  (`runProg`), and drop the final state.
-* Interpret `p` with `unifImpl`.
+`IdealRng` is an idealization. Remark, not proved in Lean: if `n ≥ 1` and the support of `seed`
+has fewer than `256ⁿ` elements, then no `i` meets `IdealRng i seed n`. So `OsRng`, whose state
+type has one value, does not meet it. `rngScheme` samples a new state for each send, independent
+of the earlier sends.
 
-`send_bridge`: let `IdealRng i₁ seed 64`. Then `rngSendA i₁ i₂ seed s`, which samples a state
-from `seed` and runs the extracted `States.send` on it, has the distribution of `codeSendA s`.
+## Main results
 
-`idealRng_tape`: the generator `tapeRng`, from a tape that `sampleB n` samples, meets
-`IdealRng tapeRng (tapeSeed n) n`. So the hypothesis of `send_bridge` is not empty.
-
-The statement is about one send from one sampled state. That each send of a run starts from a new
-state, independent of the earlier sends, is a modeling assumption. Lean does not connect
-`IdealRng` to `OsRng`.
+* `send_bridge`: if `IdealRng i₁ seed 64`, then `rngSendA i₁ i₂ seed s`, which samples a state
+  from `seed` and runs the extracted `States.send` on it, has the distribution of `codeSendA s`;
+* `idealRng_tape`: the generator `tapeRng`, which reads a tape sampled by `sampleB n`, meets
+  `IdealRng tapeRng (tapeSeed n) n`, so `IdealRng` is satisfiable.
 -/
+
+-- `IdealRng` is ported from bridging-examples, `BridgingExamples/ByteMask/Bridge.lean` at commit
+-- `a95e0a6`.
 
 namespace SpqrBridge
 
 open Aeneas Aeneas.Std Result spqr spqr.v1.chunked.states
 open OracleSpec OracleComp
 
-/-- `ByteBound p n` is `p.IsQueryBound n (fun s b => s.length ≤ b) (fun s b => b - s.length)`.
-So, on every path of `p`, the sum of `s.length` over the queries `s` is at most `n`. -/
+/-- Whether, on every path of `p`, the sum of `s.length` over the queries `s` is at most `n`. -/
 -- ANCHOR: ByteBound
 def ByteBound {α : Type} (p : OracleComp fillSpec α) (n : ℕ) : Prop :=
   p.IsQueryBound n (fun s b => s.length ≤ b) (fun s b => b - s.length)
 -- ANCHOR_END: ByteBound
 
-/-- Let `i` be an RNG of type `R`, `seed` a distribution on `R`, and `n` a natural number.
-`IdealRng i seed n` holds if, for every type `α` and every `p : OracleComp fillSpec (Result α)`
-with `ByteBound p n`,
-`(do let rng ← seed; pure (Prod.fst <$> runProg i p rng)) =ᵈ simulateQ unifImpl p`.
-
-The state is sampled once and passed through all the queries of `p`. So the statement is about
-the joint distribution of the answers to `p`. `p` has no access to the state. A failure of
-`fill_bytes` within the budget, from a state in the support of `seed`, is an observable result,
-and `unifImpl` never fails.
-
-Remark, not proved in Lean. Let `n ≥ 1`, and let the support of `seed` have fewer than `256 ^ n`
-elements. Then no `i` meets `IdealRng i seed n`. For `n ≤ Usize.max`, take the program that asks
-for one buffer of `n` bytes and returns it. For a larger `n`, take `n` queries of one byte each.
-Under `unifImpl`, each program has `256 ^ n` results. From `seed`, it has fewer. -/
+/-- Whether, for every `p` with `ByteBound p n`, `runProg i p` from a state sampled from `seed`,
+with the final state dropped, has the distribution of `simulateQ unifImpl p`. -/
 -- ANCHOR: IdealRng
 def IdealRng {R : Type} (i : rand_1.rng.Rng R) (seed : ProbComp R) (n : ℕ) : Prop :=
   ∀ {α : Type} (p : OracleComp fillSpec (Result α)), ByteBound p n →
@@ -68,8 +56,8 @@ def IdealRng {R : Type} (i : rand_1.rng.Rng R) (seed : ProbComp R) (n : ℕ) : P
 theorem sendResult_byteBound (s : States) : ByteBound (sendResult s) 64 := by
   cases s <;> simp [ByteBound, sendResult, sendProg, sendBuf, buf64_length, buf32_length]
 
-/-- `rngSendA i₁ i₂ seed s` samples `rng` from `seed`, runs `States.send i₁ i₂ s rng`, drops the
-final state, and returns `stepOf` of the result. -/
+/-- Sample `rng` from `seed`, run `States.send i₁ i₂ s rng`, drop the final state, and return
+`stepOf` of the result. -/
 -- ANCHOR: rngSendA
 noncomputable def rngSendA {R : Type} (i₁ : rand_1.rng.Rng R) (i₂ : rand_core_1.CryptoRng R)
     (seed : ProbComp R) (s : States) :
@@ -84,8 +72,7 @@ theorem simulateQ_sendResult (s : States) :
     simulateQ unifImpl (sendResult s) = (·.2) <$> simulateQ unifImpl (sendProg s) := by
   simp [sendResult, map_eq_bind_pure_comp]
 
-/-- Let `IdealRng i₁ seed 64`. Then, for every state `s`,
-`rngSendA i₁ i₂ seed s =ᵈ codeSendA s`. -/
+/-- If `IdealRng i₁ seed 64`, then `rngSendA i₁ i₂ seed s =ᵈ codeSendA s` for every state `s`. -/
 -- ANCHOR: send_bridge
 theorem send_bridge {R : Type} (i₁ : rand_1.rng.Rng R) (i₂ : rand_core_1.CryptoRng R)
     (seed : ProbComp R) (h : IdealRng i₁ seed 64) (s : States) :
@@ -98,9 +85,8 @@ theorem send_bridge {R : Type} (i₁ : rand_1.rng.Rng R) (i₂ : rand_core_1.Cry
 
 /-! ## A generator that meets the assumption -/
 
-/-- Let `α` and `γ` be types with `[SampleableType α]`, let `m ≤ n`, and let
-`g : List α → ProbComp γ`. Then `(do let v ← $ᵗ (List.Vector α n); g v.val) =ᵈ
-(do let a ← $ᵗ (List.Vector α m); let b ← $ᵗ (List.Vector α (n - m)); g (a.val ++ b.val))`. -/
+/-- If `m ≤ n`, then running `g` on a uniform `List.Vector α n` has the distribution of running
+`g` on the concatenation of independent uniform vectors of lengths `m` and `n - m`. -/
 theorem uniformVector_split {α γ : Type} [SampleableType α] :
     ∀ (m n : ℕ), m ≤ n → ∀ g : List α → ProbComp γ,
       (do let v ← $ᵗ (List.Vector α n); g v.val) =ᵈ
@@ -130,17 +116,17 @@ theorem uniformVector_split {α γ : Type} [SampleableType α] :
     refine EvalDistEq.bind_right _ fun x => ?_
     exact ih n (by omega) (fun l => g (x :: l))
 
-/-- `listVectorOf v` is the element of `List.Vector (Fin 256) n` whose list is `v.toList`. -/
+/-- The element of `List.Vector (Fin 256) n` whose list is `v.toList`. -/
 def listVectorOf {n : ℕ} (v : Vector (Fin 256) n) : List.Vector (Fin 256) n :=
   ⟨v.toList, by simp⟩
 
-/-- For every `n`, `listVectorOf (n := n)` is bijective. -/
+/-- `listVectorOf` is bijective. -/
 theorem listVectorOf_bijective (n : ℕ) : Function.Bijective (listVectorOf (n := n)) := by
   refine ⟨fun a b h => Vector.toList_inj.mp (congrArg Subtype.val h),
     fun w => ⟨⟨w.val.toArray, by simp [w.property]⟩, Subtype.ext (by simp [listVectorOf])⟩⟩
 
-/-- Let `g : List Std.U8 → ProbComp γ`. Then `(do let t ← sampleB n; g t.1) =ᵈ
-(do let v ← $ᵗ (List.Vector (Fin 256) n); g (v.val.map byteOfFin))`. -/
+/-- Running `g` on `sampleB n` has the distribution of running `g` on the bytes of a uniform
+`List.Vector (Fin 256) n`. -/
 theorem sampleB_bind_eq {γ : Type} (n : ℕ) (g : List Std.U8 → ProbComp γ) :
     (do let t ← sampleB n; g t.1) =ᵈ
     (do let v ← $ᵗ (List.Vector (Fin 256) n); g (v.val.map byteOfFin)) := by
@@ -150,9 +136,8 @@ theorem sampleB_bind_eq {γ : Type} (n : ℕ) (g : List Std.U8 → ProbComp γ) 
   simp only [sampleB, bind_assoc, pure_bind, map_eq_bind_pure_comp, Function.comp]
   rfl
 
-/-- Let `m ≤ n`, and let `g : List Std.U8 → ProbComp γ`. Then
-`(do let t ← sampleB n; g t.1) =ᵈ
-(do let a ← sampleB m; let b ← sampleB (n - m); g (a.1 ++ b.1))`. -/
+/-- If `m ≤ n`, then running `g` on `sampleB n` has the distribution of running `g` on the
+concatenation of independent draws of `sampleB m` and `sampleB (n - m)`. -/
 theorem sampleB_split {γ : Type} (m n : ℕ) (hmn : m ≤ n) (g : List Std.U8 → ProbComp γ) :
     (do let t ← sampleB n; g t.1) =ᵈ
     (do let a ← sampleB m
@@ -172,28 +157,27 @@ theorem sampleB_split {γ : Type} (m n : ℕ) (hmn : m ≤ n) (g : List Std.U8 �
   simp only [List.map_append]
   exact EvalDistEq.rfl
 
-/-- `tapePrefix s tape` is the slice with contents `tape.take s.length`. -/
+/-- The slice with contents `tape.take s.length`. -/
 def tapePrefix (s : Slice Std.U8) (tape : List Std.U8) : Slice Std.U8 :=
   Slice.from (tape.take s.length) (le_trans (List.length_take_le _ _) s.property)
 
-/-- `tapeCore` is the RNG core on `List Std.U8` with these functions. If
-`s.length ≤ tape.length`, then `fill_bytes tape s = ok (tape.drop s.length, tapePrefix s tape)`.
-Otherwise, `fill_bytes tape s = fail .panic`. `next_u32` and `next_u64` return `fail .panic`. -/
+/-- The RNG core that reads a tape: `fill_bytes tape s` returns the rest `tape.drop s.length` and
+`tapePrefix s tape` if `s.length ≤ tape.length`, and panics otherwise. `next_u32` and `next_u64`
+always panic. -/
 def tapeCore : rand_core_1.RngCore (List Std.U8) where
   next_u32 _ := fail .panic
   next_u64 _ := fail .panic
   fill_bytes tape s :=
     if s.length ≤ tape.length then ok (tape.drop s.length, tapePrefix s tape) else fail .panic
 
-/-- `tapeRng` is the `rand_1.rng.Rng (List Std.U8)` instance `⟨tapeCore⟩`. -/
+/-- The generator with core `tapeCore`. -/
 def tapeRng : rand_1.rng.Rng (List Std.U8) := ⟨tapeCore⟩
 
-/-- `tapeSeed n` is `(fun t => t.1) <$> sampleB n`. -/
+/-- A uniform tape of `n` bytes. -/
 def tapeSeed (n : ℕ) : ProbComp (List Std.U8) := (fun t => t.1) <$> sampleB n
 
-/-- Let `s.length ≤ tape.length`. Then the query `s` followed by `k`, interpreted with
-`fillImpl tapeRng` from `tape`, is `k (tapePrefix s tape)` interpreted from
-`tape.drop s.length`. -/
+/-- If `s.length ≤ tape.length`, then the query `s` followed by `k`, run with
+`fillImpl tapeRng` from `tape`, is `k (tapePrefix s tape)` run from `tape.drop s.length`. -/
 theorem run_tape_query_bind {β : Type} (s : Slice Std.U8) (k : Slice Std.U8 → OracleComp fillSpec β)
     (tape : List Std.U8) (h : s.length ≤ tape.length) :
     (simulateQ (fillImpl tapeRng) ((liftM (fillSpec.query s) : OracleComp fillSpec _) >>= k)).run
@@ -205,9 +189,8 @@ theorem run_tape_query_bind {β : Type} (s : Slice Std.U8) (k : Slice Std.U8 →
   simp only [simulateQ_bind, simulateQ_spec_query, StateT.run_bind, hq]
   exact bind_ok _ _
 
-/-- Let `ByteBound p n`. Then
-`(do let t ← sampleB n; pure (Prod.fst <$> (simulateQ (fillImpl tapeRng) p).run t.1)) =ᵈ
-(ok <$> simulateQ unifImpl p)`. -/
+/-- If `ByteBound p n`, then running `p` with `fillImpl tapeRng` on a tape drawn by `sampleB n` and
+discarding the remaining tape has the distribution of `ok <$> simulateQ unifImpl p`. -/
 theorem tape_sim {β : Type} (p : OracleComp fillSpec β) :
     ∀ n, ByteBound p n →
       (do let t ← sampleB n
@@ -241,8 +224,7 @@ theorem tape_sim {β : Type} (p : OracleComp fillSpec β) :
       map_bind]
     exact EvalDistEq.bind_right _ fun a => ih _ _ (hk _)
 
-/-- Let `i : rand_1.rng.Rng R`, `p : OracleComp fillSpec (Result α)` and `rng : R`. Then
-`Prod.fst <$> runProg i p rng = (Prod.fst <$> (simulateQ (fillImpl i) p).run rng) >>= id`. -/
+/-- `Prod.fst <$> runProg i p rng = (Prod.fst <$> (simulateQ (fillImpl i) p).run rng) >>= id`. -/
 theorem fst_runProg {R α : Type} (i : rand_1.rng.Rng R) (p : OracleComp fillSpec (Result α))
     (rng : R) :
     Prod.fst <$> runProg i p rng = (Prod.fst <$> (simulateQ (fillImpl i) p).run rng) >>= id := by
@@ -251,7 +233,7 @@ theorem fst_runProg {R α : Type} (i : rand_1.rng.Rng R) (p : OracleComp fillSpe
       Std.bind x f = x >>= f := fun _ _ => rfl
   simp only [runProg, hok, hbind, map_bind, bind_map_left, map_pure, bind_pure, uncurry, id]
 
-/-- For every `n`, `IdealRng tapeRng (tapeSeed n) n`. So `IdealRng` is not empty. -/
+/-- `IdealRng tapeRng (tapeSeed n) n` holds for every `n`. -/
 -- ANCHOR: idealRng_tape
 theorem idealRng_tape (n : ℕ) : IdealRng tapeRng (tapeSeed n) n
 -- ANCHOR_END: idealRng_tape
@@ -261,10 +243,7 @@ theorem idealRng_tape (n : ℕ) : IdealRng tapeRng (tapeSeed n) n
   simp only [tapeSeed, fst_runProg, bind_map_left]
   simpa [map_bind] using h
 
-/-- `rngScheme sampleInitKey i₁ i₂ seed` is `codeScheme sampleInitKey` with
-`sendA := rngSendA i₁ i₂ seed` and `sendB := rngSendA i₁ i₂ seed`. All other fields, including
-the leaking sends, are those of `codeScheme sampleInitKey`. Each send samples a new state from
-`seed` and drops the final state. -/
+/-- `codeScheme sampleInitKey` with `rngSendA i₁ i₂ seed` as the send of both parties. -/
 -- ANCHOR: rngScheme
 noncomputable def rngScheme (sampleInitKey : ProbComp InitKey) {R : Type}
     (i₁ : rand_1.rng.Rng R) (i₂ : rand_core_1.CryptoRng R) (seed : ProbComp R) :
