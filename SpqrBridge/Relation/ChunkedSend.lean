@@ -9,21 +9,26 @@ import SpqrBridge.Obligations.CodeBound
 import SpqrBridge.Relation.ChunkedFacts
 
 /-!
-# The send arms of `Braid` → `Chunked`
+# The send arms of the relation
 
-`sendRel_of_braid` reduces the send obligation `SendRel RA RM` for one buffer to a step of the
-abstract machine: `BraidModel.send` on the bytes that `fill_bytes` returned agrees with the result of
-`Chunked.send` (`SendAgree`). The code side follows from the `BridgeObligations` fields
-`send_total` and `send_refines_bytes`, and from the theorem `codeSend_key_length`. The encoder
-steps use the theorem `next_chunk_wrap`.
+`SendAgree b res` states that a result `b` of `BraidModel.send` agrees with a result `res` of
+`Chunked.send`.
+
+* `sendRel_of_braid`: assume `BridgeObligations`, a code state `s` reachable with `n` sends that
+  refines `σ`, `s.epochOf.val + 1 < 2⁶⁴` and `buf.length = sendLen s`. If
+  `SendAgree (BraidModel.send codePrims σ buf.val) res`, then `SendRel RA RM` relates
+  `sendStep s buf` and `some (res.outputKey, res.msg, res.sendingEpoch, res.state)`.
+* `braid_send_pure`: if `ChunkedRel σ st` and `st` is neither `keysUnsampled` nor
+  `headerReceived`, then `Chunked.send` on `st` is `pure res` for a result `res` that agrees
+  with `BraidModel.send codePrims σ r` for every `r`.
 -/
-
 namespace SpqrBridge
 
 open Aeneas Aeneas.Std Result spqr spqr.v1.chunked.states BraidModel
 open ErasureCodePayload.Streaming
 
-/-- `Braid` payloads and secure-messaging payloads correspond by constructor. -/
+/-- Whether the `BraidModel` and `SPQR.Chunked` payloads have corresponding constructors and, for
+chunk payloads, equal indices and data. -/
 def BPayloadRel : BraidModel.Payload encoding.Chunk → SPQR.Chunked.Payload L2.Sym → Prop
   | .none, .none => True
   | .hdr c, .hdr x => x = chunkOfCode c
@@ -34,8 +39,8 @@ def BPayloadRel : BraidModel.Payload encoding.Chunk → SPQR.Chunked.Payload L2.
   | .ct2 c, .ct2 x => x = chunkOfCode c
   | _, _ => False
 
-/-- A code message whose `Braid` image corresponds to a secure-messaging message is related to
-it by `RM`. -/
+/-- If the `BraidModel` message `absMsg m` has the epoch of `m'` and a corresponding payload,
+then `RM m m'`. -/
 theorem RM_of_absMsg (m : Message) (m' : SPQR.Chunked.Message L2.Sym)
     (he : (absMsg m).epoch = m'.epoch) (hp : BPayloadRel (absMsg m).payload m'.payload) :
     RM m m' := by
@@ -45,17 +50,23 @@ theorem RM_of_absMsg (m : Message) (m' : SPQR.Chunked.Message L2.Sym)
   rcases p with _ | _ | _ | _ | (_ | _) | _ | _ <;> rcases p' with _ | _ | _ | _ | _ | _ | _ <;>
     simp only [absMsg, BPayloadRel] at hp <;> simp only [PayloadRel, hp]
 
-/-- `BraidModel.send` agrees with a result of `Chunked.send`: related states, corresponding messages,
-the same key, and the report `epoch - 1`. -/
+/-- A result `b` of `BraidModel.send` agrees with a result `res` of `Chunked.send`: related states,
+equal epochs, corresponding payloads, the same key, and sending epoch the message epoch minus 1. -/
 def SendAgree (b : BState × Msg encoding.Chunk × Option Key)
     (res : SPQR.Chunked.SendResult codeParams BraidModel.Auth) : Prop :=
   ChunkedRel b.1 res.state ∧ b.2.1.epoch = res.msg.epoch ∧
     BPayloadRel b.2.1.payload res.msg.payload ∧
     b.2.2 = res.outputKey.map (fun k => (k.1, k.2.1)) ∧ res.sendingEpoch = b.2.1.epoch - 1
 
-/-- Assume `BridgeObligations`. Let `ReachParty s n`, `Refines s σ`, `s.epochOf.val + 1 < 2 ^ 64`
-and `buf.length = sendLen s`. If `SendAgree (BraidModel.send codePrims σ buf.val) res`, then
-`SendRel RA RM` relates `sendStep s buf` and
+/-- Let `s` be a code state, `σ` a `BraidModel` state, `buf` a buffer and `res` any
+`SPQR.Chunked.SendResult` over `codeParams`. Assume:
+
+* `BridgeObligations`;
+* `s` is reachable with `n` sends, refines `σ`, and `s.epochOf.val + 1 < 2⁶⁴`;
+* `buf.length = sendLen s`;
+* `SendAgree (BraidModel.send codePrims σ buf.val) res`.
+
+Then `SendRel RA RM` relates `sendStep s buf` and
 `some (res.outputKey, res.msg, res.sendingEpoch, res.state)`. -/
 theorem sendRel_of_braid (hB : BridgeObligations) (s : States) (n : ℕ) (σ : BState)
     (hreach : ReachParty s n) (hσ : Refines s σ) (hep : s.epochOf.val + 1 < 2 ^ 64)
@@ -93,9 +104,9 @@ theorem sendRel_of_braid (hB : BridgeObligations) (s : States) (n : ℕ) (σ : B
         · exact Subtype.ext hk.2.symm
     · rw [hse]; rfl
 
-/-- Let `K` be 3, 5, 30 or 36, and let `EncRel K hK hKN codec enc es`. Then
-`codePrims.nextChunk enc = (c, enc')` for some `c` and `enc'` with
-`es.nextChunk.1 = chunkOfCode c` and `EncRel K hK hKN codec enc' es.nextChunk.2`. -/
+/-- If `K` is 3, 5, 30 or 36 and `EncRel K hK hKN codec enc es`, then `codePrims.nextChunk enc`
+returns a chunk `c` with `chunkOfCode c = es.nextChunk.1` and an encoder related to
+`es.nextChunk.2` by `EncRel`. -/
 theorem encStep {M : Type} (K : ℕ) (hK : 0 < K) (hKN : K ≤ 2 ^ 16)
     (codec : L2.Codec M K) (hKadm : K = 3 ∨ K = 5 ∨ K = 30 ∨ K = 36)
     (enc : encoding.polynomial.PolyEncoder) (es : EncoderState M L2.Sym)
@@ -109,9 +120,9 @@ theorem encStep {M : Type} (K : ℕ) (hK : 0 < K) (hKN : K ≤ 2 ^ 16)
   simp only [EncoderState.nextChunk, hecp]
   exact hc.symm
 
-/-- Let `ChunkedRel σ st`, and let `st` be neither `keysUnsampled` nor `headerReceived`. Then
-`Chunked.send` on `st` is `pure res` for some `res`, and `SendAgree (BraidModel.send codePrims σ r) res`
-for every `r`. -/
+/-- If `ChunkedRel σ st` and `st` is neither `keysUnsampled` nor `headerReceived`, then
+`Chunked.send` on `st` is `pure res` for some `res` with
+`SendAgree (BraidModel.send codePrims σ r) res` for every `r`. -/
 theorem braid_send_pure (σ : BState) (st : SMState)
     (hrel : ChunkedRel σ st) (hs : ¬ (∃ c, st = .keysUnsampled c) ∧ ¬ ∃ c d, st = .headerReceived c d) :
     ∃ res, SPQR.Chunked.send codeParams codeAuth st = pure res ∧

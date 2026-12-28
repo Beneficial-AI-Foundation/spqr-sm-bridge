@@ -7,12 +7,24 @@ import SpqrBridge.Relation.ChunkedRecvAll
 import SpqrBridge.Relation.ChunkedSend
 
 /-!
-# `send_chunked`: every send arm
+# The send relation
 
-The bytes that a send asks for (`sendLen_of_refines`), the two sampling arms (`keysUnsampled`,
-`headerReceived`), the coupling of the code's send with
-`Chunked.send` (`send_chunked`), and the relation of the initial states (`ra_initA`,
-`ra_initB`).
+Transition numbers refer to the state machine of ML-KEM Braid §2.5.
+
+## Main results
+
+* `send_chunked`: if `BridgeObligations` holds and `RA s st` for a reachable code state `s` with
+  `s.epochOf.val + 1 < 2⁶⁴`, then the code's send and the send of `SPQR.Chunked` are coupled by
+  `SendRel RA RM`.
+* `ra_initA`, `ra_initB`: the initial states are related by `RA`.
+
+## Proof
+
+* `sendLen_of_refines`, `seedLen_of_chunkedRel`: both sends ask for the same number of random
+  bytes, 64 in `keysUnsampled`, 32 in `headerReceived` and 0 otherwise.
+* With 64 or 32 bytes, both sends sample them with `sampleB`, and the coupling is the identity on
+  the sample (`keysUnsampled_agree`, `headerReceived_agree`).
+* With 0 bytes, both sends are pure (`braid_send_pure`).
 -/
 
 namespace SpqrBridge
@@ -22,9 +34,8 @@ open ErasureCodePayload.Streaming
 open OracleSpec OracleComp ENNReal
 open OracleComp.ProgramLogic OracleComp.ProgramLogic.Relational
 
-/-- Let `0 < K ≤ 2 ^ 15`, let `f : ByteForm M K`, and let `l = (f.toBytes p).1`. Then `EncRel`
-relates `codePrims.encode l` and the secure-messaging encoder that `EncoderState.init` builds
-from `p`. -/
+/-- If `0 < K ≤ 2¹⁵` and `l` is the bytes of `p` in the byte form `f`, then `EncRel` relates
+`codePrims.encode l` and the encoder `EncoderState.init` of `p`. -/
 theorem encRel_init {M : Type} {K : ℕ} (hK : 0 < K) (hKN : K ≤ 2 ^ 16) (hK15 : K ≤ 2 ^ 15)
     (f : ByteForm M K) (p : M) (l : Bytes) (hl : (f.toBytes p).1 = l) :
     EncRel K hK hKN (codecOf f) (codePrims.encode l)
@@ -33,19 +44,18 @@ theorem encRel_init {M : Type} {K : ℕ} (hK : 0 < K) (hKN : K ≤ 2 ^ 16) (hK15
   have h := codePrims_encode f hK15 p
   exact ⟨rfl, h.1, by rw [h.2]; rfl⟩
 
-/-- `seedLen σ` is 64 for `keysUnsampled`, 32 for `headerReceived`, and 0 for each other
-state. -/
+/-- The seed length of `σ`: 64 in `keysUnsampled`, 32 in `headerReceived`, and 0 otherwise. -/
 def seedLen : BState → ℕ
   | .keysUnsampled .. => 64
   | .headerReceived .. => 32
   | _ => 0
 
-/-- Let `Refines s σ`. Then `sendLen s = seedLen σ`. -/
+/-- If `s` refines `σ`, then `sendLen s = seedLen σ`. -/
 theorem sendLen_of_refines (s : States) (σ : BState) (h : Refines s σ) : sendLen s = seedLen σ := by
   cases s <;> cases σ <;> first | rfl | exact absurd h (by simp [Refines])
 
-/-- Let `ChunkedRel σ st`. Then `seedLen σ` is 64 if `st` is `keysUnsampled`, 32 if `st` is
-`headerReceived`, and 0 for each other `st`. -/
+/-- If `ChunkedRel σ st`, then `seedLen σ` is 64 if `st` is `keysUnsampled`, 32 if `st` is
+`headerReceived`, and 0 otherwise. -/
 theorem seedLen_of_chunkedRel (σ : BState) (st : SMState) (h : ChunkedRel σ st) :
     seedLen σ = match st with
       | .keysUnsampled .. => 64
@@ -54,11 +64,8 @@ theorem seedLen_of_chunkedRel (σ : BState) (st : SMState) (h : ChunkedRel σ st
   obtain ⟨-, hst⟩ := h
   cases σ <;> cases st <;> first | rfl | exact absurd hst (by simp [SameState])
 
-/-- Let `pk := (keyGenOf t).1`, `hdr := pk.1.1`, `tag := codeAuth.macHeader a ep hdr` and
-`ch := (EncoderState.init codeParams.ecpHdr (hdr, tag)).nextChunk`. Then `keysUnsampledOut ep a t`
-is `⟨⟨ep, .hdr ch.1⟩, ep - 1, none, .keysSampled ⟨ep, a, pk, (keyGenOf t).2⟩ ch.2⟩`. This is the
-value of `Chunked.send` in `keysUnsampled ⟨ep, a⟩` when key generation samples `t`
-(`send_keysUnsampled_eq`). -/
+/-- The result of `Chunked.send` in `keysUnsampled ⟨ep, a⟩` with key generation seed `t`: the
+first header chunk at epoch `ep`, no key, and the state `keysSampled`. -/
 noncomputable def keysUnsampledOut (ep : ℕ) (a : Auth) (t : B 64) :
     SPQR.Chunked.SendResult codeParams BraidModel.Auth :=
   let pk := (keyGenOf t).1
@@ -76,8 +83,8 @@ theorem send_keysUnsampled_eq (ep : ℕ) (a : Auth) :
     codeDet, keysUnsampledOut, bind_assoc, pure_bind]
   rfl
 
-/-- Let `ChunkedRel σ (.keysUnsampled ⟨ep, a⟩)` and `ep < 2 ^ 64`. Then, for every `t : B 64`,
-`SendAgree (BraidModel.send codePrims σ t.1) (keysUnsampledOut ep a t)`. This is transition (1). -/
+/-- Transition (1): if `ChunkedRel σ (.keysUnsampled ⟨ep, a⟩)` and `ep < 2⁶⁴`, then for every
+`t : B 64`, `SendAgree (BraidModel.send codePrims σ t.1) (keysUnsampledOut ep a t)`. -/
 theorem keysUnsampled_agree (ep : ℕ) (a : Auth) (σ : BState)
     (hrel : ChunkedRel σ (.keysUnsampled ⟨ep, a⟩)) (h64 : ep < 2 ^ 64) (t : B 64) :
     SendAgree (BraidModel.send codePrims σ t.1) (keysUnsampledOut ep a t) := by
@@ -97,12 +104,8 @@ theorem keysUnsampled_agree (ep : ℕ) (a : Auth) (σ : BState)
   exact ⟨⟨hmk, rfl, rfl, (fit_of_length h1).symm, (fit_of_length h2).symm,
     (fit_of_length h3).symm, hrel'⟩, rfl, hc, rfl, rfl⟩
 
-/-- Let `o := encaps1Of hdr t`, `ik := codeParams.kdfOK o.2.2 ep` and
-`ch := (EncoderState.init codeParams.ecpCt1 o.2.1).nextChunk`, and let
-`st := ⟨ep, codeAuth.update a ep ik, hdr, o.1, o.2.1⟩`. Then `headerReceivedOut ep a hdr dec t`
-is `⟨⟨ep, .ct1 ch.1⟩, ep - 1, some (ep, ik), .ct1Sampled st ch.2 dec⟩`. This is the value of
-`Chunked.send` in `headerReceived ⟨ep, a, hdr⟩ dec` when `Encaps1` samples `t`
-(`send_headerReceived_eq`). -/
+/-- The result of `Chunked.send` in `headerReceived ⟨ep, a, hdr⟩ dec` with `Encaps1` seed `t`: the
+first `ct1` chunk at epoch `ep`, the epoch key from `KDF_OK`, and the state `ct1Sampled`. -/
 noncomputable def headerReceivedOut (ep : ℕ) (a : Auth) (hdr : B 64)
     (dec : encoding.polynomial.PolyDecoder) (t : B 32) :
     SPQR.Chunked.SendResult codeParams BraidModel.Auth :=
@@ -121,9 +124,9 @@ theorem send_headerReceived_eq (ep : ℕ) (a : Auth) (hdr : B 64)
   simp only [SPQR.Chunked.send, SPQR.CtSender.sendCt1, SPQR.Parameters.encaps1, codeParams,
     codeDet, headerReceivedOut, bind_assoc, pure_bind]
 
-/-- Let `ChunkedRel σ (.headerReceived ⟨ep, a, hdr⟩ dec)` and `ep < 2 ^ 64`. Then, for every
-`t : B 32`, `SendAgree (BraidModel.send codePrims σ t.1) (headerReceivedOut ep a hdr dec t)`. This is
-transition (7). -/
+/-- Transition (7): if `ChunkedRel σ (.headerReceived ⟨ep, a, hdr⟩ dec)` and `ep < 2⁶⁴`, then for
+every `t : B 32`, `SendAgree (BraidModel.send codePrims σ t.1) (headerReceivedOut ep a hdr dec t)`.
+-/
 theorem headerReceived_agree (ep : ℕ) (a : Auth) (hdr : B 64)
     (dec : encoding.polynomial.PolyDecoder) (σ : BState)
     (hrel : ChunkedRel σ (.headerReceived ⟨ep, a, hdr⟩ dec)) (h64 : ep < 2 ^ 64) (t : B 32) :
@@ -150,12 +153,9 @@ theorem headerReceived_agree (ep : ℕ) (a : Auth) (hdr : B 64)
   · show _ = some (e, (codeParams.kdfOK (encaps1Of hdr t).2.2 e).1)
     rw [hik]
 
-/-- Assume `BridgeObligations`. Let `ReachParty s n`, `s.epochOf.val + 1 < 2 ^ 64` and
-`RA s st`.
-Then `RelTriple (codeSendA s) ((smScheme sampleInitKey).sendA st) (SendRel RA RM)`.
-
-If `sendLen s` is 64 or 32, both computations sample with `sampleB (sendLen s)`, and the coupling
-is the identity on the sample. If `sendLen s = 0`, both computations are pure. -/
+/-- If `BridgeObligations` holds, `s` is reachable with `n` sends, `s.epochOf.val + 1 < 2⁶⁴` and
+`RA s st`, then `codeSendA s` and `(smScheme sampleInitKey).sendA st` are coupled by
+`SendRel RA RM`. -/
 -- ANCHOR: send_chunked
 theorem send_chunked (hB : BridgeObligations) (sampleInitKey : ProbComp InitKey) (s : States)
     (n : ℕ) (st : SMState) (hreach : ReachParty s n) (hep : s.epochOf.val + 1 < 2 ^ 64)

@@ -8,14 +8,19 @@ import SpqrBridge.Obligations.CodeContracts
 import SpqrBridge.Relation.ChunkedFacts
 
 /-!
-# The receive arms of `Braid` → `Chunked`
+# The receive arms of the relation
 
-`recvRel_of_braid` reduces the one-sided receive obligation `RecvRel RA` to a step of the
-abstract machine: when `Chunked.recv` accepts, `BraidModel.receive` accepts with a related state and
-the same key. The code side then follows from the `BridgeObligations` field `recv_complete` and
-the theorem `codeRecv_key_length`.
+For a code message `msg`, a message `msg'` of `SPQR.Chunked` and a result `r` of `Chunked.recv`,
+`σ` *accepts* `r` if `BraidModel.receive codePrims σ (absMsg msg)` returns a state `σ'` with
+`ChunkedRel σ' r.state` and the key of `r`, and `r.receivingEpoch = msg'.epoch - 1`.
 
-Each `recv_*` theorem proves that machine step for one arm of `Chunked.recv`.
+`recvRel_of_braid` reduces `RecvRel RA` to this step. Each `recv_*` theorem gives it for one arm:
+`ChunkedRel σ st` for a state `st` at epoch `ep`, `RM msg msg'`, `msg'.epoch = ep`, a payload of
+`msg` of the given type, and `Chunked.recv st msg' = .ok r`. Then `σ` accepts `r`. The arms for
+`ekSentCt1Received`, `noHeaderReceived`, `ct1Sampled` with an `EkCt1Ack` payload,
+`ct1Acknowledged` and `ekReceivedCt1Sampled` also assume `ep < 2⁶⁴`. Transition numbers refer to
+the state machine of ML-KEM Braid §2.5, and `Deviation` names the places where the code differs
+from it.
 -/
 
 namespace SpqrBridge
@@ -23,10 +28,14 @@ namespace SpqrBridge
 open Aeneas Aeneas.Std Result spqr spqr.v1.chunked.states BraidModel
 open ErasureCodePayload.Streaming
 
-/-- Let `s` be reachable and refine `σ`, let `msg` be a message that the other party sent in the
-same run, with epoch headroom, and let the messages be related. Assume that whenever `Chunked.recv` accepts, `BraidModel.receive` accepts with a related
-state, the same key and the report `msg'.epoch - 1`. Then the code's receive and
-secure-messaging's receive are related by `RecvRel RA`. -/
+/-- Let `s` be a code state and `σ` a `BraidModel` state. Assume:
+
+* `BridgeObligations`;
+* `s` is reachable with `n` sends and refines `σ`, and the other party sent `msg` in that run;
+* `msg.epoch.val + 1 < 2⁶⁴` and `RM msg msg'`;
+* `σ` accepts every result `r` with `Chunked.recv st msg' = .ok r`.
+
+Then `RecvRel RA` relates `recvStep s msg` and `SPQR.recvSCKA codeParams codeAuth st msg'`. -/
 theorem recvRel_of_braid (hB : BridgeObligations) (s : States) (n : ℕ) (σ : BState)
     (st : SMState) (msg : Message) (msg' : SPQR.Chunked.Message L2.Sym)
     (hreach : ReachRecv s msg n) (hσ : Refines s σ) (hep : msg.epoch.val + 1 < 2 ^ 64)
@@ -66,8 +75,9 @@ theorem recvRel_of_braid (hB : BridgeObligations) (s : States) (n : ℕ) (σ : B
           · exact Subtype.ext hkey.2.symm
       · rw [hepr, hRM.1]
 
-/-- `EkSender.recvCt2` over the code's parameters: decapsulate, derive the epoch key, update the
-authenticator and compare the tag with the recomputed MAC. -/
+/-- `EkSender.recvCt2` over `codeParams` derives the epoch key from `Decaps` and updates the
+authenticator. If `tag` is the MAC of `c1 ++ c2`, it returns the key and a state at epoch
+`ep + 1`, and otherwise `none`. -/
 theorem recvCt2_code (ep : ℕ) (a : Auth) (sk : B 2400) (c1 : B 960) (c2 : B 128) (tag : B 32) :
     SPQR.EkSender.recvCt2 codeParams codeAuth
       (⟨ep, a, sk, c1⟩ : SPQR.EkSender.EkSentCt1Received codeParams Auth) c2 tag =
@@ -82,10 +92,9 @@ theorem recvCt2_code (ep : ℕ) (a : Auth) (sk : B 2400) (c1 : B 960) (c2 : B 12
   simp only [SPQR.EkSender.recvCt2, hd]
   exact if_congr (by simp only [codeAuth, decide_eq_true_eq]; rfl) rfl rfl
 
-/-- The `ct2` arm in `ekSentCt1Received` (transitions (4)–(5) of §2.5): when `Chunked.recv`
-accepts a `ct2` chunk at the state's epoch, `BraidModel.receive` accepts with a related state, the same
-key and the report `epoch - 1`. This covers the decoder that completes, with its key output, its
-epoch advance and its MAC check, and the decoder that does not. -/
+/-- If `σ` is related to an `ekSentCt1Received` state at epoch `ep < 2⁶⁴`, the related messages
+carry a `ct2` chunk at `ep` and `Chunked.recv` returns `.ok r`, then `σ` accepts `r`. This covers
+transitions (4) and (5). -/
 theorem recv_ekSentCt1Received_ct2 (σ : BState) (ep : ℕ) (a : Auth)
     (sk : B 2400) (c1 : B 960) (dec : encoding.polynomial.PolyDecoder)
     (msg : Message) (msg' : SPQR.Chunked.Message L2.Sym) (c : encoding.Chunk)
@@ -151,8 +160,9 @@ theorem recv_ekSentCt1Received_ct2 (σ : BState) (ep : ℕ) (a : Auth)
     · simp only [hm, ↓reduceIte] at hr
       cases hr
 
-/-- The `ct1` arm in `keysSampled` (transition (2)): the first `ct1` chunk starts the `ct1`
-decoder and the `ek` encoder. -/
+/-- If `σ` is related to a `keysSampled` state, the related messages carry a `ct1` chunk at the
+state's epoch and `Chunked.recv` returns `.ok r`, then `σ` accepts `r`. This covers transition
+(2). -/
 theorem recv_keysSampled_ct1 (σ : BState) (ep : ℕ) (a : Auth) (pk : PK)
     (sk : B 2400) (es : EncoderState (B 64 × B 32) L2.Sym)
     (msg : Message) (msg' : SPQR.Chunked.Message L2.Sym) (c : encoding.Chunk)
@@ -185,8 +195,9 @@ theorem recv_keysSampled_ct1 (σ : BState) (ep : ℕ) (a : Auth) (pk : PK)
   have henc := codePrims_encode (bytesForm 36) (by decide) pk.1.2
   exact ⟨_, rfl, ⟨hmk, rfl, rfl, rfl, hsa.symm, hwf', rfl, henc.1, henc.2⟩, trivial⟩
 
-/-- The `ct1` arm in `headerSent` (transition (3)): a `ct1` chunk that completes or does not
-complete the decoder. -/
+/-- If `σ` is related to a `headerSent` state, the related messages carry a `ct1` chunk at the
+state's epoch and `Chunked.recv` returns `.ok r`, then `σ` accepts `r`. This covers transition
+(3). -/
 theorem recv_headerSent_ct1 (σ : BState) (ep : ℕ) (a : Auth) (sk : B 2400)
     (es : EncoderState (B (32 * 36)) L2.Sym) (dec : encoding.polynomial.PolyDecoder)
     (msg : Message) (msg' : SPQR.Chunked.Message L2.Sym) (c : encoding.Chunk)
@@ -225,8 +236,9 @@ theorem recv_headerSent_ct1 (σ : BState) (ep : ℕ) (a : Auth) (sk : B 2400)
     subst hr
     exact ⟨_, rfl, ⟨hmk, rfl, rfl, rfl, rfl, henc⟩, rfl⟩
 
-/-- The `ct2` arm in `ct1Received` (transition (4)): the first `ct2` chunk starts the `ct2`
-decoder. -/
+/-- If `σ` is related to a `ct1Received` state, the related messages carry a `ct2` chunk at the
+state's epoch and `Chunked.recv` returns `.ok r`, then `σ` accepts `r`. This covers transition
+(4). -/
 theorem recv_ct1Received_ct2 (σ : BState) (ep : ℕ) (a : Auth) (sk : B 2400)
     (c1 : B 960) (es : EncoderState (B (32 * 36)) L2.Sym)
     (msg : Message) (msg' : SPQR.Chunked.Message L2.Sym) (c : encoding.Chunk)
@@ -259,7 +271,8 @@ theorem recv_ct1Received_ct2 (σ : BState) (ep : ℕ) (a : Auth) (sk : B 2400)
     codePrims_decoderNew 5 (by decide) ct2Codec, hca]
   exact ⟨_, rfl, ⟨hmk, rfl, rfl, rfl, rfl, hsa.symm, hwf'⟩, trivial⟩
 
-/-- `CtSender.recvHeader` over the code's parameters: compare the tag with the recomputed MAC. -/
+/-- `CtSender.recvHeader` over `codeParams` accepts `hdr` if `tag` is its MAC, and otherwise
+returns `none`. -/
 theorem recvHeader_code (ep : ℕ) (a : Auth) (hdr : B 64) (tag : B 32) :
     SPQR.CtSender.recvHeader codeParams codeAuth
       (⟨ep, a⟩ : SPQR.CtSender.NoHeaderReceived Auth) hdr tag =
@@ -267,8 +280,9 @@ theorem recvHeader_code (ep : ℕ) (a : Auth) (hdr : B 64) (tag : B 32) :
   simp only [SPQR.CtSender.recvHeader]
   exact if_congr (by simp only [codeAuth, decide_eq_true_eq]) rfl rfl
 
-/-- The `hdr` arm in `noHeaderReceived` (transition (6)): a header chunk that completes or does
-not complete the decoder, with the header MAC check. -/
+/-- If `σ` is related to a `noHeaderReceived` state at epoch `ep < 2⁶⁴`, the related messages
+carry a header chunk at `ep` and `Chunked.recv` returns `.ok r`, then `σ` accepts `r`. This covers
+transition (6). -/
 theorem recv_noHeaderReceived_hdr (σ : BState) (ep : ℕ) (a : Auth)
     (dec : encoding.polynomial.PolyDecoder)
     (msg : Message) (msg' : SPQR.Chunked.Message L2.Sym) (c : encoding.Chunk)
@@ -323,8 +337,7 @@ theorem recv_noHeaderReceived_hdr (σ : BState) (ep : ℕ) (a : Auth)
     · simp only [hm, ↓reduceIte] at hr
       cases hr
 
-/-- `Encaps2` on a 2080-byte state and a 1152-byte vector returns 128 bytes. (From the
-contracts `encaps2_ok` and `encaps2_agree`.) -/
+/-- `Encaps2` on a 2080-byte state and a 1152-byte vector returns 128 bytes. -/
 theorem codePrims_encaps2_length (es hdr ek : Bytes) (hes : es.length = 2080)
     (hek : ek.length = 1152) : (codePrims.encaps2 es hdr ek).length = 128 := by
   have hmax := L2.usize_max_ge
@@ -338,8 +351,8 @@ theorem codePrims_encaps2_length (es hdr ek : Bytes) (hes : es.length = 2080)
   rw [this.1]
   exact this.2
 
-/-- The state that completes stage two (transitions (9), (11), (12)) is related to the `Braid`
-state with the `ct2` encoder. -/
+/-- If `ep < 2⁶⁴` and the MAC key of `a` has 32 bytes, then the state `Chunked.completeCt2` of
+transitions (9), (11) and (12) is related to `ct2Sampled` with the encoder `ct2Encoder`. -/
 theorem completeCt2_rel (ep : ℕ) (a : Auth) (hdr : B 64) (es : B 2080) (c1 : B 960)
     (vec : B 1152) (h64 : ep < 2 ^ 64) (hmk : a.macKey.length = 32) :
     ChunkedRel (.ct2Sampled ep a (ct2Encoder codePrims ep a es.1 c1.1 hdr.1 vec.1))
@@ -358,14 +371,17 @@ theorem completeCt2_rel (ep : ℕ) (a : Auth) (hdr : B 64) (es : B 2080) (c1 : B
   rw [e1] at henc
   exact ⟨hmk, rfl, rfl, rfl, henc.1, henc.2⟩
 
-/-- `CtSender.recvEk` over the code's parameters: the code's `ek` check. -/
+/-- `CtSender.recvEk` over `codeParams` accepts `vec` if `codePrims.ekMatches hdr.1 vec.1`, and
+otherwise returns `none`. -/
 theorem recvEk_code (ep : ℕ) (a : Auth) (hdr : B 64) (es : B 2080) (c1 : B 960)
     (vec : B 1152) :
     SPQR.CtSender.recvEk codeParams
       (⟨ep, a, hdr, es, c1⟩ : SPQR.CtSender.Ct1Sent codeParams Auth) vec =
     if codePrims.ekMatches hdr.1 vec.1 then some ⟨ep, a, hdr, es, c1, vec⟩ else none := rfl
 
-/-- The `ek` arm in `ct1Sampled` (transition (10)), with the `ek` check. -/
+/-- If `σ` is related to a `ct1Sampled` state, the related messages carry an `ek` chunk at the
+state's epoch and `Chunked.recv` returns `.ok r`, then `σ` accepts `r`. This covers transition
+(10). -/
 theorem recv_ct1Sampled_ek (σ : BState) (ep : ℕ) (a : Auth) (hdr : B 64)
     (es : B 2080) (c1 : B 960) (ecs : EncoderState (B (32 * 30)) L2.Sym)
     (dec : encoding.polynomial.PolyDecoder)
@@ -412,7 +428,9 @@ theorem recv_ct1Sampled_ek (σ : BState) (ep : ℕ) (a : Auth) (hdr : B 64)
     · simp only [hm, ↓reduceIte, Bool.false_eq_true] at hr
       cases hr
 
-/-- The `ekCt1Ack` arm in `ct1Sampled` (transitions (8), (9)). -/
+/-- If `σ` is related to a `ct1Sampled` state at epoch `ep < 2⁶⁴`, the related messages carry an
+`ekCt1Ack` chunk at `ep` and `Chunked.recv` returns `.ok r`, then `σ` accepts `r`. This covers
+transitions (8) and (9). -/
 theorem recv_ct1Sampled_ekCt1Ack (σ : BState) (ep : ℕ) (a : Auth) (hdr : B 64)
     (es : B 2080) (c1 : B 960) (ecs : EncoderState (B (32 * 30)) L2.Sym)
     (dec : encoding.polynomial.PolyDecoder)
@@ -460,8 +478,9 @@ theorem recv_ct1Sampled_ekCt1Ack (σ : BState) (ep : ℕ) (a : Auth) (hdr : B 64
     · simp only [hm, ↓reduceIte, Bool.false_eq_true] at hr
       cases hr
 
-/-- The `ek` and `ekCt1Ack` arms in `ct1Acknowledged` (transition (11) and
-`Deviation.lateEkChunk`). -/
+/-- If `σ` is related to a `ct1Acknowledged` state at epoch `ep < 2⁶⁴`, the related messages carry
+an `ek` or `ekCt1Ack` chunk at `ep` and `Chunked.recv` returns `.ok r`, then `σ` accepts `r`. This
+covers transition (11) and `Deviation.lateEkChunk`. -/
 theorem recv_ct1Acknowledged_ek (σ : BState) (ep : ℕ) (a : Auth) (hdr : B 64)
     (es : B 2080) (c1 : B 960) (dec : encoding.polynomial.PolyDecoder)
     (msg : Message) (msg' : SPQR.Chunked.Message L2.Sym) (c : encoding.Chunk)
@@ -509,8 +528,10 @@ theorem recv_ct1Acknowledged_ek (σ : BState) (ep : ℕ) (a : Auth) (hdr : B 64)
        · simp only [hm, ↓reduceIte, Bool.false_eq_true] at hr
          cases hr)
 
-/-- The `ct1Ack` and `ekCt1Ack` arms in `ekReceivedCt1Sampled` (transition (12) and
-`Deviation.ct1AckAccepted`). -/
+/-- If `σ` is related to an `ekReceivedCt1Sampled` state at epoch `ep < 2⁶⁴`, the code message
+carries `Ct1Ack true` or an `EkCt1Ack` chunk, and `Chunked.recv` on the related message at `ep`
+returns `.ok r`, then `σ` accepts `r`. This covers transition (12) and
+`Deviation.ct1AckAccepted`. -/
 theorem recv_ekReceivedCt1Sampled_ack (σ : BState) (ep : ℕ) (a : Auth) (hdr : B 64)
     (es : B 2080) (c1 : B 960) (vec : B 1152) (ecs : EncoderState (B (32 * 30)) L2.Sym)
     (msg : Message) (msg' : SPQR.Chunked.Message L2.Sym)
@@ -540,8 +561,14 @@ theorem recv_ekReceivedCt1Sampled_ack (σ : BState) (ep : ℕ) (a : Auth) (hdr :
       ite_false, BraidModel.receiveEq] <;>
     exact ⟨_, rfl, completeCt2_rel ep' a' hdr es c1 vec h64 hmk, trivial⟩
 
-/-- The one-sided receive relation for a `ct2` chunk in
-`ekSentCt1Received`. -/
+/-- Let `st` be the state `ekSentCt1Received ⟨ep, a, sk, c1⟩ dec`. Assume:
+
+* `BridgeObligations`;
+* `s` is reachable with `n` sends, and the other party sent `msg` in that run;
+* `msg.epoch.val + 1 < 2⁶⁴`, `RA s st` and `RM msg msg'`;
+* `msg` carries a `ct2` chunk and `msg'.epoch = ep`.
+
+Then `RecvRel RA` relates `recvStep s msg` and `SPQR.recvSCKA codeParams codeAuth st msg'`. -/
 theorem recvRel_ekSentCt1Received_ct2 (hB : BridgeObligations) (s : States) (n : ℕ) (ep : ℕ)
     (a : Auth) (sk : B 2400) (c1 : B 960) (dec : encoding.polynomial.PolyDecoder)
     (msg : Message) (msg' : SPQR.Chunked.Message L2.Sym) (c : encoding.Chunk)

@@ -6,11 +6,20 @@ Authors: Beneficial AI Foundation
 import SpqrBridge.Relation.ChunkedRecv
 
 /-!
-# `receive_chunked`: every receive arm
+# The receive relation
 
-`chunked_recv_braid` covers every arm of `Chunked.recv`: stale messages, the successor epoch in
-`ct2Sampled`, the arms of `ChunkedRecv.lean`, and the messages that both machines ignore.
-`receive_chunked` is the one-sided obligation `RecvRel RA` of the transfer.
+`BraidAccepts σ msg msg' r` states that `BraidModel.receive codePrims σ (absMsg msg)` returns a
+state `σ'` with `ChunkedRel σ' r.state` and the key of `r`, and that
+`r.receivingEpoch = msg'.epoch - 1`.
+
+`chunked_recv_braid`: if `s` refines `σ`, `ChunkedRel σ st`, `RM msg msg'` and
+`Chunked.recv st msg' = .ok r`, then `BraidAccepts σ msg msg' r`. This covers every arm of
+`Chunked.recv`: a message from an earlier epoch, the next epoch in `ct2Sampled`, the arms at the
+state's epoch, and the messages that both machines ignore.
+
+`receive_chunked`: if `BridgeObligations` holds, `s` is reachable with `n` sends, the other party
+sent `msg` in that run, `msg.epoch.val + 1 < 2⁶⁴`, `RA s st` and `RM msg msg'`, then `RecvRel RA`
+relates the code's receive and the receive of `SPQR.Chunked`.
 -/
 
 namespace SpqrBridge
@@ -24,15 +33,16 @@ theorem SameState.epoch {σ : BState} {st : SMState} (h : SameState σ st) :
   cases σ <;> cases st <;> simp only [SameState] at h <;>
     simp only [State.epoch, SPQR.Chunked.PartyState.epoch, h.1]
 
-/-- The goal of every receive arm: `BraidModel.receive` accepts with a related state, the same key and
-the report `msg'.epoch - 1`. -/
+/-- `BraidModel.receive codePrims σ (absMsg msg)` returns a state `σ'` with `ChunkedRel σ' r.state`
+and the key of `r`, and `r.receivingEpoch = msg'.epoch - 1`. -/
 def BraidAccepts (σ : BState) (msg : Message) (msg' : SPQR.Chunked.Message L2.Sym)
     (r : SPQR.Chunked.RecvResult codeParams BraidModel.Auth) : Prop :=
   ∃ σ', BraidModel.receive codePrims σ (absMsg msg) =
       some (σ', r.outputKey.map fun k => (k.1, k.2.1)) ∧
     ChunkedRel σ' r.state ∧ r.receivingEpoch = msg'.epoch - 1
 
-/-- A message that both machines ignore. -/
+/-- If `ChunkedRel σ st`, `BraidModel.receive` ignores `absMsg msg` in `σ`, and `r` keeps `st`
+with no key and receiving epoch `msg'.epoch - 1`, then `BraidAccepts σ msg msg' r`. -/
 theorem ignore_case {σ : BState} {st : SMState} {msg : Message}
     {msg' : SPQR.Chunked.Message L2.Sym} {r : SPQR.Chunked.RecvResult codeParams BraidModel.Auth}
     (hrel : ChunkedRel σ st) (hbr : BraidModel.receive codePrims σ (absMsg msg) = some (σ, none))
@@ -46,9 +56,10 @@ theorem receive_of_lt' (P : CodePrims) {σ : BState} {m : Msg encoding.Chunk}
     simp only [BraidModel.receive, State.epoch, gt_iff_lt, h, Nat.lt_asymm h, ↓reduceIte,
       Nat.ne_of_lt (Nat.lt_succ_of_lt h)]
 
+-- The macro uses the local hypotheses `hrel`, `hRM`, `hr`, `hep : msg'.epoch = _`,
+-- `hme : (absMsg msg).epoch = σ.epoch` and `hm : msg.payload = _`.
 set_option hygiene false in
-/-- Close an arm that both machines ignore at the state's epoch. Needs `hrel`, `hRM`, `hr`,
-`hep : msg'.epoch = _`, `hme : (absMsg msg).epoch = σ.epoch` and `hm : msg.payload = _`. -/
+/-- Prove `BraidAccepts` for a message at the state's epoch that both machines ignore. -/
 local macro "recv_ignore" : tactic => `(tactic| (
   obtain ⟨ep', pay'⟩ := msg'
   have hpr := hRM.2
@@ -65,7 +76,8 @@ local macro "recv_ignore" : tactic => `(tactic| (
     rcases σ with _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ <;> simp only [SameState] at hs
     simp only [absMsg, hm, BraidModel.receiveEq]))
 
-/-- Every arm of `Chunked.recv` at the state's epoch. -/
+/-- If `ChunkedRel σ st`, `RM msg msg'`, `msg'.epoch = st.epoch < 2⁶⁴` and
+`Chunked.recv st msg' = .ok r`, then `BraidAccepts σ msg msg' r`. -/
 theorem chunked_recv_braid_eq (σ : BState) (st : SMState) (msg : Message)
     (msg' : SPQR.Chunked.Message L2.Sym) (hrel : ChunkedRel σ st) (hRM : RM msg msg')
     (hep : msg'.epoch = st.epoch) (h64 : st.epoch < 2 ^ 64)
@@ -106,8 +118,8 @@ theorem chunked_recv_braid_eq (σ : BState) (st : SMState) (msg : Message)
       hep h64 r hr
   all_goals recv_ignore
 
-/-- Every arm of `Chunked.recv`: when it accepts, `BraidModel.receive` accepts with a related state, the
-same key and the report `msg'.epoch - 1`. -/
+/-- If `s` refines `σ`, `ChunkedRel σ st`, `RM msg msg'` and `Chunked.recv st msg' = .ok r`, then
+`BraidAccepts σ msg msg' r`. -/
 theorem chunked_recv_braid (s : States) (σ : BState) (st : SMState)
     (msg : Message) (msg' : SPQR.Chunked.Message L2.Sym) (hσ : Refines s σ)
     (hrel : ChunkedRel σ st) (hRM : RM msg msg')
@@ -137,11 +149,9 @@ theorem chunked_recv_braid (s : States) (σ : BState) (st : SMState)
       simp only [BraidModel.receive, hme, hn, ↓reduceIte, Option.map_none]
     · simp only [hn, ↓reduceIte, reduceCtorEq] at hr
 
-/-- `receive_chunked`, the one-sided receive obligation of the transfer: for a reachable code
-state related to a secure-messaging state, and related messages with epoch headroom, where the
-code message was sent by the other party in the same run, the code's
-receive and secure-messaging's receive are related by `RecvRel RA`. It uses the
-`BridgeObligations` field `recv_complete` and the theorem `codeRecv_key_length`. -/
+/-- If `BridgeObligations` holds, `s` is reachable with `n` sends, the other party sent `msg` in
+that run, `msg.epoch.val + 1 < 2⁶⁴`, `RA s st` and `RM msg msg'`, then `RecvRel RA` relates
+`recvStep s msg` and `SPQR.recvSCKA codeParams codeAuth st msg'`. -/
 -- ANCHOR: receive_chunked
 theorem receive_chunked (hB : BridgeObligations) (s : States) (n : ℕ) (st : SMState)
     (msg : Message) (msg' : SPQR.Chunked.Message L2.Sym) (hreach : ReachRecv s msg n)
