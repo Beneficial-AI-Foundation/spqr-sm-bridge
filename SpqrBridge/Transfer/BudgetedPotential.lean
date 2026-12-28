@@ -24,6 +24,8 @@ a receive if `nA + nB ≤ budget`.
   counted queries left;
 * `correctness_error_le_of_budgeted_steps`: under the budgeted obligations, if `adv` makes at
   most `q` send queries and `q < budget`, then `1 - Pr[correctnessExp S₁ adv = true] ≤ q · ε`.
+* `correctness_error_le_of_budgeted_transfer`: the same bound, with the obligations collected in
+  the record `BudgetedTransferObligations`.
 
 ## Proof
 
@@ -393,5 +395,82 @@ theorem correctness_error_le_of_budgeted_steps [DecidableEq I]
   refine wp_le_const_of_support _ fun stB hB => ?_
   rw [wp_map, Function.comp_def]
   exact hrun ik hik stA hA stB hB
+
+/-! ### The budgeted transfer with an obligation record -/
+
+section Budgeted
+
+variable {IK₁ StA₁ StB₁ Rho₁ Rand₁ IK₂ StA₂ StB₂ Rho₂ Rand₂ I : Type} [DecidableEq I]
+
+/-- The obligations of `TransferObligations` between `S₁` and `S₂`, with an invariant `Inv₁` of
+`S₁` that holds initially and that every query keeps. The send obligations hold on states of `Inv₁`
+with `nA + nB < budget`, and the receive obligations on states of `Inv₁` with `nA + nB ≤ budget`. -/
+-- ANCHOR: BudgetedTransferObligations
+structure BudgetedTransferObligations
+    (S₁ : SCKAScheme ProbComp IK₁ StA₁ StB₁ I Rho₁ Rand₁)
+    (S₂ : SCKAScheme ProbComp IK₂ StA₂ StB₂ I Rho₂ Rand₂)
+    (Inv₂ : IK₂ → GameState StA₂ StB₂ I Rho₂ → Prop)
+    (Inv₁ : GameState StA₁ StB₁ I Rho₁ → Prop)
+    (RA : StA₁ → StA₂ → Prop) (RB : StB₁ → StB₂ → Prop) (RM : Rho₁ → Rho₂ → Prop)
+    (budget : ℕ) : Prop where
+  init : ∀ ik₁ ∈ support S₁.initKeyGen, ∀ stA₁ ∈ support (S₁.initA ik₁),
+    ∀ stB₁ ∈ support (S₁.initB ik₁),
+      Inv₁ (initGameState stA₁ stB₁) ∧
+      ∃ ik₂ ∈ support S₂.initKeyGen, ∃ stA₂ ∈ support (S₂.initA ik₂),
+        ∃ stB₂ ∈ support (S₂.initB ik₂), RA stA₁ stA₂ ∧ RB stB₁ stB₂
+  pres : QueryImpl.PreservesInv (sckaCorrectnessImpl S₁) Inv₁
+  sendA : ∀ ik₂ (s₁ : GameState StA₁ StB₁ I Rho₁) (s₂ : GameState StA₂ StB₂ I Rho₂),
+    s₁.correct = true → Inv₁ s₁ → s₁.nA + s₁.nB < budget → GameRel RA RB RM s₁ s₂ → Inv₂ ik₂ s₂ →
+      RelTriple (S₁.sendA s₁.stA) (S₂.sendA s₂.stA) (SendRel RA RM)
+  sendB : ∀ ik₂ (s₁ : GameState StA₁ StB₁ I Rho₁) (s₂ : GameState StA₂ StB₂ I Rho₂),
+    s₁.correct = true → Inv₁ s₁ → s₁.nA + s₁.nB < budget → GameRel RA RB RM s₁ s₂ → Inv₂ ik₂ s₂ →
+      RelTriple (S₁.sendB s₁.stB) (S₂.sendB s₂.stB) (SendRel RB RM)
+  recvA : ∀ ik₂ (s₁ : GameState StA₁ StB₁ I Rho₁) (s₂ : GameState StA₂ StB₂ I Rho₂)
+    (n tsnd : ℕ) (ρ₁ : Rho₁) (ρ₂ : Rho₂),
+    s₁.correct = true → Inv₁ s₁ → s₁.nA + s₁.nB ≤ budget → GameRel RA RB RM s₁ s₂ →
+      Inv₂ ik₂ s₂ → s₁.msgB n = some (ρ₁, tsnd) → s₂.msgB n = some (ρ₂, tsnd) → RM ρ₁ ρ₂ →
+        RecvRel RA (S₁.recvA s₁.stA ρ₁) (S₂.recvA s₂.stA ρ₂)
+  recvB : ∀ ik₂ (s₁ : GameState StA₁ StB₁ I Rho₁) (s₂ : GameState StA₂ StB₂ I Rho₂)
+    (n tsnd : ℕ) (ρ₁ : Rho₁) (ρ₂ : Rho₂),
+    s₁.correct = true → Inv₁ s₁ → s₁.nA + s₁.nB ≤ budget → GameRel RA RB RM s₁ s₂ →
+      Inv₂ ik₂ s₂ → s₁.msgA n = some (ρ₁, tsnd) → s₂.msgA n = some (ρ₂, tsnd) → RM ρ₁ ρ₂ →
+        RecvRel RB (S₁.recvB s₁.stB ρ₁) (S₂.recvB s₂.stB ρ₂)
+-- ANCHOR_END: BudgetedTransferObligations
+
+/-- Let `S₁` and `S₂` be SCKA schemes with the same epoch-key type. Assume:
+
+* In the correctness game of `S₂`, `V₂` is at least one when the correctness flag is false.
+* Every initial state of `S₂` satisfies `Inv₂` for its initial key, and `V₂` is zero on it.
+* Every query of `S₂` preserves `Inv₂` and, on states satisfying it, raises the expected value of
+  `V₂` by at most `ε` for a send and by at most zero for other queries.
+* `BudgetedTransferObligations S₁ S₂ Inv₂ Inv₁ RA RB RM budget` holds for an invariant `Inv₁`
+  of `S₁`, the party-state relations `RA`, `RB` and the message relation `RM`.
+* `adv` makes at most `q` send queries and `q < budget`.
+
+Then `1 - Pr[correctnessExp S₁ adv = true] ≤ q · ε`. -/
+-- ANCHOR: correctness_error_le_of_budgeted_transfer
+theorem correctness_error_le_of_budgeted_transfer
+    (S₁ : SCKAScheme ProbComp IK₁ StA₁ StB₁ I Rho₁ Rand₁)
+    (S₂ : SCKAScheme ProbComp IK₂ StA₂ StB₂ I Rho₂ Rand₂)
+    (Inv₂ : IK₂ → GameState StA₂ StB₂ I Rho₂ → Prop) (V₂ : GameState StA₂ StB₂ I Rho₂ → ℝ≥0∞)
+    (ε : ℝ≥0∞)
+    (hV₂ : ∀ s, s.correct = false → 1 ≤ V₂ s)
+    (hinit₂ : ∀ ik ∈ support S₂.initKeyGen, ∀ stA ∈ support (S₂.initA ik),
+      ∀ stB ∈ support (S₂.initB ik), Inv₂ ik (initGameState stA stB) ∧ V₂ (initGameState stA stB) = 0)
+    (hpres₂ : ∀ ik, QueryImpl.PreservesInv (sckaCorrectnessImpl S₂) (Inv₂ ik))
+    (hstep₂ : ∀ ik (t : (sckaCorrectnessSpec Rho₂).Domain) s, Inv₂ ik s →
+      wp ((sckaCorrectnessImpl S₂ t).run s) (fun z => V₂ z.2) ≤
+        V₂ s + if isSendQuery (Rho := Rho₂) t then ε else 0)
+    (Inv₁ : GameState StA₁ StB₁ I Rho₁ → Prop)
+    (RA : StA₁ → StA₂ → Prop) (RB : StB₁ → StB₂ → Prop) (RM : Rho₁ → Rho₂ → Prop) (budget : ℕ)
+    (hobl : BudgetedTransferObligations S₁ S₂ Inv₂ Inv₁ RA RB RM budget)
+    (adv : SCKACorrectnessAdversary Rho₁) (q : ℕ) (hq : SendQueryBound adv q) (hqB : q < budget) :
+    1 - Pr{let x ← correctnessExp S₁ adv}[x = true] ≤ q * ε
+-- ANCHOR_END: correctness_error_le_of_budgeted_transfer
+    :=
+  correctness_error_le_of_budgeted_steps S₁ S₂ Inv₂ V₂ ε hV₂ hinit₂ hpres₂ hstep₂ Inv₁ RA RB RM
+    budget hobl.init hobl.pres hobl.sendA hobl.sendB hobl.recvA hobl.recvB adv q hq hqB
+
+end Budgeted
 
 end SpqrBridge

@@ -6,6 +6,7 @@ Authors: Beneficial AI Foundation
 import SpqrBridge.Code.KeyLength
 import SpqrBridge.Obligations.CodeBound
 import SpqrBridge.Relation.ChunkedFacts
+import SpqrBridge.Transfer.PotentialTransfer
 
 /-!
 # The receive arms of the relation

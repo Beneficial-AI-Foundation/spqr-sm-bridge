@@ -17,9 +17,6 @@ import SpqrBridge.Obligations.CodeBound
 namespace SpqrBridge
 
 open Aeneas Aeneas.Std Result spqr spqr.v1.chunked.states BraidModel
-open OracleSpec OracleComp ENNReal
-open OracleComp.ProgramLogic OracleComp.ProgramLogic.Relational
-open SCKAScheme
 
 /-! ## Refinement -/
 
