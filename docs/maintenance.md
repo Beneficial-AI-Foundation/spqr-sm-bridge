@@ -75,7 +75,7 @@ All files are in `SpqrBridge/`. The subfolders group the files by topic, close t
 | `Code/SampleBytes.lean` | `sampleB_split`: for `m ≤ n`, `sampleB n` has the distribution of independent draws of `sampleB m` and `sampleB (n - m)`, concatenated |
 | `Code/CodePrims.lean`, `Code/CodeParams.lean` | the primitives of the code with their total wrappers, which agree with the code where it succeeds, and the secure-messaging parameters built from them |
 | `Code/GameInvSteps.lean` | `CodeGameInv`, the game invariant of the code: it holds initially, every query keeps it, and it bounds the epochs |
-| `Code/SendFacts.lean`, `Code/KeyLength.lean`, `Code/CodePrimsFacts.lean` | facts about the code |
+| `Code/KeyLength.lean`, `Code/CodePrimsFacts.lean` | facts about the code |
 | `Relation/ChunkedRel.lean`, `Relation/ChunkedSend*.lean`, `Relation/ChunkedRecv*.lean`, `Relation/ChunkedFacts.lean` | the relation between `BraidModel` and `SPQR.Chunked`, with every arm |
 | `ErasureCode/PolyCodec.lean` | the Rust erasure code as secure-messaging objects |
 | `ErasureCode/Interpolation.lean` | the Lagrange interpolation facts that the decoder and the encoder proofs share |
