@@ -12,41 +12,40 @@ import LatticeCrypto.MLKEM.Concrete.NTT
 /-!
 # The NTT arithmetic of spqr-verify is the NTT arithmetic of VCVio
 
-spqr-verify and VCVio both implement FIPS 203 Algorithms 9, 10 and 11 (`NTT`, `NTT⁻¹` and
-`MultiplyNTTs`) on `ZMod 3329`. spqr-verify works on functions `Fin 256 → Zq` with
-`Function.update`. VCVio works on arrays with `set!`. Both use the twiddle factors
-`ζ^BitRev₇(k)`, `ζ = 17`, and scale the inverse by `128⁻¹ = 3303`.
+spqr-verify and VCVio both implement `NTT`, `NTT⁻¹` and `MultiplyNTTs`, FIPS 203 Algorithms 9,
+10 and 11, on `ZMod 3329`. spqr-verify works on functions `Fin 256 → Zq`, VCVio on arrays. The
+maps `toRq` and `toTq` read a spqr-verify polynomial as a VCVio polynomial in the coefficient
+domain and in the NTT domain.
+
+## Main results
 
 * `toTq_ntt`: `toTq (Fips203.ntt f) = Concrete.ntt (toRq f)`;
 * `toRq_invNtt`: `toRq (Fips203.invNtt f) = Concrete.invNTT (toTq f)`;
 * `toTq_multiplyNTTs`:
   `toTq (Fips203.multiplyNTTs f g) = Concrete.multiplyNTTs (toTq f) (toTq g)`.
 
-The proofs of the first two are a simulation: an array `a` simulates a function `f`
-(`Sim a f`) when `a` has 256 entries and `a[i] = f i`. One butterfly, one block of
-butterflies, one layer and the whole transform keep `Sim`. For `MultiplyNTTs`, VCVio's
-`multiplyNTTs_pair` gives each coefficient pair as `BaseCaseMultiply` with `nttGamma i`, which
-is spqr-verify's `γᵢ = ζ^(2·BitRev₇(i)+1)` (`gammaForPair_eq`).
+## Proof
 
-VCVio's layer functions and its array read are private. The file restates them
-(`vNttLayer`, `vInvNttLayer`, `getZ'`, `nInv'`) and proves by `rfl` that VCVio's public
-functions are the restated ones.
-
-The proofs use the definitions of spqr-verify's NTT loops and their structural lemmas
-(`nttMiddleLoop_snd`, `invNttMiddleLoop_snd`). They do not use its correctness theorems for the
-NTT (`ntt_eq_nttSpec`, `invNtt_ntt` and their neighbors), which depend on `native_decide`.
+* `NTT` and `NTT⁻¹`: an array `a` simulates a function `f`, `Sim a f`, when `a` has 256 entries
+  and `a[i] = f i`. One butterfly, one block, one layer and the whole transform preserve `Sim`
+  (`sim_bfly`, `sim_inner`, `sim_middle`, `sim_outer` and their versions `sim_i…` for `NTT⁻¹`).
+* `MultiplyNTTs`: VCVio's `multiplyNTTs_pair` gives each coefficient pair as `BaseCaseMultiply`
+  with `nttGamma i`, which is spqr-verify's `γᵢ = ζ^(2·BitRev₇(i)+1)` (`gammaForPair_eq`).
 -/
 
 namespace SpqrBridge
 
 open MLKEM MLKEM.Concrete
 
-/-! ## A public copy of VCVio's loop -/
+/-! ## The forward NTT loop -/
 
-/-- The entry `i` of `a`, and `0` out of range. VCVio's private `getZ`. -/
+-- A copy of VCVio's private `getZ`.
+/-- Entry `i` of `a`, or `0` if `i` is out of range. -/
 def getZ' (a : Array Coeff) (i : ℕ) : Coeff := a.getD i 0
 
-/-- One layer of VCVio's forward NTT. A copy of VCVio's private `nttLayer`. -/
+-- A copy of VCVio's private `nttLayer`.
+/-- One forward NTT layer of length `len` starting at twiddle index `k`, with the resulting
+coefficient array and next twiddle index. -/
 def vNttLayer (a : Array Coeff) (len : ℕ) (k : ℕ) : Array Coeff × ℕ := Id.run do
   let mut arr := a
   let mut ki := k
@@ -63,7 +62,8 @@ def vNttLayer (a : Array Coeff) (len : ℕ) (k : ℕ) : Array Coeff × ℕ := Id
       arr := arr.set! j (fj + t)
   return (arr, ki)
 
-/-- VCVio's `loopNTT`, with `vNttLayer` for the private layer function. -/
+/-- The forward NTT with successive layer lengths `128, 64, 32, 16, 8, 4, 2` and initial twiddle
+index `1`. -/
 def vLoopNTT (f : Rq) : Tq :=
   let (a, _) := [128, 64, 32, 16, 8, 4, 2].foldl
     (fun (a, k) len => vNttLayer a len k) (f.toArray, 1)
@@ -94,16 +94,16 @@ theorem vNttLayer_eq (a : Array Coeff) (len k : ℕ) :
 
 /-! ## Simulation -/
 
-/-- `a` has 256 entries, and entry `i` is `f i`. -/
+/-- Whether `a` has 256 entries and entry `i` of `a` is `f i` for every `i`. -/
 def Sim (a : Array Coeff) (f : Fin Fips203.n → Fips203.Zq) : Prop :=
   a.size = 256 ∧ ∀ i : Fin Fips203.n, getZ' a i.val = zqEquiv (f i)
 
-/-- Let `Sim a f` and `i < 256`. Then entry `i` of `a` is `f i`. -/
+/-- If `Sim a f` and `i < 256`, then entry `i` of `a` is `f i`. -/
 theorem Sim.getZ {a : Array Coeff} {f : Fin Fips203.n → Fips203.Zq} (h : Sim a f) (i : ℕ)
     (hi : i < 256) : getZ' a i = zqEquiv (f ⟨i, hi⟩) := h.2 ⟨i, hi⟩
 
-/-- Let `Sim a f`, and let `j < j + len < 256`. Then one butterfly at `j` and `j + len` with
-twiddle `ζk` keeps the simulation: the array butterfly simulates `Fips203.nttButterfly`. -/
+/-- If `Sim a f`, `j < 256` and `j + len < 256`, then the array butterfly at `j` and `j + len`
+with twiddle `ζk` simulates `Fips203.nttButterfly`. -/
 theorem sim_bfly {a : Array Coeff} {f : Fin Fips203.n → Fips203.Zq} (h : Sim a f)
     (ζk : Fips203.Zq) (j len : ℕ) (hj : j < 256) (hjl : j + len < 256) :
     Sim (LatticeCrypto.NTTCert.fwdBfly (zqEquiv ζk) len a j)
@@ -130,8 +130,8 @@ theorem sim_bfly {a : Array Coeff} {f : Fin Fips203.n → Fips203.Zq} (h : Sim a
       simp [Ne.symm hij, Ne.symm hil, h1, h2]
       simpa [Array.getD_eq_getD_getElem?] using hv i
 
-/-- Let `Sim a f`, and let `start + t + r + len < 256` for every `r < c`. Then the `c`
-butterflies of one block, from offset `t`, simulate `Fips203.nttInnerLoop` from `start + t`. -/
+/-- If `Sim a f` and `start + t + r + len < 256` for every `r < c`, then the `c` butterflies of
+one block, from offset `t`, simulate `Fips203.nttInnerLoop` from `start + t`. -/
 theorem sim_inner (c : ℕ) : ∀ (t : ℕ) (a : Array Coeff) (f : Fin Fips203.n → Fips203.Zq)
     (start len : ℕ) (ζk : Fips203.Zq)
     (h1 : ∀ r, r < c → start + t + r < Fips203.n)
@@ -151,22 +151,22 @@ theorem sim_inner (c : ℕ) : ∀ (t : ℕ) (a : Array Coeff) (f : Fin Fips203.n
     simp only [innerF, List.range'_succ, List.foldl_cons, Fips203.nttInnerLoop] at this ⊢
     exact this
 
-/-- Let `i < 128`. Then spqr-verify's table `bitRev7Table` and VCVio's `bitRev7` agree at `i`. -/
+/-- spqr-verify's table `bitRev7Table` and VCVio's `bitRev7` agree on `Fin 128`. -/
 theorem bitRev7Table_val (i : Fin 128) : (Fips203.bitRev7Table i).val = bitRev7 i.val := by
   revert i; decide
 
 /-- `ζ = 17` in both projects. -/
 theorem zqEquiv_ζ : zqEquiv Fips203.ζ = zeta := rfl
 
-/-- Let `k < 128`. Then entry `k` of VCVio's `zetaArray` is spqr-verify's `ζ^BitRev₇(k)`. -/
+/-- If `k < 128`, then entry `k` of VCVio's `zetaArray` is spqr-verify's `ζ^BitRev₇(k)`. -/
 theorem getZ'_zetaArray (k : ℕ) (hk : k < 128) :
     getZ' zetaArray k = zqEquiv (Fips203.zetaTable ⟨k, hk⟩) := by
   simp [getZ', zetaArray, Fips203.zetaTable, bitRev7Table_val, hk, Array.getD_eq_getD_getElem?,
     map_pow, zqEquiv_ζ]
 
-/-- Let `Sim a f`, `0 < len`, `startOff = 2·b·len`, and for every `i < c` let block `b + i` fit in
-256 coefficients and `k + i < 128`. Then the `c` blocks of one layer, from block `b` and twiddle
-index `k`, simulate `Fips203.nttMiddleLoop`, and the twiddle index ends at `k + c`. -/
+/-- If `Sim a f`, `0 < len`, `startOff = 2·b·len`, and for every `i < c` block `b + i` fits in 256
+coefficients and `k + i < 128`, then the `c` blocks of one layer from block `b` and twiddle index
+`k` simulate `Fips203.nttMiddleLoop`, and the twiddle index ends at `k + c`. -/
 theorem sim_middle (c : ℕ) : ∀ (b : ℕ) (a : Array Coeff) (f : Fin Fips203.n → Fips203.Zq)
     (len k startOff : ℕ) (_ : startOff = b * 2 * len) (h_pos : 0 < len)
     (h_fit : ∀ i, i < c → startOff + i * (2 * len) + 2 * len ≤ Fips203.n)
@@ -193,9 +193,9 @@ theorem sim_middle (c : ℕ) : ∀ (b : ℕ) (a : Array Coeff) (f : Fin Fips203.
       simp only [layerF, List.range'_succ, List.foldl_cons] at h2 ⊢
       rw [getZ'_zetaArray k hk, h2]; omega
 
-/-- Let `Sim a f`, let each length `x` in `l` satisfy `0 < x` and `2x ∣ 256`, and let `k` plus
-the number of blocks of all layers be at most 128. Then the layers of lengths `l`, from twiddle
-index `k`, simulate `Fips203.nttOuterLoop`. -/
+/-- If `Sim a f`, each length `x` in `l` has `0 < x` and `2x ∣ 256`, and `k` plus the number of
+blocks of all layers is at most 128, then the layers of lengths `l` from twiddle index `k`
+simulate `Fips203.nttOuterLoop`. -/
 theorem sim_outer (l : List ℕ) : ∀ (a : Array Coeff) (f : Fin Fips203.n → Fips203.Zq) (k : ℕ)
     (h_layers : ∀ x ∈ l, 0 < x ∧ 2 * x ∣ Fips203.n)
     (h_k : k + (l.map (fun x => Fips203.n / (2 * x))).sum ≤ 128), Sim a f →
@@ -254,10 +254,13 @@ theorem toTq_ntt (f : Fin Fips203.n → Fips203.Zq) :
 
 /-! ## The inverse NTT -/
 
-/-- `128⁻¹ = 3303` in `ZMod 3329`. A copy of VCVio's private `nInv`. -/
+-- A copy of VCVio's private `nInv`.
+/-- `128⁻¹ = 3303` in `ZMod 3329`. -/
 def nInv' : Coeff := 3303
 
-/-- One layer of VCVio's inverse NTT. A copy of VCVio's private `invNttLayer`. -/
+-- A copy of VCVio's private `invNttLayer`.
+/-- One inverse NTT layer of length `len` starting at twiddle index `k`, with the resulting
+coefficient array and next twiddle index. -/
 def vInvNttLayer (a : Array Coeff) (len : ℕ) (k : ℕ) : Array Coeff × ℕ := Id.run do
   let mut arr := a
   let mut ki := k
@@ -274,7 +277,8 @@ def vInvNttLayer (a : Array Coeff) (len : ℕ) (k : ℕ) : Array Coeff × ℕ :=
       arr := arr.set! (j + len) (z * (u - t))
   return (arr, ki)
 
-/-- VCVio's `loopInvNTT`, with the copies of its private functions. -/
+/-- The inverse NTT with successive layer lengths `2, 4, 8, 16, 32, 64, 128`, initial twiddle
+index `127` and final scaling by `128⁻¹`. -/
 def vLoopInvNTT (fHat : Tq) : Rq :=
   let (a, _) := [2, 4, 8, 16, 32, 64, 128].foldl
     (fun (a, k) len => vInvNttLayer a len k) (fHat.toArray, 127)
@@ -305,7 +309,7 @@ theorem vInvNttLayer_eq (a : Array Coeff) (len k : ℕ) :
     List.forIn_pure_yield_eq_foldl, Std.Legacy.Range.size]
   rfl
 
-/-- Let `Sim a f`, and let `j < j + len < 256`. Then one inverse butterfly at `j` and `j + len`
+/-- If `Sim a f`, `j < 256` and `j + len < 256`, then the inverse butterfly at `j` and `j + len`
 with twiddle `ζk` simulates `Fips203.invNttButterfly`. -/
 theorem sim_ibfly {a : Array Coeff} {f : Fin Fips203.n → Fips203.Zq} (h : Sim a f)
     (ζk : Fips203.Zq) (j len : ℕ) (hj : j < 256) (hjl : j + len < 256) :
@@ -332,7 +336,7 @@ theorem sim_ibfly {a : Array Coeff} {f : Fin Fips203.n → Fips203.Zq} (h : Sim 
       simp [Ne.symm hij, Ne.symm hil, h1, h2]
       simpa [Array.getD_eq_getD_getElem?] using hv i
 
-/-- Let `Sim a f`, and let `start + t + r + len < 256` for every `r < c`. Then the `c` inverse
+/-- If `Sim a f` and `start + t + r + len < 256` for every `r < c`, then the `c` inverse
 butterflies of one block, from offset `t`, simulate `Fips203.invNttInnerLoop` from `start + t`. -/
 theorem sim_iinner (c : ℕ) : ∀ (t : ℕ) (a : Array Coeff) (f : Fin Fips203.n → Fips203.Zq)
     (start len : ℕ) (ζk : Fips203.Zq)
@@ -353,10 +357,9 @@ theorem sim_iinner (c : ℕ) : ∀ (t : ℕ) (a : Array Coeff) (f : Fin Fips203.
     simp only [innerI, List.range'_succ, List.foldl_cons, Fips203.invNttInnerLoop] at this ⊢
     exact this
 
-/-- Let `Sim a f`, `0 < len`, `startOff = 2·b·len`, `c ≤ k + 1`, and for every `i < c` let block
-`b + i` fit in 256 coefficients and `k - i < 128`. Then the `c` blocks of one inverse layer, from
-block `b` and twiddle index `k`, simulate `Fips203.invNttMiddleLoop`, and the twiddle index ends
-at `k - c`. -/
+/-- If `Sim a f`, `0 < len`, `startOff = 2·b·len`, `c ≤ k + 1`, and for every `i < c` block `b + i`
+fits in 256 coefficients and `k - i < 128`, then the `c` blocks of one inverse layer from block `b`
+and twiddle index `k` simulate `Fips203.invNttMiddleLoop`, and the twiddle index ends at `k - c`. -/
 theorem sim_imiddle (c : ℕ) : ∀ (b : ℕ) (a : Array Coeff) (f : Fin Fips203.n → Fips203.Zq)
     (len k startOff : ℕ) (_ : startOff = b * 2 * len) (h_pos : 0 < len)
     (h_fit : ∀ i, i < c → startOff + i * (2 * len) + 2 * len ≤ Fips203.n)
@@ -385,9 +388,9 @@ theorem sim_imiddle (c : ℕ) : ∀ (b : ℕ) (a : Array Coeff) (f : Fin Fips203
       simp only [layerI, List.range'_succ, List.foldl_cons] at h2 ⊢
       rw [getZ'_zetaArray k hk, h2]; omega
 
-/-- Let `Sim a f`, let each length `x` in `l` satisfy `0 < x` and `2x ∣ 256`, and let `k < 128`
-and the number of blocks of all layers be at most `k + 1`. Then the inverse layers of lengths
-`l`, from twiddle index `k`, simulate `Fips203.invNttOuterLoop`. -/
+/-- If `Sim a f`, each length `x` in `l` has `0 < x` and `2x ∣ 256`, `k < 128`, and the number of
+blocks of all layers is at most `k + 1`, then the inverse layers of lengths `l` from twiddle index
+`k` simulate `Fips203.invNttOuterLoop`. -/
 theorem sim_iouter (l : List ℕ) : ∀ (a : Array Coeff) (f : Fin Fips203.n → Fips203.Zq) (k : ℕ)
     (h_layers : ∀ x ∈ l, 0 < x ∧ 2 * x ∣ Fips203.n)
     (h_k : k + 1 ≥ (l.map (fun x => Fips203.n / (2 * x))).sum) (h_k128 : k < 128), Sim a f →
@@ -421,7 +424,7 @@ theorem sim_iouter (l : List ℕ) : ∀ (a : Array Coeff) (f : Fin Fips203.n →
     rw [hstate]
     exact ih _ _ _ _ _ _ hm.1
 
-/-- The coefficient array of the polynomial kernel is the array of the vector. -/
+/-- `coeffRing.kernel.toArray v = v.toArray`. -/
 theorem kernel_toArray (v : Rq) : coeffRing.kernel.toArray v = v.toArray := rfl
 
 /-- `toTq f` and `toRq f` have the same coefficient array. -/
@@ -454,7 +457,7 @@ theorem toRq_invNtt (f : Fin Fips203.n → Fips203.Zq) :
 
 /-! ## `MultiplyNTTs` -/
 
-/-- Let `i < 128`. Then spqr-verify's twiddle `γᵢ = ζ^(2·BitRev₇(i)+1)` is VCVio's `nttGamma i`. -/
+/-- For `i : Fin 128`, spqr-verify's twiddle `γᵢ = ζ^(2·BitRev₇(i)+1)` is VCVio's `nttGamma i`. -/
 theorem gammaForPair_eq (i : Fin 128) : zqEquiv (Fips203.gammaForPair i) = nttGamma i := by
   simp only [Fips203.gammaForPair, nttGamma, map_pow, zqEquiv_ζ, bitRev7Table_val]
 

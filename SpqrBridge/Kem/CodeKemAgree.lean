@@ -12,21 +12,24 @@ import Spqr.Specs.IncrementalMlkem768.Decaps
 /-!
 # K-PKE recovery makes the code's decapsulation succeed
 
-`codeKem` draws 64 bytes `t` for key generation and 32 bytes `u` for `Encaps1`. On these
-coins, `decapsDet_of_kpke_decrypt_eq` proves: if VCVio's K-PKE decryption with `specPrims`
-recovers the message in the honest run on `d = seedD t` and `m = u`, then `decapsDet` on the
-generated key and the two ciphertext halves returns the key of `Encaps1`.
+`codeKem` draws 64 bytes `t` for key generation and 32 bytes `u` for `Encaps1`.
 
-The proof has three parts.
+## Main results
 
-* `KpkeAgree` moves the recovery to spqr-verify's `kpkeDecrypt` with the coins `honestR`.
+* `decapsDet_of_kpke_decrypt_eq`: if VCVio's K-PKE decryption with `specPrims` recovers the
+  message in the honest run on `d = seedD t`, `m = u` and any 32-byte seed `z`, then `decapsDet`
+  on the generated key and the two ciphertext halves returns the key of `Encaps1`;
+* `decapsDet_of_recover`: the same, with the recovery stated for spqr-verify's `kpkeDecrypt`.
+
+## Proof
+
+* `kpkeDecrypt_of_decrypt_eq` and `honestCoins_eq` move the recovery to spqr-verify's
+  `kpkeDecrypt` with the coins `honestR`.
 * `mlkem_roundTrip_of_recover` and `ssBytes_roundTrip_of_recover` are spqr-verify's
-  `mlkem_roundTrip` and `ssBytes_roundTrip` with this recovery as the premise. The upstream
-  versions take a bound on the K-PKE noise, and use it only to derive the recovery.
-* `codePrims.encaps2` and `codePrims.decaps` are values of the code where the code succeeds.
-  `codePrims_encaps2_stateOut` and `codePrims_decaps_arrays` resolve them with the spec
-  theorems `encaps2_spec` and `decaps_spec` of spqr-verify, as its `decaps_encaps_roundTrip`
-  does for the code's own `generate` and `encaps1`.
+  `mlkem_roundTrip` and `ssBytes_roundTrip` with this recovery as the premise, in place of a
+  bound on the K-PKE noise.
+* `codePrims_encaps2_stateOut` and `codePrims_decaps_arrays` compute `codePrims.encaps2` and
+  `codePrims.decaps` with spqr-verify's spec theorems `encaps2_spec` and `decaps_spec`.
 -/
 
 namespace SpqrBridge
@@ -35,13 +38,9 @@ open Aeneas Aeneas.Std Result spqr spqr.v1.chunked.states BraidModel Fips203 Fip
 
 /-! ## The round trip with the recovery as premise -/
 
-/-- Let `d`, `z` and `m` be 32-byte strings, and let K-PKE decryption recover `m` from the
-ciphertext of `m` with the coins `honestR d m` on the key of `d`. Then
-`mlkemDecaps(dk, mlkemEncaps(ek, m).ct) = mlkemEncaps(ek, m).ss` for
-`(ek, dk) = mlkemKeyGen d z`.
-
-This is spqr-verify's `mlkem_roundTrip` with the recovery of `m` as the premise, in place of
-the noise bound from which `mlkem_roundTrip` derives it. -/
+/-- If K-PKE decryption recovers `m` from its encryption under the key of `d` with the coins
+`honestR d m`, then `mlkemDecaps(dk, mlkemEncaps(ek, m).ct) = mlkemEncaps(ek, m).ss` for
+`(ek, dk) = mlkemKeyGen d z`. -/
 theorem mlkem_roundTrip_of_recover (d z m : Fin 32 → UInt8)
     (h_m : kpkeDecrypt mlkem768 (kpkeKeyGen stdPrimitives d mlkem768).dk
       (kpkeEncrypt stdPrimitives mlkem768 (kpkeKeyGen stdPrimitives d mlkem768).ek m
@@ -58,12 +57,9 @@ theorem mlkem_roundTrip_of_recover (d z m : Fin 32 → UInt8)
   rw [h_m', decodeDkEk_mlkemKeyGen, decodeDkH_mlkemKeyGen, mlkemKeyGen_ek]
   exact mlkemEncaps_ct stdPrimitives mlkem768 (kpkeKeyGen stdPrimitives d mlkem768).ek m
 
-/-- Let `seed` be a 64-byte seed, `m` a 32-byte message, and let K-PKE decryption recover `m`
-as in `mlkem_roundTrip_of_recover` for `d = seedD seed`. Then decapsulation of the two
-ciphertext halves of `m` with the libcrux key of `seed` returns the shared secret of
-`mlkemEncaps(ek, m)`.
-
-This is spqr-verify's `ssBytes_roundTrip` with the recovery of `m` as the premise. -/
+/-- If the header `pk1Bytes seed` has at least 64 bytes and K-PKE decryption recovers `m` as in
+`mlkem_roundTrip_of_recover` for `d = seedD seed`, then `ssBytes` on the libcrux key of `seed` and
+the two ciphertext halves of `m` is the shared secret of `mlkemEncaps(ekBytes seed, m)`. -/
 theorem ssBytes_roundTrip_of_recover (seed : Fin 64 → UInt8)
     (h : 64 ≤ (toU8List (pk1Bytes seed)).length) (m : Fin 32 → UInt8)
     (h_m : kpkeDecrypt mlkem768 (kpkeKeyGen stdPrimitives (seedD seed) mlkem768).dk
@@ -78,10 +74,8 @@ theorem ssBytes_roundTrip_of_recover (seed : Fin 64 → UInt8)
 
 /-! ## The code's `encaps2` and `decaps` -/
 
-/-- Let `hdr` have at least 64 bytes, and let `ek` be a 1152-byte vector. Then
-`codePrims.encaps2` on the round-1 state of `hdr` and `m`, any header and `ek` is the second
-ciphertext half `ct2List` of that state and `ek`. The code's workaround for libcrux issue 1275
-leaves such a state unchanged. -/
+/-- If `hdr` has at least 64 bytes, then `codePrims.encaps2` on the encapsulation state
+`stateOut hdr h m`, any header and a 1152-byte vector `ek` is `ct2List` of that state and `ek`. -/
 theorem codePrims_encaps2_stateOut (hdr : List Std.U8) (h : 64 ≤ hdr.length)
     (m : Fin 32 → UInt8) (hd : Bytes) (ek : Fin 1152 → UInt8) :
     codePrims.encaps2 (toU8List (stateOut hdr h m)) hd (toU8List ek) =
@@ -98,6 +92,7 @@ theorem codePrims_encaps2_stateOut (hdr : List Std.U8) (h : 64 ≤ hdr.length)
     WP.post_of_ok (incremental_mlkem768.encaps2_spec ekv esv
       (by simp [ekv, alloc.vec.Vec.length, alloc.vec.Vec.from_val, hek])
       (by simp [esv, alloc.vec.Vec.length, alloc.vec.Vec.from_val, hes])) hct2
+  -- The code's workaround for libcrux issue 1275 leaves the state `stateOut hdr h m` unchanged.
   rw [Spqr.IncrementalMlkem768.encaps2EffectiveState_stateOut hdr h m esv
     (alloc.vec.Vec.from_val ..), ok.injEq] at h_eff
   have e_st : st = stateArray (stateOut hdr h m) := by
@@ -110,8 +105,8 @@ theorem codePrims_encaps2_stateOut (hdr : List Std.U8) (h : 64 ≤ hdr.length)
   simp only [ekv, esv, alloc.vec.Vec.from_val] at hag
   rw [hag, h_ct2, e_st, e_pk]
 
-/-- `codePrims.decaps` on the bytes of three arrays of 2400, 960 and 128 bytes is `ssList`, the
-shared secret of FIPS 203 Algorithm 18 on them. -/
+/-- `codePrims.decaps` on arrays of 2400, 960 and 128 bytes is `ssList` of them, the shared
+secret of FIPS 203 Algorithm 18. -/
 theorem codePrims_decaps_arrays (dk : Array Std.U8 2400#usize) (c1 : Array Std.U8 960#usize)
     (c2 : Array Std.U8 128#usize) :
     codePrims.decaps dk.val c1.val c2.val = ssList dk c1 c2 := by
@@ -134,10 +129,9 @@ theorem codePrims_decaps_arrays (dk : Array Std.U8 2400#usize) (c1 : Array Std.U
 
 /-! ## The code's KEM -/
 
-/-- Let `t` and `u` be the coins of key generation and of `Encaps1` in `codeKem`, and let
-`seed` and `m` be `t` and `u` as byte functions. Let spqr-verify's K-PKE decryption recover
-`m` on the key of `seedD seed` with the coins `honestR`. Then decapsulation of the
-ciphertext of `codeKem` returns the key of `Encaps1`. -/
+/-- Let `t` and `u` be the coins of key generation and of `Encaps1` in `codeKem`, and `seed` and
+`m` their bytes. If spqr-verify's K-PKE decryption recovers `m` under the key of `seedD seed` with
+the coins `honestR`, then `decapsDet` on the key and ciphertext returns the key of `Encaps1`. -/
 theorem decapsDet_of_recover (t : B 64) (u : B 32)
     (h_m : kpkeDecrypt mlkem768
       (kpkeKeyGen stdPrimitives (seedD (bytesOf 64 t.1)) mlkem768).dk
@@ -190,10 +184,10 @@ theorem decapsDet_of_recover (t : B 64) (u : B 32)
   simp only [decapsDet, Option.some.injEq]
   exact Subtype.ext ((fit_of_length (by rw [hss]; exact (encaps1Of _ u).2.2.2)).trans hss)
 
-/-- Let `t` and `u` be the coins of key generation and of `Encaps1` in `codeKem`, and let
-`d = seedD t` and `m = u`, as VCVio seeds. Let VCVio's K-PKE decryption with `specPrims`
-return `m` in the honest run on `d`, `z` and `m`. Then decapsulation of the ciphertext of
-`codeKem` returns the key of `Encaps1`. -/
+/-- Let `t` and `u` be the coins of key generation and of `Encaps1` in `codeKem`, and `z` any
+32-byte seed. If VCVio's K-PKE decryption with `specPrims` recovers `m = u` in the honest run on the
+seeds `d = seedD t` and `z`, then `decapsDet` on the key and ciphertext returns the key of
+`Encaps1`. -/
 theorem decapsDet_of_kpke_decrypt_eq (t : B 64) (u : B 32) (z : MLKEM.Seed32)
     (h : MLKEM.KPKE.decrypt MLKEM.Concrete.concreteNTTRingOps enc768 specPrims
       (MLKEM.keygenInternal MLKEM.Concrete.concreteNTTRingOps enc768 specPrims
