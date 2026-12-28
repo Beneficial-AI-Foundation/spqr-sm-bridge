@@ -85,6 +85,12 @@ def SameState : BState → SMState → Prop
   | _, _ => False
 -- ANCHOR_END: SameState
 
+/-- Related states have the same epoch. -/
+theorem SameState.epoch {σ : BState} {st : SMState} (h : SameState σ st) :
+    σ.epoch = st.epoch := by
+  cases σ <;> cases st <;> simp only [SameState] at h <;>
+    simp only [State.epoch, SPQR.Chunked.PartyState.epoch, h.1]
+
 /-- `SameState σ st`, and the MAC key of `σ` has 32 bytes. -/
 -- ANCHOR: ChunkedRel
 def ChunkedRel (σ : BState) (st : SMState) : Prop :=
