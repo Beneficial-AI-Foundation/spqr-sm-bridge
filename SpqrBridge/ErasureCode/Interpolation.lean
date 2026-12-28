@@ -14,11 +14,10 @@ import Spqr.Auxiliary.Aeneas.SpecImpExists
 /-!
 # Lagrange interpolation in `GF216` for the polynomial erasure code
 
-The decoder and the encoder of `src/encoding/polynomial.rs` both evaluate Lagrange
-interpolants over `GF216`. This file holds the facts that both proofs use: the decoder's
-interpolant `lagrangeInterpolantSum` is Mathlib's `Lagrange.interpolate` on sorted points, and
-for `K ≤ 2 ^ 16` chunks and `k < K`, the polynomial `codePoly` of slot `j` takes word `j` of
-chunk `k` at node `k`.
+Facts on Lagrange interpolation over `GF216`, the field `GF(2¹⁶)`. The interpolant
+`lagrangeInterpolantSum` of Rust `PolyDecoder` through points with strictly increasing abscissae
+is Mathlib's `Lagrange.interpolate`. For `K ≤ 2¹⁶` and `k < K`, the polynomial `codePoly msg j`
+of slot `j` takes word `j` of chunk `k` at `k`.
 -/
 
 open Aeneas Aeneas.Std Polynomial spqr.encoding.polynomial spqr.encoding.gf
@@ -34,13 +33,12 @@ theorem pow_card_sub_two_eq_inv (a : GF216) : a ^ (2 ^ 16 - 2) = a⁻¹ := by
     rw [← pow_succ]
     exact h1
 
-
 /-! ## The decoder's Lagrange interpolant -/
 
-/-- Abscissa of the `j`-th point of `pts` in `GF216`. -/
+/-- The abscissa of point `j` of `pts`, in `GF216`. -/
 noncomputable def xv (pts : List Pt) (j : ℕ) : GF216 := (pts[j]!).x.toGF216
 
-/-- Ordinate of the `j`-th point of `pts` in `GF216`. -/
+/-- The ordinate of point `j` of `pts`, in `GF216`. -/
 noncomputable def yv (pts : List Pt) (j : ℕ) : GF216 := (pts[j]!).y.toGF216
 
 theorem get_eq_getElem! (pts : List Pt) (j : ℕ) (h : j < pts.length) :
@@ -95,7 +93,8 @@ theorem range_erase_eq (n i : ℕ) (hi : i < n) :
     (Finset.range n).erase i = Finset.Ico 0 i ∪ Finset.Ico (i + 1) n := by
   ext j; simp only [Finset.mem_erase, Finset.mem_range, Finset.mem_union, Finset.mem_Ico]; omega
 
-/-- One term of the decoder's interpolant is the Mathlib Lagrange term. -/
+/-- If `pts` has strictly increasing abscissae and `i < |pts|`, then term `i` of the decoder's
+interpolant is `yv pts i` times Mathlib's Lagrange basis polynomial `i`. -/
 theorem lagrange_term_eq (pts : List Pt) (hs : PolyDecoder.SlotSorted pts) (i : ℕ)
     (hi : i < pts.length) :
     C (lagrangeScaleGF216 (pts.get ⟨i, hi⟩) pts) * lagrangeBasisPoly pts i =
@@ -128,7 +127,8 @@ theorem lagrange_term_eq (pts : List Pt) (hs : PolyDecoder.SlotSorted pts) (i : 
     map_mul, get_eq_getElem!, yv]
   ring
 
-/-- The decoder's interpolant through all points of `pts` is Mathlib's Lagrange interpolant. -/
+/-- If `pts` has strictly increasing abscissae, then the decoder's interpolant through all points
+of `pts` is Mathlib's Lagrange interpolant. -/
 theorem lagrangeInterpolantSum_eq_interpolate (pts : List Pt) (hs : PolyDecoder.SlotSorted pts) :
     lagrangeInterpolantSum pts pts.length =
       Lagrange.interpolate (Finset.range pts.length) (xv pts) (yv pts) := by
@@ -138,8 +138,8 @@ theorem lagrangeInterpolantSum_eq_interpolate (pts : List Pt) (hs : PolyDecoder.
   have hi' := Finset.mem_range.mp hi
   rw [dite_eq_left hi', lagrange_term_eq pts hs i hi']
 
-/-- If `pts` has strictly increasing abscissae and every point lies on `Q`, with
-`deg Q < |pts|`, the decoder's interpolant through `pts` is `Q`. -/
+/-- If `pts` has strictly increasing abscissae, `deg Q < |pts|` and every point of `pts` lies on
+`Q`, then the decoder's interpolant through `pts` is `Q`. -/
 theorem lagrangeInterpolantSum_eq_of_on (pts : List Pt) (hs : PolyDecoder.SlotSorted pts)
     (Q : GF216[X]) (hdeg : Q.degree < pts.length)
     (hon : ∀ pt ∈ pts, pt.y.toGF216 = Q.eval pt.x.toGF216) :
@@ -157,7 +157,7 @@ theorem nodes_injOn (K : ℕ) (hKN : K ≤ 2 ^ 16) :
   simp only [Finset.coe_range, Set.mem_Iio] at ha hb
   exact natToGF216_inj (by omega) (by omega) h
 
-/-- At node `k < K`, the polynomial of slot `j` is word `j` of chunk `k`. -/
+/-- If `K ≤ 2¹⁶` and `k < K`, then the polynomial of slot `j` takes word `j` of chunk `k` at `k`. -/
 theorem codePoly_eval_node {K : ℕ} (hKN : K ≤ 2 ^ 16) (msg : Fin K → Sym) (j : ℕ) (k : Fin K) :
     (codePoly msg j).eval k.val.toGF216 = (word (msg k) j).toGF216 := by
   rw [codePoly, Lagrange.eval_interpolate_at_node _ (nodes_injOn K hKN)

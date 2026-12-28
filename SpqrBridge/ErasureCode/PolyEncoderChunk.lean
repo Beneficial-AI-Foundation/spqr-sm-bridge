@@ -10,12 +10,25 @@ import Spqr.Specs.Encoding.Gf.GF16.ONE
 import Spqr.Math.Poly.Coeff.Basic
 
 /-!
-# The code's polynomial encoder emits the chunks of `ecp`
+# `PolyEncoder` emits the chunks of `ecp`
 
-`PolyEncoder::encode_bytes` over the `32 K` payload bytes, followed by `next_chunk`, emits at
-counter `i < 2^16` the chunk `(i, codeChunk msg i)`, which is `(ecp K _ _ codec).encode p i` for
-`msg = codec.ser p`. The spec of `next_chunk` in `Spqr` assumes the counter fits in `u16`, so the
-counters `i ≥ 2^16` (where the code truncates `idx as u16`) are not covered.
+Let `msg` be a payload of `K` chunks of 32 bytes each. An encoder `enc` holds `msg` if
+`EncInv msg enc`.
+
+## Main results
+
+* `encode_bytes_inv`: if `K ≤ 2¹⁵`, the byte length of `msg` fits in `usize` and `encode_bytes`
+  on those bytes returns an encoder, then the encoder holds `msg` at counter `0`.
+* `next_chunk_eq_encode`: if `K ∈ {1, 3, 5, 30, 34, 36}`, the encoder holds `codec.ser p` at
+  counter `i < 2¹⁶` and `next_chunk` returns a chunk, then the chunk is
+  `(ecp K hK hKN codec).encode p i` and the new encoder holds `codec.ser p` at counter `i + 1`.
+
+## Proof
+
+* `sum_scaledLagrangeBasis_eq`: the interpolant of `PolyEncoder` is Mathlib's Lagrange
+  interpolant, so the polynomial of slot `j` is `codePoly msg j`.
+* `data_eq_chunkOfWords`: a chunk is determined by its 16 words.
+* `next_chunk_inv`: `next_chunk` emits `(idx, codeChunk msg idx)` and keeps `EncInv msg`.
 -/
 
 open Aeneas Aeneas.Std Polynomial spqr.encoding.polynomial spqr.encoding.gf
@@ -43,7 +56,8 @@ theorem condProdLinearFactors_eq (px : GF16) (pts : List Pt) (a : ℕ) :
       rw [← getElem!_pos pts a ha] at heq
       rw [ite_eq_right heq, xv, getElem!_pos pts a ha]
 
-/-- For points with distinct abscissae, the conditional product is the basis polynomial. -/
+/-- If `pts` has strictly increasing abscissae and `i < |pts|`, then `condProdLinearFactors` at the
+abscissa of point `i` is `lagrangeBasisPoly pts i`. -/
 theorem condProdLinearFactors_eq_basis (pts : List Pt) (hs : PolyDecoder.SlotSorted pts)
     (i : ℕ) (hi : i < pts.length) :
     condProdLinearFactors (pts[i]!).x pts 0 = lagrangeBasisPoly pts i := by
@@ -93,7 +107,8 @@ theorem completePoints_sorted (N : Usize) (hN : N.val ≤ 2 ^ 16) :
   rw [bv16_toNat i (by omega), bv16_toNat j (by omega)]
   exact hij
 
-/-- The encoder's scaled Lagrange basis over the nodes `0, …, N-1` is Mathlib's. -/
+/-- If `N ≤ 2¹⁶` and `k < N`, then the encoder's scaled Lagrange basis polynomial `k` over the
+nodes `0, …, N-1` is Mathlib's. -/
 theorem scaledLagrangeBasis_eq (N : Usize) (hN : N.val ≤ 2 ^ 16) (k : ℕ) (hk : k < N.val) :
     scaledLagrangeBasis N k =
       Lagrange.basis (Finset.range N.val) (fun j : ℕ => j.toGF216) k := by
@@ -115,7 +130,8 @@ theorem scaledLagrangeBasis_eq (N : Usize) (hN : N.val ≤ 2 ^ 16) (k : ℕ) (hk
   rw [xv_completePoints N hN k hk,
     xv_completePoints N hN j (Finset.mem_range.mp (Finset.mem_of_mem_erase hj))]
 
-/-- The encoder's interpolant through `(k, y k)` for `k < N` is Mathlib's interpolant. -/
+/-- If `N ≤ 2¹⁶`, then the encoder's interpolant through `(k, y k)` for `k < N` is Mathlib's
+Lagrange interpolant. -/
 theorem sum_scaledLagrangeBasis_eq (N : Usize) (hN : N.val ≤ 2 ^ 16) (y : ℕ → GF216) :
     ∑ k ∈ Finset.range N.val, C (y k) * scaledLagrangeBasis N k =
       Lagrange.interpolate (Finset.range N.val) (fun j : ℕ => j.toGF216) y := by
@@ -127,7 +143,8 @@ theorem sum_scaledLagrangeBasis_eq (N : Usize) (hN : N.val ≤ 2 ^ 16) (y : ℕ 
 /-! ## Chunk payloads from their words -/
 
 open spqr.encoding.polynomial.PolyEncoder in
-/-- A 32-byte chunk is determined by its 16 words. -/
+/-- If `w j < 2¹⁶` and word `j` of `data` is `w j` in `GF216` for every `j < 16`, then
+`data = chunkOfWords w`. -/
 theorem data_eq_chunkOfWords (data : Sym) (w : ℕ → ℕ) (hw : ∀ j < 16, w j < 2 ^ 16)
     (h : ∀ j < 16, chunkWord data.val j = (w j).toGF216) : data = chunkOfWords w := by
   apply Aeneas.Std.Array.ext
@@ -154,7 +171,8 @@ theorem data_eq_chunkOfWords (data : Sym) (w : ℕ → ℕ) (hw : ∀ j < 16, w 
     rw [ite_eq_right hbe, byteOf_val]; omega
 
 open spqr.encoding.polynomial.PolyEncoder.Insts.SpqrEncodingEncoder in
-/-- `encode_bytes` over the payload bytes gives an encoder at counter `0` holding the payload. -/
+/-- If `K ≤ 2¹⁵`, the byte length of `msg` fits in `usize` and `encode_bytes` on those bytes
+returns `enc`, then `enc` holds `msg` at counter `0`. -/
 theorem encode_bytes_inv {K : ℕ} (hK : K ≤ 2 ^ 15) (msg : Fin K → Sym)
     (hlen : (flatten msg).length ≤ Usize.max) (enc : PolyEncoder)
     (h : encode_bytes (Slice.from (flatten msg) hlen) = .ok (.Ok enc)) :
@@ -186,8 +204,9 @@ theorem encode_bytes_inv {K : ℕ} (hK : K ≤ 2 ^ 15) (msg : Fin K → Sym)
   · simp at hspec
 
 open spqr.encoding.polynomial.PolyEncoder spqr.encoding.polynomial.PolyEncoder.Insts.SpqrEncodingEncoder in
-/-- From an encoder holding `msg` at counter `idx < 2^16`, `next_chunk` emits the chunk
-`(idx, codeChunk msg idx)`, advances the counter and still holds `msg`. -/
+/-- If `K ≤ 2¹⁶`, `K ∈ {1, 3, 5, 30, 34, 36}`, `enc` holds `msg` at counter `idx < 2¹⁶` and
+`next_chunk enc` returns `(c, enc')`, then `c` has index `idx` and data `codeChunk msg idx`, and
+`enc'` holds `msg` at counter `idx + 1`. -/
 theorem next_chunk_inv {K : ℕ} (hKN : K ≤ 2 ^ 16)
     (hKadm : K = 1 ∨ K = 3 ∨ K = 5 ∨ K = 30 ∨ K = 34 ∨ K = 36)
     (msg : Fin K → Sym) (enc : PolyEncoder) (hinv : EncInv msg enc)
@@ -269,8 +288,9 @@ theorem next_chunk_inv {K : ℕ} (hKN : K ≤ 2 ^ 16)
     rw [hw j hj, (hpolys j hj).1]
 
 open spqr.encoding.polynomial.PolyEncoder.Insts.SpqrEncodingEncoder in
-/-- **The code's encoder emits the chunks of `ecp`.** From an encoder holding `codec.ser p` at
-counter `i < 2^16`, `next_chunk` emits `(ecp K _ _ codec).encode p i` (as `(index, data)`). -/
+/-- If `K ∈ {1, 3, 5, 30, 34, 36}`, `enc` holds `codec.ser p` at counter `i < 2¹⁶` and
+`next_chunk enc` returns `(c, enc')`, then `(c.index, c.data) = (ecp K hK hKN codec).encode p i`
+and `enc'` holds `codec.ser p` at counter `i + 1`. -/
 theorem next_chunk_eq_encode {M : Type} (K : ℕ) (hK : 0 < K) (hKN : K ≤ 2 ^ 16)
     (hKadm : K = 1 ∨ K = 3 ∨ K = 5 ∨ K = 30 ∨ K = 34 ∨ K = 36) (codec : Codec M K) (p : M)
     (enc : PolyEncoder) (hinv : EncInv (codec.ser p) enc) (hidx : enc.idx.val < 2 ^ 16)

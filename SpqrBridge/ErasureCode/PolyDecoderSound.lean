@@ -12,25 +12,34 @@ import Mathlib.LinearAlgebra.Lagrange
 import Spqr.Auxiliary.Aeneas.SpecImpExists
 
 /-!
-# The code's polynomial decoder is a sound stream decoder
+# `PolyDecoder` is a sound stream decoder
 
-`PolyDecoder` (`src/encoding/polynomial.rs`, extracted by Aeneas) is wrapped as a
-`StreamDecoder` of secure-messaging, and `StreamDecoder.Sound` is proved for it: for every
-payload `p` and every nonempty list of counters, the decoder that receives the chunks of `p` at
-those counters decodes nothing or `p`. The proof keeps the invariant `Inv`: the decoder holds only
-points of `p`.
+`polyStreamDecoder K hKN codec` is Rust `PolyDecoder` of `src/encoding/polynomial.rs` as a
+secure-messaging `StreamDecoder` for payloads of `K` chunks, with initial state
+`PolyDecoder::new(32 · K)`. A decoder state `d` is honest for `msg` if `Inv msg d` holds: `d`
+holds only points of `msg`.
 
-The result is generic in the number `K` of points per polynomial slot. The payload has `32 K`
-bytes and the decoder is `PolyDecoder::new(32 K)`. The four streams of ML-KEM Braid use
-`K = 3` (header and MAC, 96 bytes), `36` (encapsulation key, 1152 bytes), `30` (ct1, 960 bytes)
-and `5` (ct2 and MAC, 160 bytes).
+## Main results
+
+* `polyStreamDecoder_sound`: if `0 < K ≤ 2¹⁶`, then for every payload `p` and every nonempty list
+  of counters, the decoder that receives the chunks of `p` at those counters decodes to `none` or
+  `some p`.
+
+## Proof
+
+* `inv_empty`: the empty decoder is honest for every payload.
+* `add_chunk_inv`: adding the chunk of `msg` at an index below `2¹⁶` keeps the decoder honest.
+* `decoded_unflatten`: from an honest state, the bytes that `decoded_message` returns are the
+  payload, since `decodedValue_eq` interpolates each word on the polynomial of its slot.
+* `StreamDecoder.Sound.of_inv` turns these steps into soundness, with the invariant
+  `Inv (codec.ser p)`.
 -/
 
 open Aeneas Aeneas.Std Polynomial spqr.encoding.polynomial spqr.encoding.gf
 
 namespace SpqrBridge.L2
 
-/-- The empty decoder satisfies `Inv` for every payload. -/
+/-- If `K ≤ 2¹⁶`, then the empty decoder is honest for `codec.ser p` for every payload `p`. -/
 theorem inv_empty {M : Type} (K : ℕ) (hKN : K ≤ 2 ^ 16) (codec : Codec M K) (p : M) :
     Inv (codec.ser p) (polyStreamDecoder K hKN codec).empty := by
   refine ⟨?_, ?_, ?_⟩
@@ -44,7 +53,7 @@ theorem inv_empty {M : Type} (K : ℕ) (hKN : K ≤ 2 ^ 16) (codec : Codec M K) 
     rw [getElem!_pos _ _ (by simp; omega), List.getElem_replicate] at hpt
     cases hpt
 
-/-! ## `decoded_message` from an honest state returns the payload -/
+/-! ## The bytes that `decoded_message` returns from an honest state -/
 
 open spqr.encoding.polynomial.PolyDecoder.Insts.SpqrEncodingDecoder
 
@@ -68,8 +77,8 @@ theorem codePoly_degree_lt {K : ℕ} (hKN : K ≤ 2 ^ 16) (msg : Fin K → Sym) 
     (nodes_injOn K hKN)
   simpa [codePoly] using this
 
-/-- In an honest state with enough points in every slot, `decoded_message` reconstructs word
-`k % 16` of chunk `k / 16` at index `k`. -/
+/-- If `K ≤ 2¹⁶`, `d` is honest for `msg` and every slot of `d` has the points it needs, then for
+`k < 16 · K` the value `decodedValue` at `k` is word `k % 16` of chunk `k / 16`. -/
 theorem decodedValue_eq {K : ℕ} (hKN : K ≤ 2 ^ 16) (msg : Fin K → Sym) (d : PolyDecoder)
     (hinv : Inv msg d) (hfull : ¬someIncomplete d.pts d.pts_needed 0 16) (k : ℕ)
     (hk : k < 16 * K) :
@@ -112,7 +121,8 @@ theorem decodedValue_eq {K : ℕ} (hKN : K ≤ 2 ^ 16) (msg : Fin K → Sym) (d 
     rw [htake_len] at heq
     rw [heq, hnode]
 
-/-- If `decoded_message` returns bytes from an honest state, they are the payload. -/
+/-- If `K ≤ 2¹⁶`, `d` is honest for `msg` and `decoded_message d` returns bytes `v`, then
+`unflatten K v = msg`. -/
 theorem decoded_unflatten {K : ℕ} (hKN : K ≤ 2 ^ 16) (msg : Fin K → Sym) (d : PolyDecoder)
     (hinv : Inv msg d) (v : alloc.vec.Vec U8) (hd : decoded_message d = .ok (some v)) :
     unflatten K v.val = msg := by
@@ -163,9 +173,9 @@ theorem decoded_unflatten {K : ℕ} (hKN : K ≤ 2 ^ 16) (msg : Fin K → Sym) (
     rw [e2] at hd2
     exact UScalar.eq_of_val_eq hd2
 
-/-! ## `add_chunk` of an honest chunk keeps the state honest -/
+/-! ## `add_chunk` of a chunk of the payload keeps the state honest -/
 
-/-- A slot with strictly increasing 16-bit abscissae has at most `2^16` points. -/
+/-- A slot with strictly increasing 16-bit abscissae has at most `2¹⁶` points. -/
 theorem slotSorted_length_le (l : List Pt) (hs : PolyDecoder.SlotSorted l) :
     l.length ≤ 2 ^ 16 := by
   let f : Pt → Fin (2 ^ 16) := fun p =>
@@ -201,7 +211,8 @@ theorem toChunk_index_val (n : ℕ) (hn : n < 2 ^ 16) (data : Sym) :
   simp only [toChunk, UScalar.val]
   exact Nat.mod_eq_of_lt hn
 
-/-- Adding the chunk of `msg` at index `n < 2^16` to an honest state gives an honest state. -/
+/-- If `d` is honest for `msg`, `n < 2¹⁶` and `add_chunk` of the chunk `(n, codeChunk msg n)`
+returns `d'`, then `d'` is honest for `msg`. -/
 theorem add_chunk_inv {K : ℕ} (msg : Fin K → Sym) (d : PolyDecoder) (hinv : Inv msg d)
     (n : ℕ) (hn : n < 2 ^ 16) (d' : PolyDecoder)
     (h : add_chunk d (toChunk n (codeChunk msg n)) = .ok d') : Inv msg d' := by
@@ -254,7 +265,8 @@ theorem add_chunk_inv {K : ℕ} (msg : Fin K → Sym) (d : PolyDecoder) (hinv : 
   rw [← h16]
   exact hall 16 le_rfl
 
-/-- From an honest state, `add_chunk` of any chunk with index `< 2^16` does not panic. -/
+/-- If `d` is honest for `msg` and `n < 2¹⁶`, then `add_chunk` of any chunk with index `n`
+succeeds. -/
 theorem add_chunk_ok {K : ℕ} (msg : Fin K → Sym) (d : PolyDecoder) (hinv : Inv msg d)
     (n : ℕ) (hn : n < 2 ^ 16) (data : Sym) :
     ∃ d', add_chunk d (toChunk n data) = .ok d' := by
@@ -268,7 +280,7 @@ theorem add_chunk_ok {K : ℕ} (msg : Fin K → Sym) (d : PolyDecoder) (hinv : I
     (add_chunk_spec d (toChunk n data) (by rw [toChunk_index_val n hn]; omega) hcap)
   exact ⟨d', hd'⟩
 
-/-- From an honest state, `decoded_message` does not panic. -/
+/-- If `K ≤ 2¹⁶` and `d` is honest for `msg`, then `decoded_message d` succeeds. -/
 theorem decoded_message_ok {K : ℕ} (hKN : K ≤ 2 ^ 16) (msg : Fin K → Sym) (d : PolyDecoder)
     (hinv : Inv msg d) : ∃ r, decoded_message d = .ok r := by
   have hmax := usize_max_ge
@@ -276,9 +288,10 @@ theorem decoded_message_ok {K : ℕ} (hKN : K ≤ 2 ^ 16) (msg : Fin K → Sym) 
     (decoded_message_spec d hinv.2.1 (by rw [hinv.1]; omega))
   exact ⟨r, hr⟩
 
-/-! ## Law L2 -/
+/-! ## Soundness -/
 
-/-- From an honest state the wrapped decoder decodes nothing or the payload. -/
+/-- If `K ≤ 2¹⁶` and `d` is honest for `codec.ser p`, then `polyStreamDecoder` decodes `d` to
+`none` or `some p`. -/
 theorem decodedPayload_honest {M : Type} (K : ℕ) (hKN : K ≤ 2 ^ 16) (codec : Codec M K)
     (d : PolyDecoder) (p : M) (hd : Inv (codec.ser p) d) :
     (polyStreamDecoder K hKN codec).decodedPayload d = none ∨
@@ -293,10 +306,9 @@ theorem decodedPayload_honest {M : Type} (K : ℕ) (hKN : K ≤ 2 ^ 16) (codec :
   · exact Or.inl rfl
   · exact Or.inl rfl
 
-/-- **The code's decoder is sound.** Adding a chunk that the polynomial code emits for `p` at
-any counter to a `PolyDecoder` that holds only points of `p` keeps it so, and the decoder then
-decodes nothing or `p`. `StreamDecoder.Sound.of_inv` turns this step into soundness, with the
-invariant `Inv (codec.ser p)`. -/
+/-- If `0 < K ≤ 2¹⁶`, then `polyStreamDecoder K hKN codec` is sound for `ecp K hK hKN codec`: after
+it receives the chunks of a payload `p` at a nonempty list of counters, it decodes to `none` or
+`some p`. -/
 -- ANCHOR: polyStreamDecoder_sound
 theorem polyStreamDecoder_sound {M : Type} (K : ℕ) (hK : 0 < K) (hKN : K ≤ 2 ^ 16)
     (codec : Codec M K) :
