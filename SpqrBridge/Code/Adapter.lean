@@ -21,8 +21,9 @@ secure-messaging `SCKAScheme`:
 * `send` and `recv` report the message epoch minus 1, the epoch that `lib.rs` passes to
   `chain.send_key` and `chain.recv_key`.
 
-`CodeReach` is the reachability predicate on the code states of both parties and the messages they
-sent.
+`codeSend_eq_some_iff` restates `codeSend s buf = some out` on the extracted `States.send`, run
+with the generator whose `fill_bytes` returns `buf`. `CodeReach` is the reachability predicate on
+the code states of both parties and the messages they sent.
 -/
 
 namespace SpqrBridge
@@ -168,6 +169,30 @@ noncomputable def outOf (r : Result (core.result.Result v1.chunked.states.Send s
 Aeneas failure or a Rust `Err`. -/
 noncomputable def codeSend (s : States) (buf : Slice Std.U8) : Option v1.chunked.states.Send :=
   outOf (sendRest s buf)
+
+/-- `codeSend s buf = some out` exactly when the extracted `send` on `s`, run with the constant
+generator whose `fill_bytes` returns `buf`, succeeds with output `out`. -/
+theorem codeSend_eq_some_iff (s : States) (buf : Slice Std.U8) (out : v1.chunked.states.Send) :
+    codeSend s buf = some out ↔
+      ∃ r, States.send (constRng buf) (constCrypto buf) s () = ok (.Ok out, r) := by
+  unfold codeSend sendRest outOf
+  generalize States.send (constRng buf) (constCrypto buf) s () = x
+  cases x with
+  | ret v =>
+    obtain ⟨o, r⟩ := v
+    cases o with
+    | Ok o =>
+      simp only [bind_ok, Result.match.ok, Option.some.injEq, Result.ok.injEq, Prod.mk.injEq,
+        core.result.Result.Ok.injEq, and_true, exists_const]
+    | Err e =>
+      simp only [bind_ok, Result.match.ok, Result.ok.injEq, Prod.mk.injEq, reduceCtorEq,
+        false_and, exists_false]
+  | vis i k =>
+    simp only [bind_vis, Result.match.vis, reduceCtorEq, false_iff, not_exists]
+    exact fun _ h => vis_not_ok h
+  | div =>
+    simp only [bind_div, Result.match.div, reduceCtorEq, false_iff, not_exists]
+    exact fun _ h => div_not_ok h
 
 /-- The output of the extracted `recv` on `s` and `msg`, or `none` on an Aeneas failure or a
 Rust `Err`. -/
