@@ -4,7 +4,7 @@ Released under MIT license as described in the file LICENSE.
 Authors: Beneficial AI Foundation
 -/
 import SpqrBridge.Kem.CodeKemAgree
-import SpqrBridge.Rng.IdealRng
+import SpqrBridge.Code.SampleBytes
 import SecureMessaging.KEM.MLKEM.Correctness.Reduction
 
 /-!

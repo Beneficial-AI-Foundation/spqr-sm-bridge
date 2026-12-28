@@ -51,7 +51,7 @@ where $`\mathsf{sendResult}(s)` runs $`\mathsf{sendProg}(s)` to get $`(b, r)` an
 :::leanPillCaption "the program is the extracted send"
 :::
 
-```anchor send_eq_prog (project := ".") (module := SpqrBridge.Code.RngMonad)
+```anchor send_eq_prog (project := ".") (module := SpqrBridge.Rng.SendProgram)
 theorem send_eq_prog {R : Type} (i₁ : rand_1.rng.Rng R) (i₂ : rand_core_1.CryptoRng R)
     (s : States) (rng : R) :
     States.send i₁ i₂ s rng = runProg i₁ (sendResult s) rng
