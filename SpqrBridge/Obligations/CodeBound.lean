@@ -8,11 +8,10 @@ import SpqrBridge.Code.CodePrims
 import SpqrBridge.Transfer.BudgetedPotential
 
 /-!
-# The code invariant, the budgeted transfer and `BridgeObligations`
+# Reachable states, the budgeted transfer and `BridgeObligations`
 
-* `CodeGameInv`: the party states and the lists of messages recorded in the transit arrays of a
-  code game state come from one `CodeReach` run, and the send counters are the lengths of those
-  lists.
+* `ReachParty` and `ReachRecv`: the party states of a reachable run of the code, and the messages
+  that the other party sent in that run.
 * `BudgetedTransferObligations`: the obligations of `TransferObligations` with an invariant `Inv₁`
   of the first scheme, required only on states that satisfy `Inv₁`, for a send below a `budget` of
   sends and for a receive up to it.
@@ -34,7 +33,7 @@ open OracleSpec OracleComp ENNReal
 open OracleComp.ProgramLogic OracleComp.ProgramLogic.Relational
 open SCKAScheme
 
-/-! ## The code-side game invariant -/
+/-! ## Reachable states -/
 
 /-- Whether `s` is the state of one party in a reachable run of the code with `n` sends. -/
 -- ANCHOR: ReachParty
@@ -49,19 +48,6 @@ def ReachRecv (s : States) (msg : Message) (n : ℕ) : Prop :=
   ∃ sA sB mA mB, CodeReach sA sB mA mB n ∧ ((s = sA ∧ msg ∈ mB) ∨ (s = sB ∧ msg ∈ mA))
 -- ANCHOR_END: ReachRecv
 
-/-- Whether the transit array `msg` with send count `count` records `ms`: `count = ms.length`,
-entry `k + 1` of `msg` is `some (ms[k], t)` for some `t` for every `k < count`, and every other
-entry is `none`. -/
-def RecordedAs (msg : ℕ → Option (Message × ℕ)) (count : ℕ) (ms : List Message) : Prop :=
-  count = ms.length ∧ msg 0 = none ∧ ∀ k, (msg (k + 1)).map Prod.fst = ms[k]?
-
-/-- Whether the party states and the message lists recorded in `s.msgA` and `s.msgB` come from one
-`CodeReach` run with `s.nA + s.nB` sends, and the lists have lengths `s.nA` and `s.nB`. -/
--- ANCHOR: CodeGameInv
-def CodeGameInv (s : GameState States States (B 32) Message) : Prop :=
-  ∃ mA mB, CodeReach s.stA s.stB mA mB (s.nA + s.nB) ∧
-    RecordedAs s.msgA s.nA mA ∧ RecordedAs s.msgB s.nB mB
--- ANCHOR_END: CodeGameInv
 
 /-! ## The budgeted transfer -/
 
