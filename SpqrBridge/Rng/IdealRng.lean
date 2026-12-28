@@ -24,10 +24,21 @@ of the earlier sends.
 
 ## Main results
 
+* `idealRng_fill_bytes_bridge`: `IdealRng i seed n` implies
+  `fill_bytes_bridge i.rand_core_1RngCoreInst seed n`;
 * `send_bridge`: if `IdealRng i₁ seed 64`, then `rngSendA i₁ i₂ seed s`, which samples a state
   from `seed` and runs the extracted `States.send` on it, has the distribution of `codeSendA s`;
 * `idealRng_tape`: the generator `tapeRng`, which reads a tape sampled by `sampleB n`, meets
-  `IdealRng tapeRng (tapeSeed n) n`, so `IdealRng` is satisfiable.
+  `IdealRng tapeRng (tapeSeed n) n`, so `IdealRng` is satisfiable;
+* `fill_bytes_bridge_tape`: `tapeCore` meets `fill_bytes_bridge tapeCore (tapeSeed n) n`.
+
+## Proof
+
+* `idealRng_fill_bytes_bridge`: apply `IdealRng` to `queryBuffers bs`, the program that queries
+  the buffers of `bs` in order. `byteBound_queryBuffers` bounds its bytes,
+  `runProg_queryBuffers` runs it with the generator, and `simulateQ_queryBuffers` with uniform
+  answers.
+* `send_bridge`: `send_fill_bridge` with `idealRng_fill_bytes_bridge`.
 -/
 
 -- `IdealRng` is ported from bridging-examples, `BridgingExamples/ByteMask/Bridge.lean` at commit
@@ -63,17 +74,6 @@ theorem sendResult_byteBound (s : States) : ByteBound (sendResult s) 64 := by
 theorem simulateQ_sendResult (s : States) :
     simulateQ unifImpl (sendResult s) = (·.2) <$> simulateQ unifImpl (sendProg s) := by
   simp [sendResult, map_eq_bind_pure_comp]
-
-/-- If `IdealRng i₁ seed 64`, then `rngSendA i₁ i₂ seed s =ᵈ codeSendA s` for every state `s`. -/
--- ANCHOR: send_bridge
-theorem send_bridge {R : Type} (i₁ : rand_1.rng.Rng R) (i₂ : rand_core_1.CryptoRng R)
-    (seed : ProbComp R) (h : IdealRng i₁ seed 64) (s : States) :
-    rngSendA i₁ i₂ seed s =ᵈ codeSendA s
--- ANCHOR_END: send_bridge
-    := by
-  have hp := (h (sendResult s) (sendResult_byteBound s)).map stepOf
-  rw [simulateQ_sendResult] at hp
-  simpa [rngSendA, codeSendA, send_eq_prog, map_eq_bind_pure_comp] using hp
 
 /-! ## A generator that meets the assumption -/
 
@@ -153,6 +153,93 @@ theorem fst_runProg {R α : Type} (i : rand_1.rng.Rng R) (p : OracleComp fillSpe
       Std.bind x f = x >>= f := fun _ _ => rfl
   simp only [runProg, hok, hbind, map_bind, bind_map_left, map_pure, bind_pure, uncurry, id]
 
+/-! ## The link to `fill_bytes_bridge` -/
+
+/-- The oracle program that queries the buffers of `bs` in order and returns the answers. -/
+def queryBuffers : List (Slice Std.U8) → OracleComp fillSpec (List (Slice Std.U8))
+  | [] => pure []
+  | b :: bs => do
+    let x ← (liftM (fillSpec.query b) : OracleComp fillSpec _)
+    let xs ← queryBuffers bs
+    pure (x :: xs)
+
+/-- If `totalBytes bs ≤ n`, then `ByteBound (ok <$> queryBuffers bs) n`. -/
+theorem byteBound_queryBuffers (bs : List (Slice Std.U8)) :
+    ∀ n, totalBytes bs ≤ n → ByteBound (ok <$> queryBuffers bs) n := by
+  induction bs with
+  | nil => intro n _; simp [ByteBound, queryBuffers]
+  | cons b bs ih =>
+    intro n hn
+    rw [totalBytes_cons] at hn
+    have hk := ih (n - b.length) (by omega)
+    simp only [ByteBound, isQueryBound_map_iff] at hk ⊢
+    rw [queryBuffers, isQueryBound_query_bind_iff]
+    refine ⟨by omega, fun x => ?_⟩
+    have e : (queryBuffers bs >>= fun xs => pure (x :: xs)) =
+        (fun xs => x :: xs) <$> queryBuffers bs := by
+      rw [map_eq_bind_pure_comp]; rfl
+    rw [e, isQueryBound_map_iff]
+    exact hk
+
+/-- `simulateQ unifImpl (queryBuffers bs) = uniformFill bs`. -/
+theorem simulateQ_queryBuffers (bs : List (Slice Std.U8)) :
+    simulateQ unifImpl (queryBuffers bs) = uniformFill bs := by
+  induction bs with
+  | nil => simp [queryBuffers, uniformFill]
+  | cons b bs ih => simp [queryBuffers, uniformFill, ih]
+
+/-- Running `queryBuffers bs` with `fillImpl i` from `rng`, with the final state dropped, is
+`fillBytes i.rand_core_1RngCoreInst rng bs`. -/
+theorem run_queryBuffers {R : Type} (i : rand_1.rng.Rng R) (bs : List (Slice Std.U8)) :
+    ∀ rng : R, Prod.fst <$> (simulateQ (fillImpl i) (queryBuffers bs)).run rng =
+      fillBytes i.rand_core_1RngCoreInst rng bs := by
+  induction bs with
+  | nil => intro rng; simp [queryBuffers, fillBytes, ok_eq_pure]
+  | cons b bs ih =>
+    intro rng
+    have hq : (fillImpl i b).run rng =
+        (fun p => (p.2, p.1)) <$> i.rand_core_1RngCoreInst.fill_bytes rng b := by
+      simp only [fillImpl, StateT.run, ok_eq_pure, std_bind_eq_bind, map_eq_bind_pure_comp]
+      rfl
+    simp only [queryBuffers, fillBytes, simulateQ_bind, simulateQ_spec_query, simulateQ_pure,
+      StateT.run_bind, hq, StateT.run_pure, ok_eq_pure, std_bind_eq_bind, map_bind,
+      bind_map_left]
+    congr 1
+    funext ⟨rng1, bytes⟩
+    show _ = (do let filled ← fillBytes i.rand_core_1RngCoreInst rng1 bs; pure (bytes :: filled))
+    rw [← ih rng1]
+    simp only [map_pure, bind_map_left]
+
+/-- `Prod.fst <$> runProg i (ok <$> queryBuffers bs) rng` is
+`fillBytes i.rand_core_1RngCoreInst rng bs`. -/
+theorem runProg_queryBuffers {R : Type} (i : rand_1.rng.Rng R) (bs : List (Slice Std.U8))
+    (rng : R) :
+    Prod.fst <$> runProg i (ok <$> queryBuffers bs) rng =
+      fillBytes i.rand_core_1RngCoreInst rng bs := by
+  rw [fst_runProg, simulateQ_map, StateT.run_map, ← run_queryBuffers i bs rng]
+  simp only [Functor.map_map, ok_eq_pure, bind_map_left, id, bind_pure_comp]
+
+/-- If `IdealRng i seed n`, then `fill_bytes_bridge i.rand_core_1RngCoreInst seed n`. -/
+-- ANCHOR: idealRng_fill_bytes_bridge
+theorem idealRng_fill_bytes_bridge {R : Type} (i : rand_1.rng.Rng R) (seed : ProbComp R)
+    (n : ℕ) (h : IdealRng i seed n) : fill_bytes_bridge i.rand_core_1RngCoreInst seed n
+-- ANCHOR_END: idealRng_fill_bytes_bridge
+    := by
+  intro bs hbs
+  have hp := h (ok <$> queryBuffers bs) (byteBound_queryBuffers bs n hbs)
+  rw [simulateQ_map, simulateQ_queryBuffers] at hp
+  simp only [runProg_queryBuffers] at hp
+  simpa [map_eq_bind_pure_comp] using hp
+
+/-- If `IdealRng i₁ seed 64`, then `rngSendA i₁ i₂ seed s =ᵈ codeSendA s` for every state `s`. -/
+-- ANCHOR: send_bridge
+theorem send_bridge {R : Type} (i₁ : rand_1.rng.Rng R) (i₂ : rand_core_1.CryptoRng R)
+    (seed : ProbComp R) (h : IdealRng i₁ seed 64) (s : States) :
+    rngSendA i₁ i₂ seed s =ᵈ codeSendA s
+-- ANCHOR_END: send_bridge
+    :=
+  send_fill_bridge i₁ i₂ seed (idealRng_fill_bytes_bridge i₁ seed 64 h) s
+
 /-- `IdealRng tapeRng (tapeSeed n) n` holds for every `n`. -/
 -- ANCHOR: idealRng_tape
 theorem idealRng_tape (n : ℕ) : IdealRng tapeRng (tapeSeed n) n
@@ -162,5 +249,12 @@ theorem idealRng_tape (n : ℕ) : IdealRng tapeRng (tapeSeed n) n
   have h := (tape_sim p n hp).map (fun r => r >>= id)
   simp only [tapeSeed, fst_runProg, bind_map_left]
   simpa [map_bind] using h
+
+/-- `fill_bytes_bridge tapeCore (tapeSeed n) n` holds for every `n`. -/
+-- ANCHOR: fill_bytes_bridge_tape
+theorem fill_bytes_bridge_tape (n : ℕ) : fill_bytes_bridge tapeCore (tapeSeed n) n
+-- ANCHOR_END: fill_bytes_bridge_tape
+    :=
+  idealRng_fill_bytes_bridge tapeRng (tapeSeed n) n (idealRng_tape n)
 
 end SpqrBridge
