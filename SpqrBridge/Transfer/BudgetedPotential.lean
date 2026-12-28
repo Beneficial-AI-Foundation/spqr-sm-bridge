@@ -14,18 +14,21 @@ every query preserves it, `V₂` is at least one when the correctness flag is fa
 initially, and on states of `Inv₂` a send raises its expected value by at most `ε` and other
 queries do not raise it.
 
-This file gives the transfer `correctness_error_le_of_transfer` with the step obligations required
-only on states of `S₁` that satisfy an invariant `Inv₁`: for a send if `nA + nB < budget`, and for
-a receive if `nA + nB ≤ budget`.
+This file transfers the bound `q · ε` from `S₂` to `S₁`, with the step obligations required only on
+states of `S₁` that satisfy an invariant `Inv₁`: for a send if `nA + nB < budget`, and for a
+receive if `nA + nB ≤ budget`.
 
 ## Main results
 
 * `wp_simulateQ_run_le_budget`: the potential bound for an invariant indexed by the number of
   counted queries left;
 * `correctness_error_le_of_budgeted_steps`: under the budgeted obligations, if `adv` makes at
-  most `q` send queries and `q < budget`, then `1 - Pr[correctnessExp S₁ adv = true] ≤ q · ε`.
+  most `q` send queries and `q < budget`, then `1 - Pr[correctnessExp S₁ adv = true] ≤ q · ε`;
 * `correctness_error_le_of_budgeted_transfer`: the same bound, with the obligations collected in
-  the record `BudgetedTransferObligations`.
+  the record `BudgetedTransferObligations`;
+* `correctness_error_le_of_transfer`: the same bound under `TransferObligations`, the obligations
+  on every state, for every adversary with at most `q` send queries. It is the case `Inv₁ = True`
+  and `budget = q + 1`.
 
 ## Proof
 
@@ -470,6 +473,46 @@ theorem correctness_error_le_of_budgeted_transfer
     :=
   correctness_error_le_of_budgeted_steps S₁ S₂ Inv₂ V₂ ε hV₂ hinit₂ hpres₂ hstep₂ Inv₁ RA RB RM
     budget hobl.init hobl.pres hobl.sendA hobl.sendB hobl.recvA hobl.recvB adv q hq hqB
+
+/-- Let `S₁` and `S₂` be SCKA schemes with the same epoch-key type. Assume:
+
+* In the correctness game of `S₂`, `V₂` is at least one when the correctness flag is false.
+* Every initial state of `S₂` satisfies `Inv₂` for its initial key, and `V₂` is zero on it.
+* Every query of `S₂` preserves `Inv₂` and, on states satisfying it, raises the expected value of
+  `V₂` by at most `ε` for a send and by at most zero for other queries.
+* `TransferObligations S₁ S₂ Inv₂ RA RB RM` holds for the party-state relations `RA`, `RB` and the
+  message relation `RM`.
+* `adv` makes at most `q` send queries.
+
+Then `1 - Pr[correctnessExp S₁ adv = true] ≤ q · ε`. -/
+theorem correctness_error_le_of_transfer
+    (S₁ : SCKAScheme ProbComp IK₁ StA₁ StB₁ I Rho₁ Rand₁)
+    (S₂ : SCKAScheme ProbComp IK₂ StA₂ StB₂ I Rho₂ Rand₂)
+    (Inv₂ : IK₂ → GameState StA₂ StB₂ I Rho₂ → Prop) (V₂ : GameState StA₂ StB₂ I Rho₂ → ℝ≥0∞)
+    (ε : ℝ≥0∞)
+    (hV₂ : ∀ s : GameState StA₂ StB₂ I Rho₂, s.correct = false → 1 ≤ V₂ s)
+    (hinit₂ : ∀ ik ∈ support S₂.initKeyGen, ∀ stA ∈ support (S₂.initA ik),
+      ∀ stB ∈ support (S₂.initB ik),
+        Inv₂ ik (initGameState stA stB) ∧ V₂ (initGameState stA stB) = 0)
+    (hpres₂ : ∀ ik, QueryImpl.PreservesInv (sckaCorrectnessImpl S₂) (Inv₂ ik))
+    (hstep₂ : ∀ ik (t : (sckaCorrectnessSpec Rho₂).Domain) s, Inv₂ ik s →
+      wp ((sckaCorrectnessImpl S₂ t).run s) (fun z => V₂ z.2) ≤
+        V₂ s + if isSendQuery (Rho := Rho₂) t then ε else 0)
+    (RA : StA₁ → StA₂ → Prop) (RB : StB₁ → StB₂ → Prop) (RM : Rho₁ → Rho₂ → Prop)
+    (hob : TransferObligations S₁ S₂ Inv₂ RA RB RM)
+    (adv : SCKACorrectnessAdversary Rho₁) (q : ℕ) (hq : SendQueryBound adv q) :
+    1 - Pr{let x ← correctnessExp S₁ adv}[x = true] ≤ q * ε :=
+  correctness_error_le_of_budgeted_transfer S₁ S₂ Inv₂ V₂ ε hV₂ hinit₂ hpres₂ hstep₂
+    (fun _ => True) RA RB RM (q + 1)
+    { init := fun ik₁ hik₁ stA₁ hA₁ stB₁ hB₁ => ⟨trivial, hob.init ik₁ hik₁ stA₁ hA₁ stB₁ hB₁⟩
+      pres := fun _ _ _ _ _ => trivial
+      sendA := fun ik₂ s₁ s₂ hc _ _ h hinv => hob.sendA ik₂ s₁ s₂ hc h hinv
+      sendB := fun ik₂ s₁ s₂ hc _ _ h hinv => hob.sendB ik₂ s₁ s₂ hc h hinv
+      recvA := fun ik₂ s₁ s₂ n tsnd ρ₁ ρ₂ hc _ _ h hinv h₁ h₂ hρ =>
+        hob.recvA ik₂ s₁ s₂ n tsnd ρ₁ ρ₂ hc h hinv h₁ h₂ hρ
+      recvB := fun ik₂ s₁ s₂ n tsnd ρ₁ ρ₂ hc _ _ h hinv h₁ h₂ hρ =>
+        hob.recvB ik₂ s₁ s₂ n tsnd ρ₁ ρ₂ hc h hinv h₁ h₂ hρ }
+    adv q hq (Nat.lt_succ_self q)
 
 end Budgeted
 

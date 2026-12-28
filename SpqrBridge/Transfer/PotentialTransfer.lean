@@ -7,29 +7,22 @@ import SecureMessaging.SCKA.Correctness
 import VCVio.ProgramLogic.Relational.Basic
 
 /-!
-# Transfer of the SCKA correctness bound between related schemes
+# Related correctness games of two SCKA schemes
 
 Let `S₁` and `S₂` be SCKA schemes with the same epoch-key type `I`, and let `RA`, `RB` relate
 their party states and `RM` their messages. `GameRel` relates the game states of their
 correctness games, and `TransferObligations` asks that the two schemes correspond query by query.
 
-## Main results
+This file gives the definitions and lemmas of the transfer of the correctness bound from `S₂` to
+`S₁`. `Transfer/BudgetedPotential.lean` proves the transfer theorems.
 
-* `correctness_error_le_of_transfer`: if `S₂` meets the premises of
-  `SCKAScheme.correctness_error_le_of_potential` with invariant `Inv₂`, potential `V₂` and error
-  `ε`, and `S₁` meets `TransferObligations` against `S₂`, then every adversary against `S₁` with at
-  most `q` send queries breaks correctness with probability at most `q · ε`.
-
-## Proof
-
-`correctness_error_le_of_potential` applies to `S₁` with the trivial invariant and the potential
-`transferPotential`: `1` once the flag of `S₁` is false, and otherwise the infimum of `V₂` over
-related `S₂` game states that meet `Inv₂` for some initial key, capped at `1`.
-
-* `step_relTriple`: from related states where the flag of `S₁` is true and the state of `S₂`
-  satisfies `Inv₂`, each query of the two games is coupled so that the successor states are
-  related or the flag of `S₂` is false;
-* `wp_le_of_relTriple` and `transferPotential_le` turn this coupling into the step bound for `S₁`.
+* `SendRel` and `RecvRel`: the relations between the results of one send and of one receive.
+* `GameRel.sendAUpdate`, `GameRel.sendBUpdate`, `GameRel.recvAUpdate` and `GameRel.recvBUpdate`:
+  the updates of the game state keep `GameRel`.
+* `transferPotential`: `1` once the flag of `S₁` is false, and otherwise the infimum of `V₂` over
+  related `S₂` game states that meet `Inv₂` for some initial key, capped at `1`.
+* `wp_le_of_relTriple`: a coupling on `R` bounds an expectation by an expectation.
+* `castQuery`: a query of the game of `S₁` read as the same query of the game of `S₂`.
 -/
 open OracleSpec OracleComp ENNReal MeasureTheory
 open OracleComp.ProgramLogic OracleComp.ProgramLogic.Relational
@@ -264,7 +257,7 @@ theorem transferPotential_le (hV₂ : ∀ s : GameState StA₂ StB₂ I Rho₂, 
 
 end Potential
 
-/-! ### One step of the two games -/
+/-! ### Queries of the two games -/
 
 /-- The same query index of the correctness game, read for the second message type. -/
 def castQuery : (sckaCorrectnessSpec Rho₁).Domain → (sckaCorrectnessSpec Rho₂).Domain
@@ -277,167 +270,5 @@ def castQuery : (sckaCorrectnessSpec Rho₁).Domain → (sckaCorrectnessSpec Rho
 theorem isSendQuery_castQuery (t : (sckaCorrectnessSpec Rho₁).Domain) :
     isSendQuery (Rho := Rho₂) (castQuery t) = isSendQuery (Rho := Rho₁) t := by
   rcases t with ((((n | u) | u) | n) | n) <;> rfl
-
-section Step
-
-variable [DecidableEq I] {S₁ : SCKAScheme ProbComp IK₁ StA₁ StB₁ I Rho₁ Rand₁}
-  {S₂ : SCKAScheme ProbComp IK₂ StA₂ StB₂ I Rho₂ Rand₂}
-  {Inv₂ : IK₂ → GameState StA₂ StB₂ I Rho₂ → Prop}
-  {RA : StA₁ → StA₂ → Prop} {RB : StB₁ → StB₂ → Prop} {RM : Rho₁ → Rho₂ → Prop}
-
-/-- If `TransferObligations S₁ S₂ Inv₂ RA RB RM`, then one query of the two correctness games,
-from related states where the flag of `S₁` is true and `s₂` meets `Inv₂`, is coupled so that the
-successor states are related or the flag of `S₂` is false. -/
-theorem step_relTriple (hob : TransferObligations S₁ S₂ Inv₂ RA RB RM) (ik₂ : IK₂)
-    (t : (sckaCorrectnessSpec Rho₁).Domain)
-    (s₁ : GameState StA₁ StB₁ I Rho₁) (s₂ : GameState StA₂ StB₂ I Rho₂)
-    (hc : s₁.correct = true) (h : GameRel RA RB RM s₁ s₂) (hinv : Inv₂ ik₂ s₂) :
-    RelTriple ((sckaCorrectnessImpl S₁ t).run s₁)
-      ((sckaCorrectnessImpl S₂ (castQuery t)).run s₂)
-      (fun z₁ z₂ => GameRel RA RB RM z₁.2 z₂.2 ∨ z₂.2.correct = false) := by
-  rcases t with ((((n | u) | u) | n) | n)
-  · -- Uniform randomness leaves both states unchanged.
-    refine relTriple_post_mono
-      (relTriple_prod (P := fun z => z.2 = s₁) (Q := fun z => z.2 = s₂) ?_ ?_) ?_
-    · exact fun z hz => oracleUnif_preservesInv (· = s₁) n s₁ rfl z hz
-    · exact fun z hz => oracleUnif_preservesInv (· = s₂) n s₂ rfl z hz
-    · rintro z₁ z₂ ⟨h1, h2⟩
-      exact Or.inl (h1 ▸ h2 ▸ h)
-  · change RelTriple ((oracleSendA S₁ ()).run s₁) ((oracleSendA S₂ ()).run s₂) _
-    rw [oracleSendA_run_eq, oracleSendA_run_eq]
-    refine relTriple_map (relTriple_post_mono (hob.sendA ik₂ s₁ s₂ hc h hinv) ?_)
-    rintro (_ | ⟨k₁, ρ₁, t₁, st₁⟩) (_ | ⟨k₂, ρ₂, t₂, st₂⟩) hr <;> simp only [SendRel] at hr
-    · exact Or.inl h
-    · obtain ⟨rfl, hρ, rfl, hst⟩ := hr
-      exact Or.inl (h.sendAUpdate _ hρ _ hst)
-  · change RelTriple ((oracleSendB S₁ ()).run s₁) ((oracleSendB S₂ ()).run s₂) _
-    rw [oracleSendB_run_eq, oracleSendB_run_eq]
-    refine relTriple_map (relTriple_post_mono (hob.sendB ik₂ s₁ s₂ hc h hinv) ?_)
-    rintro (_ | ⟨k₁, ρ₁, t₁, st₁⟩) (_ | ⟨k₂, ρ₂, t₂, st₂⟩) hr <;> simp only [SendRel] at hr
-    · exact Or.inl h
-    · obtain ⟨rfl, hρ, rfl, hst⟩ := hr
-      exact Or.inl (h.sendBUpdate _ hρ _ hst)
-  · change RelTriple ((oracleRecvA S₁ n).run s₁) ((oracleRecvA S₂ n).run s₂) _
-    have hm := h.msgB n
-    rcases h₁ : s₁.msgB n with _ | ⟨ρ₁, tsnd⟩ <;> rcases h₂ : s₂.msgB n with _ | ⟨ρ₂, tsnd₂⟩ <;>
-      rw [h₁, h₂] at hm <;> cases hm
-    · rw [oracleRecvA_run_eq_of_none S₁ s₁ h₁, oracleRecvA_run_eq_of_none S₂ s₂ h₂]
-      exact relTriple_pure_pure (Or.inl h)
-    · rename_i hm
-      obtain ⟨hρ, rfl⟩ := hm
-      have hr := hob.recvA ik₂ s₁ s₂ n _ ρ₁ ρ₂ hc h hinv h₁ h₂ hρ
-      rcases hr₂ : S₂.recvA s₂.stA ρ₂ with _ | ⟨k₂, t₂, st₂⟩
-      · rw [oracleRecvA_run_eq_of_refuse S₂ s₂ h₂ hr₂]
-        refine relTriple_post_mono (relTriple_prod (P := fun _ => True)
-          (Q := fun z => z.2.correct = false) (fun _ _ => trivial) ?_) fun _ _ hz => Or.inr hz.2
-        intro z hz
-        rw [mem_support_pure_iff] at hz
-        subst hz
-        rfl
-      · rcases hr₁ : S₁.recvA s₁.stA ρ₁ with _ | ⟨k₁, t₁, st₁⟩ <;>
-          rw [hr₁, hr₂] at hr <;> simp only [RecvRel] at hr
-        obtain ⟨rfl, rfl, hst⟩ := hr
-        rw [oracleRecvA_run_eq_of_accept S₁ s₁ h₁ hr₁, oracleRecvA_run_eq_of_accept S₂ s₂ h₂ hr₂]
-        exact relTriple_pure_pure (Or.inl (h.recvAUpdate _ _ _ hst))
-  · change RelTriple ((oracleRecvB S₁ n).run s₁) ((oracleRecvB S₂ n).run s₂) _
-    have hm := h.msgA n
-    rcases h₁ : s₁.msgA n with _ | ⟨ρ₁, tsnd⟩ <;> rcases h₂ : s₂.msgA n with _ | ⟨ρ₂, tsnd₂⟩ <;>
-      rw [h₁, h₂] at hm <;> cases hm
-    · rw [oracleRecvB_run_eq_of_none S₁ s₁ h₁, oracleRecvB_run_eq_of_none S₂ s₂ h₂]
-      exact relTriple_pure_pure (Or.inl h)
-    · rename_i hm
-      obtain ⟨hρ, rfl⟩ := hm
-      have hr := hob.recvB ik₂ s₁ s₂ n _ ρ₁ ρ₂ hc h hinv h₁ h₂ hρ
-      rcases hr₂ : S₂.recvB s₂.stB ρ₂ with _ | ⟨k₂, t₂, st₂⟩
-      · rw [oracleRecvB_run_eq_of_refuse S₂ s₂ h₂ hr₂]
-        refine relTriple_post_mono (relTriple_prod (P := fun _ => True)
-          (Q := fun z => z.2.correct = false) (fun _ _ => trivial) ?_) fun _ _ hz => Or.inr hz.2
-        intro z hz
-        rw [mem_support_pure_iff] at hz
-        subst hz
-        rfl
-      · rcases hr₁ : S₁.recvB s₁.stB ρ₁ with _ | ⟨k₁, t₁, st₁⟩ <;>
-          rw [hr₁, hr₂] at hr <;> simp only [RecvRel] at hr
-        obtain ⟨rfl, rfl, hst⟩ := hr
-        rw [oracleRecvB_run_eq_of_accept S₁ s₁ h₁ hr₁, oracleRecvB_run_eq_of_accept S₂ s₂ h₂ hr₂]
-        exact relTriple_pure_pure (Or.inl (h.recvBUpdate _ _ _ hst))
-
-end Step
-
-/-! ### The transfer theorem -/
-
-/-- Let `S₁` and `S₂` be SCKA schemes with the same epoch-key type. Assume:
-
-* In the correctness game of `S₂`, `V₂` is at least one when the correctness flag is false.
-* Every initial state of `S₂` satisfies `Inv₂` for its initial key, and `V₂` is zero on it.
-* Every query of `S₂` preserves `Inv₂` and, on states satisfying it, raises the expected value of
-  `V₂` by at most `ε` for a send and by at most zero for other queries.
-* `TransferObligations S₁ S₂ Inv₂ RA RB RM` holds for the party-state relations `RA`, `RB` and the
-  message relation `RM`.
-* `adv` makes at most `q` send queries.
-
-Then `1 - Pr[correctnessExp S₁ adv = true] ≤ q · ε`. -/
-theorem correctness_error_le_of_transfer [DecidableEq I]
-    (S₁ : SCKAScheme ProbComp IK₁ StA₁ StB₁ I Rho₁ Rand₁)
-    (S₂ : SCKAScheme ProbComp IK₂ StA₂ StB₂ I Rho₂ Rand₂)
-    (Inv₂ : IK₂ → GameState StA₂ StB₂ I Rho₂ → Prop) (V₂ : GameState StA₂ StB₂ I Rho₂ → ℝ≥0∞)
-    (ε : ℝ≥0∞)
-    (hV₂ : ∀ s : GameState StA₂ StB₂ I Rho₂, s.correct = false → 1 ≤ V₂ s)
-    (hinit₂ : ∀ ik ∈ support S₂.initKeyGen, ∀ stA ∈ support (S₂.initA ik),
-      ∀ stB ∈ support (S₂.initB ik),
-        Inv₂ ik (initGameState stA stB) ∧ V₂ (initGameState stA stB) = 0)
-    (hpres₂ : ∀ ik, QueryImpl.PreservesInv (sckaCorrectnessImpl S₂) (Inv₂ ik))
-    (hstep₂ : ∀ ik (t : (sckaCorrectnessSpec Rho₂).Domain) s, Inv₂ ik s →
-      wp ((sckaCorrectnessImpl S₂ t).run s) (fun z => V₂ z.2) ≤
-        V₂ s + if isSendQuery (Rho := Rho₂) t then ε else 0)
-    (RA : StA₁ → StA₂ → Prop) (RB : StB₁ → StB₂ → Prop) (RM : Rho₁ → Rho₂ → Prop)
-    (hob : TransferObligations S₁ S₂ Inv₂ RA RB RM)
-    (adv : SCKACorrectnessAdversary Rho₁) (q : ℕ) (hq : SendQueryBound adv q) :
-    1 - Pr{let x ← correctnessExp S₁ adv}[x = true] ≤ q * ε := by
-  refine correctness_error_le_of_potential S₁ (fun _ _ => True)
-    (transferPotential RA RB RM Inv₂ V₂) ε ?_ ?_ (fun _ _ _ _ _ _ => trivial) ?_ adv q hq
-  · intro s hs
-    simp [transferPotential, hs]
-  · intro ik₁ hik₁ stA₁ hA₁ stB₁ hB₁
-    refine ⟨trivial, ?_⟩
-    obtain ⟨ik₂, hik₂, stA₂, hA₂, stB₂, hB₂, hRA, hRB⟩ := hob.init ik₁ hik₁ stA₁ hA₁ stB₁ hB₁
-    obtain ⟨hinv, hV0⟩ := hinit₂ ik₂ hik₂ stA₂ hA₂ stB₂ hB₂
-    have hrel : GameRel RA RB RM (initGameState stA₁ stB₁ : GameState StA₁ StB₁ I Rho₁)
-        (initGameState stA₂ stB₂) :=
-      { stA := hRA, stB := hRB, msgA := fun _ => .none, msgB := fun _ => .none,
-        keyA := rfl, keyB := rfl, nA := rfl, nB := rfl, tcurA := rfl, tcurB := rfl,
-        correct := rfl }
-    exact le_antisymm ((transferPotential_le hV₂ hinv (Or.inl hrel)).trans_eq hV0) zero_le
-  · intro _ t s₁ _
-    have hle1 : wp ((sckaCorrectnessImpl S₁ t).run s₁)
-        (fun z => transferPotential RA RB RM Inv₂ V₂ z.2) ≤ 1 :=
-      wp_le_const_of_support _ fun z _ => transferPotential_le_one z.2
-    by_cases hc : s₁.correct = true
-    · have key : ∀ s₂ ik₂, GameRel RA RB RM s₁ s₂ → Inv₂ ik₂ s₂ →
-          wp ((sckaCorrectnessImpl S₁ t).run s₁)
-            (fun z => transferPotential RA RB RM Inv₂ V₂ z.2) ≤
-            V₂ s₂ + if isSendQuery (Rho := Rho₁) t then ε else 0 := by
-        intro s₂ ik₂ h hinv
-        calc _ ≤ wp ((sckaCorrectnessImpl S₂ (castQuery t)).run s₂) (fun z => V₂ z.2) :=
-              wp_le_of_relTriple (step_relTriple hob ik₂ t s₁ s₂ hc h hinv)
-                fun z₁ _ z₂ hz₂ hr => transferPotential_le hV₂
-                  (hpres₂ ik₂ (castQuery t) s₂ hinv z₂ hz₂) hr
-          _ ≤ V₂ s₂ + if isSendQuery (Rho := Rho₂) (castQuery t) then ε else 0 :=
-              hstep₂ ik₂ _ s₂ hinv
-          _ = _ := by rw [isSendQuery_castQuery]
-      have hV : transferPotential RA RB RM Inv₂ V₂ s₁ =
-          min 1 (⨅ (s₂ : GameState StA₂ StB₂ I Rho₂)
-            (_ : GameRel RA RB RM s₁ s₂ ∧ ∃ ik₂, Inv₂ ik₂ s₂), V₂ s₂) := by
-        simp [transferPotential, hc]
-      rw [hV, ← min_add_add_right]
-      refine le_min (hle1.trans le_self_add) ?_
-      rw [ENNReal.iInf_add]
-      refine le_iInf fun s₂ => ?_
-      rw [ENNReal.iInf_add]
-      exact le_iInf fun ⟨h, ik₂, hinv⟩ => key s₂ ik₂ h hinv
-    · have hV : transferPotential RA RB RM Inv₂ V₂ s₁ = 1 := by
-        simp [transferPotential, hc]
-      rw [hV]
-      exact hle1.trans le_self_add
 
 end SpqrBridge
