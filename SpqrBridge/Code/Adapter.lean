@@ -13,30 +13,23 @@ import SecureMessaging.SCKA.Defs
 `codeScheme` presents the extracted `spqr::v1::chunked::states::States` machine as a
 secure-messaging `SCKAScheme`:
 
-* the initial key is `InitKey`, a byte slice on which `init_a` and `init_b` succeed
-  (upstream `init_a_ok`, `init_b_ok`), so `initA` and `initB` are total without a default state;
-* a send is one program over a `fill_bytes` oracle (`sendProg`). The game interprets the oracle
-  with uniform bytes (`unifImpl`). `send_eq_prog` (`SpqrBridge.Code.RngMonad`) shows that the
-  extracted `States::send` is equal to the second component of the same program, interpreted
-  with the `fill_bytes` of any RNG (`fillImpl`) and run with `runProg`;
+* the initial key is an `InitKey`, a byte slice on which `States::init_a` and `States::init_b`
+  succeed;
+* a send is the program `sendProg` over a `fill_bytes` oracle, which the game answers with uniform
+  bytes;
 * an Aeneas failure, a Rust `Err` and a key that is not 32 bytes long all give `none`;
-* `send` reports the outgoing message's epoch minus 1, and `recv` reports the incoming
-  message's epoch minus 1, as `chain.send_key(msg.epoch - 1)` and
-  `chain.recv_key(msg.epoch - 1, _)` in `lib.rs` select chain keys.
+* `send` and `recv` report the message epoch minus 1, the epoch that `lib.rs` passes to
+  `chain.send_key` and `chain.recv_key`.
 
-`CodeReach` is a predicate on code configurations. It holds on every configuration that a
-correctness game reaches. `SpqrBridge.Code.EpochBound` bounds the epochs of these configurations.
-
-`sendProg` queries the oracle before all other steps. The extracted `send` reads the epoch
-before it calls `fill_bytes`. The epoch accessors return `ok` and do not use the RNG, so the two
-orders give equal results (`send_eq_prog`).
+`CodeReach` is the reachability predicate on the code states of both parties and the messages they
+sent.
 -/
 
 namespace SpqrBridge
 
 open Aeneas Aeneas.Std Result spqr spqr.v1.chunked.states
 
-/-- Let `x ⦃ v => P v ⦄`. Then `x = ok a` for some `a`. -/
+/-- If `x` meets the spec `x ⦃ v => P v ⦄`, then `x = ok a` for some `a`. -/
 theorem exists_ok_of_spec {α : Type} {x : Result α} {P : α → Prop} (h : x ⦃ v => P v ⦄) :
     ∃ a, x = ok a := by
   cases x with
@@ -46,15 +39,13 @@ theorem exists_ok_of_spec {α : Type} {x : Result α} {P : α → Prop} (h : x �
 
 /-! ## Initial key -/
 
-/-- An initial key: a byte slice `k` with `k.length + 32 ≤ usize::MAX`. This bound is exactly
-the domain of the code's initialization. `States.init_a k` and `States.init_b k` succeed if and
-only if `k` meets it. The upstream `init_a_ok` and `init_b_ok` give one direction, and
-`init_a_ok_imp` and `init_b_ok_imp` below give the other. -/
+/-- An initial key: a byte slice `k` with `k.length + 32 ≤ usize::MAX`, the domain on which
+`States.init_a k` and `States.init_b k` succeed. -/
 -- ANCHOR: InitKey
 def InitKey : Type := {k : Slice Std.U8 // k.length + 32 ≤ Std.Usize.max}
 -- ANCHOR_END: InitKey
 
-/-- Let `to_vec key = ok v` and `Authenticator.new v ep = ok a`. Then
+/-- If `to_vec key = ok v` and `Authenticator.new v ep = ok a`, then
 `key.length + 32 ≤ usize::MAX`. -/
 theorem auth_new_ok_imp {key : Slice Std.U8} {v : alloc.vec.Vec Std.U8} {ep : Std.U64}
     {a : authenticator.Authenticator}
@@ -69,7 +60,7 @@ theorem auth_new_ok_imp {key : Slice Std.U8} {v : alloc.vec.Vec Std.U8} {ep : St
   have hb' : z.length + key.length ≤ Usize.max := hd ▸ hb
   omega
 
-/-- Let `States.init_a key = ok s`. Then `key.length + 32 ≤ usize::MAX`. -/
+/-- If `States.init_a key = ok s`, then `key.length + 32 ≤ usize::MAX`. -/
 theorem init_a_ok_imp (key : Slice Std.U8) (s : States) (h : States.init_a key = ok s) :
     key.length + 32 ≤ Std.Usize.max := by
   simp only [States.init_a, v1.chunked.send_ek.KeysUnsampled.new,
@@ -77,7 +68,7 @@ theorem init_a_ok_imp (key : Slice Std.U8) (s : States) (h : States.init_a key =
   obtain ⟨_, ⟨_, ⟨v, hv, a, ha, -⟩, -⟩, -⟩ := h
   exact auth_new_ok_imp hv ha
 
-/-- Let `States.init_b key = ok s`. Then `key.length + 32 ≤ usize::MAX`. -/
+/-- If `States.init_b key = ok s`, then `key.length + 32 ≤ usize::MAX`. -/
 theorem init_b_ok_imp (key : Slice Std.U8) (s : States) (h : States.init_b key = ok s) :
     key.length + 32 ≤ Std.Usize.max := by
   simp only [States.init_b, v1.chunked.send_ct.NoHeaderReceived.new,
@@ -85,21 +76,18 @@ theorem init_b_ok_imp (key : Slice Std.U8) (s : States) (h : States.init_b key =
   obtain ⟨_, ⟨_, -, _, -, _, -, _, ⟨v, hv, a, ha, -⟩, -⟩, -⟩ := h
   exact auth_new_ok_imp hv ha
 
-/-- Let `r = ok a` for some `a`. Then `okOf r h` is this `a` (`okOf_eq`). The value `a` is
-unique, because `ok` is injective. -/
+/-- The value `a` of a result `r = ok a`. -/
 noncomputable def okOf {α : Type} (r : Result α) (h : ∃ a, r = ok a) : α := Classical.choose h
 
-/-- Let `r = ok a` for some `a`. Then `r = ok (okOf r h)`. -/
+/-- If `h : ∃ a, r = ok a`, then `r = ok (okOf r h)`. -/
 theorem okOf_eq {α : Type} (r : Result α) (h : ∃ a, r = ok a) : r = ok (okOf r h) :=
   Classical.choose_spec h
 
-/-- Let `k : InitKey`. Then `initAState k` is the unique state `s` with `States.init_a k.1 = ok s`
-(`init_a_eq`). -/
+/-- The state that `States.init_a` returns on the initial key `k`. -/
 noncomputable def initAState (k : InitKey) : States :=
   okOf _ (by obtain ⟨s, hs, -⟩ := init_a_ok k.1 k.2; exact ⟨s, hs⟩)
 
-/-- Let `k : InitKey`. Then `initBState k` is the unique state `s` with `States.init_b k.1 = ok s`
-(`init_b_eq`). -/
+/-- The state that `States.init_b` returns on the initial key `k`. -/
 noncomputable def initBState (k : InitKey) : States :=
   okOf _ (by obtain ⟨s, hs, -⟩ := init_b_ok k.1 k.2; exact ⟨s, hs⟩)
 
@@ -109,20 +97,18 @@ theorem init_b_eq (k : InitKey) : States.init_b k.1 = ok (initBState k) := okOf_
 
 /-! ## Byte strings of fixed length -/
 
-/-- `B n` is `{b : List Std.U8 // b.length = n}`, the type of byte lists of length `n`. -/
+/-- Byte lists of length `n`. -/
 abbrev B (n : ℕ) : Type := {b : List Std.U8 // b.length = n}
 
-/-- `byteOfFin x` is the `Std.U8` value with bit vector `BitVec.ofFin x`. -/
+/-- The byte with value `x`. -/
 def byteOfFin (x : Fin 256) : Std.U8 := ⟨BitVec.ofFin x⟩
 
-/-- `sampleB n` samples `v` uniformly from `Vector (Fin 256) n` and returns the element of `B n`
-with list `v.toList.map byteOfFin`. -/
+/-- Sample `n` uniform bytes. -/
 def sampleB (n : ℕ) : ProbComp (B n) := do
   let v ← $ᵗ (Vector (Fin 256) n)
   return ⟨v.toList.map byteOfFin, by simp⟩
 
-/-- Let `t : B n` and `h : n ≤ Std.Usize.max`. Then `sliceOf t h` is the slice with contents `t.1`
-(`sliceOf_val`). -/
+/-- For `n ≤ usize::MAX`, the slice with the contents of the `n`-byte string `t`. -/
 def sliceOf {n : ℕ} (t : B n) (h : n ≤ Std.Usize.max) : Slice Std.U8 :=
   Slice.from t.1 (by rw [t.2]; exact h)
 
@@ -134,27 +120,22 @@ theorem sliceOf_length {n : ℕ} (t : B n) (h : n ≤ Std.Usize.max) : (sliceOf 
 
 /-! ## The RNG as an oracle
 
-The code takes its RNG as an argument of any type `R`. Here the RNG is an oracle, and the two
-handlers below interpret it. -/
+The oracle `fillSpec` stands for `fill_bytes`. `fillImpl` answers it with an RNG of the code, and
+`unifImpl` with uniform bytes. -/
 
-/-- `fillSpec` is the oracle specification `Slice Std.U8 →ₒ Slice Std.U8` of `fill_bytes`. It
-does not relate the lengths of a query and its answer. In Rust, `fill_bytes` writes into its
-argument, so the length cannot change. The Aeneas model returns a new slice. -/
+/-- The oracle of `fill_bytes`, from a buffer to the filled buffer. -/
 -- ANCHOR: fillSpec
 abbrev fillSpec : OracleSpec (Slice Std.U8) := Slice Std.U8 →ₒ Slice Std.U8
 -- ANCHOR_END: fillSpec
 
-/-- Let `i : rand_1.rng.Rng R`, `s : Slice Std.U8` and `rng : R`. Then `(fillImpl i s).run rng`
-is `Std.bind (i.rand_core_1RngCoreInst.fill_bytes rng s) (fun p => ok (p.2, p.1))`. So the
-answer is the slice that `fill_bytes` returns, and the new state is its new RNG state. An error
-or divergence of `fill_bytes` is the result of the handler. -/
+/-- Answer a query `s` with the buffer that `fill_bytes` of the RNG `i` returns on `s`, and update
+the RNG state. -/
 def fillImpl {R : Type} (i : rand_1.rng.Rng R) : QueryImpl fillSpec (StateT R Result) :=
   fun s rng => do
     let (rng1, s1) ← i.rand_core_1RngCoreInst.fill_bytes rng s
     ok (s1, rng1)
 
-/-- `unifImpl` answers the query `s` with `sliceOf t`, where `sampleB s.length` samples `t`. The
-answer has length `s.length` and does not depend on the content of `s`. -/
+/-- Answer a query `s` with `s.length` uniform bytes. -/
 -- ANCHOR: unifImpl
 def unifImpl : QueryImpl fillSpec ProbComp := fun s => do
   let t ← sampleB s.length
@@ -163,25 +144,21 @@ def unifImpl : QueryImpl fillSpec ProbComp := fun s => do
 
 /-! ## One send as a program over the oracle
 
-The constant generator `constRng buf`, the result `sendRest s buf` of `send` when `fill_bytes`
-returns `buf`, and the length `sendLen s` that `send` asks for are upstream definitions
-(`Spqr.Specs.Braid.StateMachine.ConstRng`). -/
+`constRng buf` is the generator whose `fill_bytes` returns `buf`, `sendRest s buf` is the result
+of `send` on `s` with this generator, and `sendLen s` is the number of bytes that `send` on `s`
+asks `fill_bytes` for. -/
 
-/-- `buf64` is `(Array.repeat 64#usize 0#u8).to_slice`, the buffer of 64 zero bytes that
-`generate` passes to `fill_bytes`. -/
+/-- The 64 zero bytes that `generate` passes to `fill_bytes`. -/
 def buf64 : Slice Std.U8 := (Array.repeat 64#usize 0#u8).to_slice
 
-/-- `buf32` is `(Array.repeat 32#usize 0#u8).to_slice`, the buffer of 32 zero bytes that
-`encaps1` passes to `fill_bytes`. -/
+/-- The 32 zero bytes that `encaps1` passes to `fill_bytes`. -/
 def buf32 : Slice Std.U8 := (Array.repeat 32#usize 0#u8).to_slice
 
-/-- `noBuf` is the slice with contents `[]`. It is the value of `sendBuf s` in the states `s`
-where `send` does not call `fill_bytes`. -/
+/-- The empty slice. -/
 def noBuf : Slice Std.U8 := Slice.from [] (Nat.zero_le _)
 
-/-- `sendBuf s` is the query `buf64` for `KeysUnsampled`, the query `buf32` for `HeaderReceived`,
-and `pure noBuf` for each other state. By `send_eq_prog` (`SpqrBridge.Code.RngMonad`), these are the
-`fill_bytes` calls of the extracted `send`. -/
+/-- The `fill_bytes` call of `send` on `s`: the query `buf64` in `KeysUnsampled`, the query `buf32`
+in `HeaderReceived`, and `noBuf` in the other states. -/
 -- ANCHOR: sendBuf
 def sendBuf : States → OracleComp fillSpec (Slice Std.U8)
   | .KeysUnsampled _ => liftM (fillSpec.query buf64)
@@ -189,7 +166,8 @@ def sendBuf : States → OracleComp fillSpec (Slice Std.U8)
   | _ => pure noBuf
 -- ANCHOR_END: sendBuf
 
-/-- `sendProg s` runs `sendBuf s` and, for its value `b`, returns `(b, sendRest s b)`. -/
+/-- A send on `s` as an oracle program: run `sendBuf s` and return its buffer `b` with
+`sendRest s b`. -/
 -- ANCHOR: sendProg
 noncomputable def sendProg (s : States) :
     OracleComp fillSpec
@@ -198,11 +176,8 @@ noncomputable def sendProg (s : States) :
   return (b, sendRest s b)
 -- ANCHOR_END: sendProg
 
-/-- `runProg i p rng` is
-`Std.bind ((simulateQ (fillImpl i) p).run rng) (fun q => Std.bind q.1 (fun a => ok (a, q.2)))`.
-So it interprets `p` with `fillImpl i` from the state `rng`. If the interpretation returns
-`ok (r, rng')` and `r = ok a`, then `runProg i p rng = ok (a, rng')`. An error or divergence of
-the interpretation or of `r` is the result of `runProg i p rng`. -/
+/-- Run `p` with `fillImpl i` from the RNG state `rng`. Return a failure of `fill_bytes` or of the
+result of `p`, and otherwise the value of `p` with the final RNG state. -/
 -- ANCHOR: runProg
 def runProg {R α : Type} (i : rand_1.rng.Rng R) (p : OracleComp fillSpec (Result α)) (rng : R) :
     Result (α × R) := do
@@ -213,55 +188,48 @@ def runProg {R α : Type} (i : rand_1.rng.Rng R) (p : OracleComp fillSpec (Resul
 
 /-! ## One step of the code -/
 
-/-- `outOf r = some out` if `r = ok (.Ok out)`. In each other case, `outOf r = none`. -/
+/-- The output of a successful send result, or `none` on an Aeneas failure or a Rust `Err`. -/
 noncomputable def outOf (r : Result (core.result.Result v1.chunked.states.Send spqr.Error)) :
     Option v1.chunked.states.Send :=
   match r.match with
   | .ok (.Ok out) => some out
   | _ => none
 
-/-- The output of the extracted `send` on `s` when `fill_bytes` returns `buf`, and `none` on an
-Aeneas failure or a Rust `Err`. `codeSend s buf = some out` if and only if
-`States.send (constRng buf) (constCrypto buf) s ()` returns `ok (.Ok out, r)` for some `r`.
-`codeSend_eq_some_iff` in `SpqrBridge.Code.SendFacts` proves this. -/
+/-- The output of the extracted `send` on `s` when `fill_bytes` returns `buf`, or `none` on an
+Aeneas failure or a Rust `Err`. -/
 noncomputable def codeSend (s : States) (buf : Slice Std.U8) : Option v1.chunked.states.Send :=
   outOf (sendRest s buf)
 
-/-- `codeRecv s msg = some out` if `States.recv s msg = ok (.Ok out)`. In each other case,
-`codeRecv s msg = none`. -/
+/-- The output of the extracted `recv` on `s` and `msg`, or `none` on an Aeneas failure or a
+Rust `Err`. -/
 noncomputable def codeRecv (s : States) (msg : Message) : Option v1.chunked.states.Recv :=
   match (States.recv s msg).match with
   | .ok (.Ok out) => some out
   | _ => none
 
-/-- `keyOf none = some none`. If `h : es.secret.val.length = 32`, then
-`keyOf (some es) = some (some (es.epoch.val, ⟨es.secret.val, h⟩))`. If not,
-`keyOf (some es) = none`. By
-`codeSend_key_length` and `codeRecv_key_length` (`SpqrBridge.Code.KeyLength`), the last case does
-not occur on a key that `codeSend` or `codeRecv` returns. -/
+/-- The epoch and 32-byte key of an optional epoch secret: `some none` for an absent secret, and
+`none` for a secret that does not have 32 bytes. -/
 def keyOf : Option EpochSecret → Option (Option (ℕ × B 32))
   | none => some none
   | some es =>
     if h : es.secret.val.length = 32 then some (some (es.epoch.val, ⟨es.secret.val, h⟩))
     else none
 
-/-- If `outOf r = some out` and `keyOf out.key = some k`, then
-`stepOf r = some (k, out.msg, out.msg.epoch.val - 1, out.state)`. In each other case,
-`stepOf r = none`. The subtraction is on natural numbers. -/
+/-- The SCKA output of a send result: the key, the message, the message epoch minus 1 and the next
+state, or `none` if `outOf` or `keyOf` gives `none`. -/
 noncomputable def stepOf (r : Result (core.result.Result v1.chunked.states.Send spqr.Error)) :
     Option (Option (ℕ × B 32) × Message × ℕ × States) := do
   let out ← outOf r
   let k ← keyOf out.key
   return (k, out.msg, out.msg.epoch.val - 1, out.state)
 
-/-- `sendStep s buf = stepOf (sendRest s buf)`. -/
+/-- The SCKA output of `send` on `s` when `fill_bytes` returns `buf`. -/
 noncomputable def sendStep (s : States) (buf : Slice Std.U8) :
     Option (Option (ℕ × B 32) × Message × ℕ × States) :=
   stepOf (sendRest s buf)
 
-/-- If `codeRecv s msg = some out` and `keyOf out.key = some k`, then
-`recvStep s msg = some (k, msg.epoch.val - 1, out.state)`. In each other case,
-`recvStep s msg = none`. The subtraction is on natural numbers. -/
+/-- The SCKA output of `recv` on `s` and `msg`: the key, the message epoch minus 1 and the next
+state, or `none` if `codeRecv` or `keyOf` gives `none`. -/
 -- ANCHOR: recvStep
 noncomputable def recvStep (s : States) (msg : Message) : Option (Option (ℕ × B 32) × ℕ × States) := do
   let out ← codeRecv s msg
@@ -269,8 +237,8 @@ noncomputable def recvStep (s : States) (msg : Message) : Option (Option (ℕ ×
   return (k, msg.epoch.val - 1, out.state)
 -- ANCHOR_END: recvStep
 
-/-- `codeSendA s` interprets `sendProg s` with `unifImpl` and returns `stepOf` of the second
-component of the value. -/
+/-- The SCKA send on `s`: `stepOf` of the send result of `sendProg s`, with uniform `fill_bytes`
+answers. -/
 -- ANCHOR: codeSendA
 noncomputable def codeSendA (s : States) :
     ProbComp (Option (Option (ℕ × B 32) × Message × ℕ × States)) := do
@@ -278,14 +246,14 @@ noncomputable def codeSendA (s : States) :
   return stepOf p.2
 -- ANCHOR_END: codeSendA
 
-/-- `codeSendRleak s` interprets `sendProg s` with `unifImpl`. Let `(b, r)` be the value. If
-`stepOf r = some (k, m, e, s')`, the result is `some (k, m, e, s', b)`. If not, it is `none`. -/
+/-- The SCKA send `codeSendA s` that also returns its `fill_bytes` buffer as the disclosed
+randomness. -/
 noncomputable def codeSendRleak (s : States) :
     ProbComp (Option (Option (ℕ × B 32) × Message × ℕ × States × Slice Std.U8)) := do
   let p ← simulateQ unifImpl (sendProg s)
   return (stepOf p.2).map fun (k, m, e, s') => (k, m, e, s', p.1)
 
-/-- `sampleBuf s` is `sendBuf s`, interpreted with `unifImpl`. -/
+/-- The buffer of `sendBuf s` with uniform `fill_bytes` answers. -/
 def sampleBuf (s : States) : ProbComp (Slice Std.U8) := simulateQ unifImpl (sendBuf s)
 
 /-- `codeSendA s` samples `b` with `sampleBuf s` and returns `sendStep s b`. -/
@@ -294,7 +262,7 @@ theorem codeSendA_eq (s : States) :
   simp only [codeSendA, sendProg, sampleBuf, sendStep, simulateQ_bind, simulateQ_pure,
     bind_assoc, pure_bind]
 
-/-- Let `b.length = n`. Then `unifImpl b` samples `t` with `sampleB n` and returns `sliceOf t`. -/
+/-- If `b.length = n`, then `unifImpl b` samples `t` with `sampleB n` and returns `sliceOf t`. -/
 theorem unifImpl_of_length (b : Slice Std.U8) (n : ℕ) (h : b.length = n) :
     unifImpl b = (do let t ← sampleB n; pure (sliceOf t (h ▸ b.property))) := by
   subst h
@@ -320,7 +288,7 @@ theorem sampleBuf_headerReceived (st : v1.chunked.send_ct.HeaderReceived) :
   simp only [sampleBuf, sendBuf, simulateQ_spec_query]
   exact unifImpl_of_length buf32 32 buf32_length
 
-/-- Let `sendLen s = 64`. Then `sampleBuf s` samples `t` with `sampleB 64` and returns
+/-- If `sendLen s = 64`, then `sampleBuf s` samples `t` with `sampleB 64` and returns
 `sliceOf t`. -/
 theorem sampleBuf_of_sendLen_64 (s : States) (h : sendLen s = 64) :
     sampleBuf s = (do let t ← sampleB 64; pure (sliceOf t (by scalar_tac))) := by
@@ -328,7 +296,7 @@ theorem sampleBuf_of_sendLen_64 (s : States) (h : sendLen s = 64) :
   | KeysUnsampled st => exact sampleBuf_keysUnsampled st
   | _ => simp [sendLen] at h
 
-/-- Let `sendLen s = 32`. Then `sampleBuf s` samples `t` with `sampleB 32` and returns
+/-- If `sendLen s = 32`, then `sampleBuf s` samples `t` with `sampleB 32` and returns
 `sliceOf t`. -/
 theorem sampleBuf_of_sendLen_32 (s : States) (h : sendLen s = 32) :
     sampleBuf s = (do let t ← sampleB 32; pure (sliceOf t (by scalar_tac))) := by
@@ -336,11 +304,11 @@ theorem sampleBuf_of_sendLen_32 (s : States) (h : sendLen s = 32) :
   | HeaderReceived st => exact sampleBuf_headerReceived st
   | _ => simp [sendLen] at h
 
-/-- Let `sendLen s = 0`. Then `sampleBuf s = pure noBuf`. -/
+/-- If `sendLen s = 0`, then `sampleBuf s = pure noBuf`. -/
 theorem sampleBuf_of_sendLen_zero (s : States) (h : sendLen s = 0) : sampleBuf s = pure noBuf := by
   cases s <;> first | (simp only [sendLen] at h; omega) | simp only [sampleBuf, sendBuf, simulateQ_pure]
 
-/-- Let `b` be in the support of `sampleBuf s`. Then `b.length = sendLen s`. -/
+/-- Every buffer in the support of `sampleBuf s` has length `sendLen s`. -/
 theorem sampleBuf_length (s : States) (b : Slice Std.U8) (h : b ∈ support (sampleBuf s)) :
     b.length = sendLen s := by
   cases s with
@@ -360,10 +328,8 @@ theorem sampleBuf_length (s : States) (b : Slice Std.U8) (h : b ∈ support (sam
 
 /-! ## The scheme -/
 
-/-- `codeScheme sampleInitKey` is the SCKA scheme with `initKeyGen = sampleInitKey`,
-`initA k = pure (initAState k)` and `initB k = pure (initBState k)`. For both parties, the send is
-`codeSendA`, the receive is `recvStep`, and the send that leaks its randomness is
-`codeSendRleak`. The randomness type is `Slice Std.U8`. -/
+/-- The code's chunked `States` machine as an SCKA scheme, with initial keys from `sampleInitKey`
+and uniform answers to `fill_bytes`. -/
 -- ANCHOR: codeScheme
 noncomputable def codeScheme (sampleInitKey : ProbComp InitKey) :
     SCKAScheme ProbComp InitKey States States (B 32) Message (Slice Std.U8) where
@@ -378,18 +344,9 @@ noncomputable def codeScheme (sampleInitKey : ProbComp InitKey) :
   recvB := recvStep
 -- ANCHOR_END: codeScheme
 
-/-- `CodeReach sA sB mA mB n` is the least predicate with these rules:
-
-* it holds for `initAState k`, `initBState k`, `[]`, `[]` and `0`, for every `k : InitKey`;
-* a party in state `s` sends: if `buf.length = sendLen s` and `codeSend s buf = some out`, the
-  state of the party becomes `out.state`, `out.msg` is appended to the list of the party, and
-  `n` increases by 1;
-* a party in state `s` receives: if `m` is in the list of the other party and
-  `codeRecv s m = some out`, the state of the party becomes `out.state`.
-
-So `mA` and `mB` are the messages that A and B sent, and `n` is the number of successful sends.
-A call that returns `none` is not a step. A party can receive a message more than once, and in
-any order. The rules do not use `keyOf`. -/
+/-- Whether A and B can reach states `sA` and `sB` after `n` successful sends, with message
+histories `mA` and `mB`, from a common initial key and by successfully receiving only messages sent
+by the other party. A party in state `s` sends with a buffer of length `sendLen s`. -/
 -- ANCHOR: CodeReach
 inductive CodeReach : States → States → List Message → List Message → ℕ → Prop
   | init (k : InitKey) : CodeReach (initAState k) (initBState k) [] [] 0

@@ -11,33 +11,30 @@ import SecureMessaging.KEM.MLKEM.Correctness.ConcreteEncoding
 /-!
 # K-PKE of spqr-verify and of VCVio agree on the honest run
 
-secure-messaging bounds the probability that VCVio's K-PKE decryption, in the honest run on
-seeds `d`, `z` and message `m`, does not return `m` (`underlyingCorrectnessError`). This file
-shows that with `specPrims` and `concreteNTTRingOps`, a success of that run is a success of
-spqr-verify's K-PKE (FIPS 203 Algorithms 13 to 15) on the same seeds:
+Consider the honest run of VCVio's K-PKE with `specPrims` and `concreteNTTRingOps` on the seeds
+`d`, `z` and the message `m`, and let `r` be its encryption coins. Let `ek` and `dk` be the
+encryption and decryption keys of spqr-verify's `kpkeKeyGen d`. spqr-verify's K-PKE is FIPS 203
+Algorithms 13 to 15.
+
+## Main results
 
 * `kpkeDecrypt_of_decrypt_eq`: if VCVio's decryption returns `m`, then
-  `kpkeDecrypt (kpkeKeyGen d).dk (kpkeEncrypt (kpkeKeyGen d).ek m r).ct = m`, with `r` the
-  coins of VCVio's run;
+  `kpkeDecrypt dk (kpkeEncrypt ek m r).ct = m`;
 * `honestCoins_eq`: `r = encRandomness(m, H(ek))`, the coins of spqr-verify's `mlkemEncaps`.
 
-The comparison is on polynomials, not on bytes. Each project removes the serialization of
-its own ciphertext and decryption key with its own round-trip lemmas:
-secure-messaging's `kpkeDecryptRepresentative_eq` and spqr-verify's `kpkeDecrypt_kpkeKeyGen`.
-Both give the polynomial `w = v' − NTT⁻¹(ŝᵀ ∘ NTT(u'))` with `u'` and `v'` the
-decompressed `u` and `v`. The file shows that the two `w` agree
-(`kpkeDecryptRepresentative_eq_honestW`): the sampled `s`, `e`, `Â`, `y`, `e₁`, `e₂`
-agree because `specPrims` is built from spqr-verify's functions, the NTT arithmetic agrees by
-`NttAgree`, and `Compress_d`, `Decompress_d` and `ByteDecode₁` agree coefficient by
-coefficient. Then `Compress₁(w) = ByteDecode₁(m)` on the VCVio side gives
-`recoverMsg w = m` on the spqr-verify side (`recoverMsg_of_compress1`).
+## Proof
 
-The two ciphertext and key encoders are never compared. The message encoder `ByteEncode₁`
-is not compared either: secure-messaging's law `byteDecode1_byteEncode1_compress1` moves
-the success to `Compress₁(w) = ByteDecode₁(m)`.
-
-VCVio's `bytesToBits` and `bitOf` are private. The file restates them (`vBytesToBits`,
-`vBitOf`) and proves by `rfl` that `byteDecode1Msg` uses the restated ones.
+* secure-messaging's `kpkeDecryptRepresentative_eq` and spqr-verify's `kpkeDecrypt_kpkeKeyGen`
+  reduce each decryption to the polynomial `w = v' − NTT⁻¹(ŝᵀ ∘ NTT(u'))`, with `ŝ = NTT(s)` for
+  the secret `s`, and `u'` and `v'` the decompressed `u` and `v`.
+* `kpkeDecryptRepresentative_eq_honestW`: the two `w` agree. The sampled `s`, `e`, `Â`, `y`,
+  `e₁`, `e₂` agree by `kpkeSecret_eq` to `prfEta2_eq`, the NTT arithmetic agrees by `toTq_ntt`,
+  `toRq_invNtt` and `toTq_multiplyNTTs`, and `Compress_d`, `Decompress_d` and `ByteDecode₁` agree
+  coefficient by coefficient.
+* The law `byteDecode1_byteEncode1_compress1` turns the success of VCVio's decryption into
+  `Compress₁(w) = ByteDecode₁(m)`, and `recoverMsg_of_compress1` gives `recoverMsg w = m`.
+* `honestCoins_eq`: `specHEk` decodes the encoded `t̂` back to `t̂`
+  (`byteDecode12Vec_byteEncode12Vec`), and `t̂` is spqr-verify's `computeTHat` (`tHat_eq`).
 -/
 
 namespace SpqrBridge
@@ -55,7 +52,7 @@ local notation "p3" => Fips203.mlkem768
 theorem ofBytes_toBytes {k : ℕ} (f : Fin k → UInt8) : ofBytes (toBytes f) = f := by
   funext i; simp [ofBytes, toBytes]
 
-/-- Let `i < 256`. Then coefficient `i` of `toRq f` is `f i`. -/
+/-- If `i < 256`, then coefficient `i` of `toRq f` is `f i`. -/
 theorem toRq_getElem (f : P) (i : ℕ) (hi : i < ringDegree) :
     (toRq f : Vector Coeff ringDegree)[i] = zqEquiv (f (Fin.cast ringDegree_eq ⟨i, hi⟩)) := by
   unfold toRq; exact Vector.getElem_ofFn _
@@ -88,7 +85,7 @@ theorem toTq_add (f g : P) : toTq (fun i => f i + g i) = toTq f + toTq g :=
 
 /-! ## Vectors and matrices -/
 
-/-- Both projects take `k = 3` for ML-KEM-768. -/
+/-- VCVio and spqr-verify have the same `k` for ML-KEM-768. -/
 theorem k_eq : p768.k = Fips203.mlkem768.k := rfl
 
 /-- A spqr-verify vector of coefficient-domain polynomials as a VCVio vector. -/
@@ -210,17 +207,17 @@ theorem prfEta2_eq (c : Seed32) :
 
 /-! ## Compression -/
 
-/-- `zqEquiv` keeps the representative in `[0, q)`. -/
+/-- `zqEquiv x` and `x` have the same representative `val`. -/
 theorem zqEquiv_val (x : Fips203.Zq) : (zqEquiv x).val = x.val := rfl
 
-/-- VCVio's `Compress_d` is spqr-verify's `compress d`. -/
+/-- VCVio's `Compress_d` of `zqEquiv x` is spqr-verify's `compress d x` reduced modulo 3329. -/
 theorem compress_zqEquiv (d : ℕ) (x : Fips203.Zq) :
     compress d (zqEquiv x) = ((Fips203.compress d x : ℕ) : Coeff) := by
   simp only [compress, Fips203.compress, zqEquiv_val, Nat.shiftLeft_eq, Nat.one_mul,
     Nat.mul_comm x.val]
   rfl
 
-/-- Let `y < q`. Then VCVio's `Decompress_d(y)` is spqr-verify's `decompress d y`. -/
+/-- If `y < 3329`, then VCVio's `Decompress_d(y)` is spqr-verify's `decompress d y`. -/
 theorem decompress_natCast (d : ℕ) (y : ℕ) (hy : y < 3329) :
     decompress d (y : Coeff) = zqEquiv (Fips203.decompress d y) := by
   have hv : (y : Coeff).val = y := ZMod.val_cast_of_lt hy
@@ -228,7 +225,7 @@ theorem decompress_natCast (d : ℕ) (y : ℕ) (hy : y < 3329) :
     Nat.shiftRight_eq_div_pow, Nat.mul_comm y]
   rfl
 
-/-- Let `2ᵈ < q`. Then VCVio's `Decompress_d(Compress_d(f))` is spqr-verify's. -/
+/-- If `2ᵈ < 3329`, then VCVio's `Decompress_d(Compress_d(f))` is spqr-verify's. -/
 theorem decompressPoly_compressPoly_toRq (d : ℕ) (hd : 2 ^ d < 3329) (f : P) :
     decompressPoly d (compressPoly d (toRq f)) =
       toRq (Fips203.decompressPoly d (Fips203.compressPoly d f)) := by
@@ -244,7 +241,7 @@ theorem decompressPoly_compressPoly_toRq (d : ℕ) (hd : 2 ^ d < 3329) (f : P) :
     (lt_trans (Fips203.compress_lt_two_pow d _) hd)).trans ?_
   exact (toRq_getElem (Fips203.decompressPoly d (Fips203.compressPoly d f)) i hi).symm
 
-/-- Let `2ᵈ < q`. Then VCVio's `Decompress_d(Compress_d(u))` of a vector is spqr-verify's. -/
+/-- If `2ᵈ < 3329`, then VCVio's `Decompress_d(Compress_d(u))` of a vector is spqr-verify's. -/
 theorem decompressVec_compressVec_toRqVec (d : ℕ) (hd : 2 ^ d < 3329) (u : K3 → P) :
     decompressVec d (compressVec d (toRqVec u)) =
       toRqVec (fun i => Fips203.decompressPoly d (Fips203.compressPoly d (u i))) := by
@@ -254,11 +251,12 @@ theorem decompressVec_compressVec_toRqVec (d : ℕ) (hd : 2 ^ d < 3329) (u : K3 
 
 /-! ## The message codec -/
 
-/-- For `j < 8`, bit `j` of a byte (`vBitOf_eq`). A copy of VCVio's private `bitOf`. -/
+-- A copy of VCVio's private `bitOf`.
+/-- Bit `j` of byte `b`, numbered from the least significant bit, for `j < 8`. -/
 def vBitOf (b : UInt8) (j : ℕ) : ℕ := ((b >>> j.toUInt8) &&& 1).toNat
 
-/-- The bits of a byte string, least significant first. A copy of VCVio's private
-`bytesToBits`. -/
+-- A copy of VCVio's private `bytesToBits`.
+/-- The bits of a byte string in byte order, least significant bit first within each byte. -/
 def vBytesToBits (bytes : ByteArray) : Array ℕ :=
   Array.ofFn fun idx : Fin (bytes.size * 8) =>
     have hbyte : idx.val / 8 < bytes.size := by
@@ -266,28 +264,26 @@ def vBytesToBits (bytes : ByteArray) : Array ℕ :=
       exact Nat.div_lt_of_lt_mul this
     vBitOf (bytes[idx.val / 8]'hbyte) (idx.val % 8)
 
-/-- VCVio's `ByteDecode₁` of a message, with `vBytesToBits` for the private `bytesToBits`. -/
+/-- VCVio's `ByteDecode₁` of a message reads its bits with `vBytesToBits`. -/
 theorem byteDecode1Msg_eq (msg : Message) :
     byteDecode1Msg msg =
       Vector.ofFn fun idx => (((vBytesToBits (ByteArray.mk msg.toArray)).getD idx.val 0 : ℕ) :
         Coeff) := rfl
 
-/-- Let `j < 8`. Then bit `j` of `b` is `⌊b / 2ʲ⌋ mod 2`. -/
+/-- If `j < 8`, then bit `j` of `b` is `⌊b / 2ʲ⌋ mod 2`. -/
 theorem vBitOf_eq (b : UInt8) (j : ℕ) (hj : j < 8) : vBitOf b j = (b.toNat >>> j) &&& 1 := by
   have h : (j.toUInt8).toNat % 8 = j := by
     simp [Nat.toUInt8]; omega
   simp only [vBitOf, UInt8.toNat_and, UInt8.toNat_shiftRight, h]
   rfl
 
-/-- Let `b` be a byte string and `i < 8·|b|`. Then bit `i` of `b` is bit `i mod 8` of byte
-`⌊i / 8⌋`. -/
+/-- If `i < 8·|b|`, then bit `i` of `b` is bit `i mod 8` of byte `⌊i / 8⌋`. -/
 theorem vBytesToBits_getD (b : ByteArray) (i : ℕ) (hi : i < b.size * 8) :
     (vBytesToBits b).getD i 0 =
       vBitOf (b[i / 8]'(Nat.div_lt_of_lt_mul (by omega))) (i % 8) := by
   simp [vBytesToBits, Array.getD_eq_getD_getElem?, hi]
 
-/-- Let `i < 256`. Then coefficient `i` of VCVio's `ByteDecode₁(m)` is spqr-verify's
-`msgBit m i`. -/
+/-- If `i < 256`, then coefficient `i` of VCVio's `ByteDecode₁(m)` is spqr-verify's `msgBit m i`. -/
 theorem byteDecode1Msg_getElem (msg : Message) (i : ℕ) (hi : i < ringDegree) :
     (byteDecode1Msg msg : Vector Coeff ringDegree)[i] =
       ((Fips203.msgBit (ofBytes msg) (Fin.cast ringDegree_eq ⟨i, hi⟩) : ℕ) : Coeff) := by
@@ -311,8 +307,7 @@ theorem decompress1_byteDecode1 (msg : Message) :
     (lt_trans (Fips203.msgBit_lt_two _ _) (by norm_num))).trans ?_
   exact (toRq_getElem (Fips203.decompressMsg (ofBytes msg)) i hi).symm
 
-/-- Let `w` be a polynomial and `msg` a message with `Compress₁(w) = ByteDecode₁(msg)`. Then
-spqr-verify's `recoverMsg w` is `msg`. -/
+/-- If `Compress₁(w) = ByteDecode₁(msg)`, then spqr-verify's `recoverMsg w` is `msg`. -/
 theorem recoverMsg_of_compress1 (w : P) (msg : Message)
     (h : compressPoly 1 (toRq w) = byteDecode1Msg msg) :
     Fips203.recoverMsg w = ofBytes msg := by
@@ -330,7 +325,7 @@ theorem recoverMsg_of_compress1 (w : P) (msg : Message)
 
 /-! ## The honest run -/
 
-/-- `toRq_invNtt`, stated with the `NTT⁻¹` of `concreteNTTRingOps`, so that `rw` finds it. -/
+/-- The `NTT⁻¹` of `concreteNTTRingOps` on `toTq f` is `toRq` of spqr-verify's `invNtt f`. -/
 theorem ring_invNTT_toTq (f : P) :
     concreteNTTRingOps.invNTT (toTq f) = toRq (Fips203.invNtt f) := (toRq_invNtt f).symm
 
@@ -380,9 +375,9 @@ theorem kpkeDecryptRepresentative_eq_honestW (d z : Seed32) (m : Message) :
     ← toRq_sub]
   rfl
 
-/-- Let `d`, `z` and `m` be the seeds and the message of the honest run. If VCVio's K-PKE
-decryption with `specPrims` returns `m`, then spqr-verify's `kpkeDecrypt` on its own key and
-ciphertext for `d`, `m` and the same coins returns `m`. -/
+/-- If VCVio's K-PKE decryption with `specPrims` returns `m` in the honest run on `d`, `z` and `m`,
+then spqr-verify's `kpkeDecrypt` on its own key and ciphertext for `d`, `m` and the same coins
+returns `m`. -/
 theorem kpkeDecrypt_of_decrypt_eq (d z : Seed32) (m : Message)
     (h : KPKE.decrypt concreteNTTRingOps enc768 specPrims
       (keygenInternal concreteNTTRingOps enc768 specPrims d z).2.dkPKE
@@ -426,9 +421,8 @@ theorem ofTq_toTqVec (v : K3 → P) : (fun i : K3 => ofTq (toTqVec v)[i]) = v :=
   simp only [toTqVec, Fin.getElem_fin, Vector.getElem_ofFn]
   exact ofTq_toTq _
 
-/-- Let `d` and `m` be the seed and the message of the honest run, and `ek` spqr-verify's
-encryption key for `d`. Then the coins of VCVio's run are `r = encRandomness(m, H(ek))`, the
-coins of spqr-verify's `mlkemEncaps`. -/
+/-- The coins of VCVio's honest run on `d` and `m` are `encRandomness(m, H(ek))`, with `ek`
+spqr-verify's encryption key for `d`. -/
 theorem honestCoins_eq (d : Seed32) (m : Message) :
     honestCoins d m = Fips203.encRandomness std (ofBytes m)
       (Fips203.hashEk std (Fips203.kpkeKeyGen std (ofBytes d) p3).ek) := by

@@ -11,17 +11,24 @@ import VCVio.OracleComp.SimSemantics.StateT.Measure
 # The correctness bound for the extracted `send` with a generator
 
 `rngScheme sampleInitKey i₁ i₂ seed` is `codeScheme sampleInitKey` with `rngSendA i₁ i₂ seed`
-as the send of both parties. Each send samples a generator state from `seed` and runs the
-extracted `States.send` with the instances `i₁` and `i₂`.
+as the send of both parties. Each send samples a new generator state from `seed`, independent of
+the earlier sends, and runs the extracted `States.send` with the instances `i₁` and `i₂`.
 
-`rng_correctness_error_le`: assume `IdealRng i₁ seed 64`. Then the bound
-of `code_correctness_error_le` holds for `rngScheme`. The proof shows that the correctness
-experiments of `rngScheme` and `codeScheme` have the same distribution
-(`rngScheme_correctnessExp`), from `send_bridge` for each send.
+`IdealRng i₁ seed n` states that every oracle program that requests at most `n` bytes from
+`fill_bytes` in total, run with `i₁` from a state sampled from `seed` and with the final state
+dropped, has the distribution of the same program with uniform `fill_bytes` answers. `OsRng`
+does not meet `IdealRng`.
 
-That each send starts from a new state, independent of the earlier sends, is a modeling
-assumption. Lean does not connect `IdealRng` to `OsRng`. The leaking sends of `rngScheme` are
-those of `codeScheme`. The correctness experiment does not use them.
+## Main results
+
+* `rng_correctness_error_le`: if `IdealRng i₁ seed 64` and `adv` makes at most `q` send queries
+  with `q + 2 < 2⁶⁴`, then `1 - Pr[correctnessExp (rngScheme sampleInitKey i₁ i₂ seed) adv = true]`
+  is at most `q · ε`, with `ε` the correctness error of `codeKem`.
+
+## Proof
+
+* `rngScheme_correctnessExp`: by `send_bridge` for each send and `correctnessExp_evalDistEq`, the
+  correctness experiments of `rngScheme` and `codeScheme` have the same distribution.
 -/
 
 namespace SpqrBridge
@@ -34,10 +41,8 @@ section Generic
 
 variable {IK StA StB I Rho Rand : Type} [DecidableEq I]
 
-/-- Let `IK`, `StA`, `StB`, `I`, `Rho` and `Rand` be types with `[DecidableEq I]`, and let `S₁` and
-`S₂` be SCKA schemes over them. Let `S₁.sendA x =ᵈ S₂.sendA x` for every `x`. Then, for
-every game state `st`,
-`(oracleSendA S₁ ()).run st =ᵈ (oracleSendA S₂ ()).run st`. -/
+/-- If `S₁.sendA x =ᵈ S₂.sendA x` for every `x`, then
+`(oracleSendA S₁ ()).run st =ᵈ (oracleSendA S₂ ()).run st` for every game state `st`. -/
 theorem oracleSendA_run_evalDistEq (S₁ S₂ : SCKAScheme ProbComp IK StA StB I Rho Rand)
     (h : ∀ x, S₁.sendA x =ᵈ S₂.sendA x) (st : GameState StA StB I Rho) :
     (oracleSendA S₁ ()).run st =ᵈ (oracleSendA S₂ ()).run st := by
@@ -45,10 +50,7 @@ theorem oracleSendA_run_evalDistEq (S₁ S₂ : SCKAScheme ProbComp IK StA StB I
   refine EvalDistEq.bind ?_ fun _ => EvalDistEq.rfl
   simpa using (h st.stA).map (fun r => (r, st))
 
-/-- Let `IK`, `StA`, `StB`, `I`, `Rho` and `Rand` be types with `[DecidableEq I]`, and let `S₁` and
-`S₂` be SCKA schemes over them. Let `S₁.sendB x =ᵈ S₂.sendB x` for every `x`. Then, for
-every game state `st`,
-`(oracleSendB S₁ ()).run st =ᵈ (oracleSendB S₂ ()).run st`. -/
+/-- The version of `oracleSendA_run_evalDistEq` for `sendB`. -/
 theorem oracleSendB_run_evalDistEq (S₁ S₂ : SCKAScheme ProbComp IK StA StB I Rho Rand)
     (h : ∀ x, S₁.sendB x =ᵈ S₂.sendB x) (st : GameState StA StB I Rho) :
     (oracleSendB S₁ ()).run st =ᵈ (oracleSendB S₂ ()).run st := by
@@ -56,11 +58,8 @@ theorem oracleSendB_run_evalDistEq (S₁ S₂ : SCKAScheme ProbComp IK StA StB I
   refine EvalDistEq.bind ?_ fun _ => EvalDistEq.rfl
   simpa using (h st.stB).map (fun r => (r, st))
 
-/-- Let `IK`, `StA`, `StB`, `I`, `Rho` and `Rand` be types with `[DecidableEq I]`, and let `S` be
-an SCKA scheme over them. Let `fA x =ᵈ S.sendA x` and `fB x =ᵈ S.sendB x` for every `x`. Then, for
-every query `t` and
-every game state `st`, the oracle of `sckaCorrectnessImpl { S with sendA := fA, sendB := fB }` and
-the oracle of `sckaCorrectnessImpl S` give equal distributions on `t` from `st`. -/
+/-- If `fA x =ᵈ S.sendA x` and `fB x =ᵈ S.sendB x` for every `x`, then the correctness oracles of
+`{ S with sendA := fA, sendB := fB }` and of `S` agree in distribution on every query and state. -/
 theorem correctnessImpl_run_evalDistEq (S : SCKAScheme ProbComp IK StA StB I Rho Rand)
     (fA : StA → ProbComp (Option (Option (ℕ × I) × Rho × ℕ × StA)))
     (fB : StB → ProbComp (Option (Option (ℕ × I) × Rho × ℕ × StB)))
@@ -75,10 +74,8 @@ theorem correctnessImpl_run_evalDistEq (S : SCKAScheme ProbComp IK StA StB I Rho
   · exact EvalDistEq.rfl
   · exact EvalDistEq.rfl
 
-/-- Let `IK`, `StA`, `StB`, `I`, `Rho` and `Rand` be types with `[DecidableEq I]`, and let `S` be
-an SCKA scheme over them. Let `fA x =ᵈ S.sendA x` and `fB x =ᵈ S.sendB x` for every `x`. Then, for
-every correctness adversary `adv`,
-`correctnessExp { S with sendA := fA, sendB := fB } adv =ᵈ correctnessExp S adv`. -/
+/-- If `fA x =ᵈ S.sendA x` and `fB x =ᵈ S.sendB x` for every `x`, then
+`correctnessExp { S with sendA := fA, sendB := fB } adv =ᵈ correctnessExp S adv` for every `adv`. -/
 theorem correctnessExp_evalDistEq (S : SCKAScheme ProbComp IK StA StB I Rho Rand)
     (fA : StA → ProbComp (Option (Option (ℕ × I) × Rho × ℕ × StA)))
     (fB : StB → ProbComp (Option (Option (ℕ × I) × Rho × ℕ × StB)))
@@ -93,9 +90,9 @@ theorem correctnessExp_evalDistEq (S : SCKAScheme ProbComp IK StA StB I Rho Rand
 
 end Generic
 
-/-- Let `IdealRng i₁ seed 64`. Then, for every correctness adversary `adv`,
-`correctnessExp (rngScheme sampleInitKey i₁ i₂ seed) adv =ᵈ
-correctnessExp (codeScheme sampleInitKey) adv`. -/
+/-- If `IdealRng i₁ seed 64`, then the correctness experiments of
+`rngScheme sampleInitKey i₁ i₂ seed` and `codeScheme sampleInitKey` with `adv` have the same
+distribution. -/
 -- ANCHOR: rngScheme_correctnessExp
 theorem rngScheme_correctnessExp (sampleInitKey : ProbComp InitKey) {R : Type}
     (i₁ : rand_1.rng.Rng R) (i₂ : rand_core_1.CryptoRng R) (seed : ProbComp R)
@@ -107,15 +104,12 @@ theorem rngScheme_correctnessExp (sampleInitKey : ProbComp InitKey) {R : Type}
   correctnessExp_evalDistEq (codeScheme sampleInitKey) _ _
     (send_bridge i₁ i₂ seed h) (send_bridge i₁ i₂ seed h) adv
 
-/-- Let `i₁` and `i₂` be the RNG instances of a generator type `R`, and let `seed` sample its
-initial state, with `IdealRng i₁ seed 64`. Let `sampleInitKey` be a sampler of initial keys and
-`adv` a correctness adversary with at most `q` send queries, that is `SendQueryBound adv q`,
-with `q + 2 < 2⁶⁴`. Let `ε` be the correctness error of `codeKem`. Then
+/-- Let `ε` be the correctness error of `codeKem`. Assume:
 
-```text
-1 − Pr[correctnessExp (rngScheme sampleInitKey i₁ i₂ seed) adv = true] ≤ q · ε
-```
--/
+* `IdealRng i₁ seed 64`;
+* `adv` makes at most `q` send queries, and `q + 2 < 2⁶⁴`.
+
+Then `1 - Pr[correctnessExp (rngScheme sampleInitKey i₁ i₂ seed) adv = true] ≤ q · ε`. -/
 -- ANCHOR: rng_correctness_error_le
 theorem rng_correctness_error_le (sampleInitKey : ProbComp InitKey)
     {R : Type} (i₁ : rand_1.rng.Rng R) (i₂ : rand_core_1.CryptoRng R) (seed : ProbComp R)

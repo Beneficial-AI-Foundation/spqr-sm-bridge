@@ -8,31 +8,53 @@ import SpqrBridge.Rng.RngScheme
 import SecureMessaging.KEM.MLKEM.Correctness.NoiseModel
 
 /-!
-# The correctness bound with the FIPS 203 failure rate
+# Correctness of the extracted SPQR code with the FIPS 203 failure rate
 
-`code_correctness_error_le` and `rng_correctness_error_le` bound the correctness error of the
-SCKA by `q · ε`, where `ε` is the correctness error of `codeKem`. This file bounds `ε` by the
-FIPS 203 Table 1 decapsulation-failure rate of ML-KEM-768, `2^(-164.8)`. The bound has one
-premise, `CoefficientFailureBound .MLKEM768 concreteNTTRingOps specPrims`. It is
-secure-messaging's comparison of the honest decryption noise with the independent-coefficient
-model of FIPS 203.
+Let:
 
-The chain is:
+* `codeScheme sampleInitKey` be the SCKA scheme of the extracted Rust state machine `States`,
+  with initial keys sampled by `sampleInitKey` and each `fill_bytes` call answered with uniform
+  bytes;
+* `ε := codeKem.correctnessError ProbCompRuntime.probComp` be the correctness error of the code's
+  ML-KEM-768;
+* `rngScheme sampleInitKey i₁ i₂ seed` be `codeScheme` with each send run as the extracted `send`
+  on a new generator state sampled by `seed`, with the instances `i₁` and `i₂`;
+* `δ := fips203DecapsulationFailureBound .MLKEM768` be the FIPS 203 decapsulation-failure rate of
+  ML-KEM-768, `2^(-164.8)`;
+* `CoefficientFailureBound .MLKEM768 concreteNTTRingOps specPrims` be the premise of
+  secure-messaging that compares the honest decryption noise with the independent-coefficient model
+  of FIPS 203.
+
+## Main results
+
+Under `CoefficientFailureBound .MLKEM768 concreteNTTRingOps specPrims`:
+
+* `codeKem_correctnessError_le_fips203`: `ε ≤ δ`;
+* `code_correctness_error_le_fips203`: if `adv` makes at most `q` send queries and
+  `q + 2 < 2⁶⁴`, then `1 - Pr[correctnessExp (codeScheme sampleInitKey) adv = true] ≤ q · δ`;
+* `rng_correctness_error_le_fips203`: the same bound for `rngScheme sampleInitKey i₁ i₂ seed`, if
+  `IdealRng i₁ seed 64`.
+
+## Proof
 
 * `codeKem_correctnessError_le`: `ε` is at most the K-PKE recovery error with `specPrims`;
-* `underlyingCorrectnessError_le_fips203` (secure-messaging): under the premise, the K-PKE
-  recovery error is at most `fips203DecapsulationFailureBound .MLKEM768`.
--/
+* `MLKEM.underlyingCorrectnessError_le_fips203`: under the premise, the K-PKE recovery error is at
+  most `δ`;
+* `code_correctness_error_le` and `rng_correctness_error_le` give the bounds with `q · ε`.
 
+## References
+
+The rate `δ` is the decapsulation-failure rate of ML-KEM-768 in Table 1 of FIPS 203,
+*Module-Lattice-Based Key-Encapsulation Mechanism Standard*, NIST, August 2024.
+-/
 namespace SpqrBridge
 
 open Aeneas Aeneas.Std Result spqr spqr.v1.chunked.states BraidModel
 open OracleSpec OracleComp ENNReal
 open SCKAScheme
 
-/-- Let `CoefficientFailureBound .MLKEM768 concreteNTTRingOps specPrims` hold. Then the
-correctness error of `codeKem` is at most `δ = fips203DecapsulationFailureBound .MLKEM768`,
-that is `2^(-164.8)`. -/
+/-- If `CoefficientFailureBound .MLKEM768 concreteNTTRingOps specPrims`, then the correctness
+error of `codeKem` is at most `fips203DecapsulationFailureBound .MLKEM768`. -/
 theorem codeKem_correctnessError_le_fips203
     (hModel : MLKEM.CoefficientFailureBound .MLKEM768 MLKEM.Concrete.concreteNTTRingOps
       specPrims) :
@@ -41,15 +63,10 @@ theorem codeKem_correctnessError_le_fips203
   codeKem_correctnessError_le.trans
     (MLKEM.underlyingCorrectnessError_le_fips203 _ _ _ MLKEM.Concrete.concreteNTTRingLaws hModel)
 
-/-- Let `CoefficientFailureBound .MLKEM768 concreteNTTRingOps specPrims` hold. Let
-`sampleInitKey` be a sampler of initial keys and `adv` a correctness adversary with at most `q`
-send queries, that is `SendQueryBound adv q`, with `q + 2 < 2⁶⁴`. Let
-`δ = fips203DecapsulationFailureBound .MLKEM768`, that is `2^(-164.8)`. Then
-
-```text
-1 − Pr[correctnessExp (codeScheme sampleInitKey) adv = true] ≤ q · δ
-```
--/
+/-- If `CoefficientFailureBound .MLKEM768 concreteNTTRingOps specPrims`, `adv` makes at most `q`
+send queries and `q + 2 < 2⁶⁴`, then
+`1 - Pr[correctnessExp (codeScheme sampleInitKey) adv = true] ≤ q · δ`, with
+`δ = fips203DecapsulationFailureBound .MLKEM768`. -/
 -- ANCHOR: code_correctness_error_le_fips203
 theorem code_correctness_error_le_fips203
     (hModel : MLKEM.CoefficientFailureBound .MLKEM768 MLKEM.Concrete.concreteNTTRingOps
@@ -63,16 +80,17 @@ theorem code_correctness_error_le_fips203
   (code_correctness_error_le sampleInitKey adv q hq hq64).trans
     (mul_le_mul_right (codeKem_correctnessError_le_fips203 hModel) _)
 
-/-- Let `CoefficientFailureBound .MLKEM768 concreteNTTRingOps specPrims` hold. Let `i₁` and
-`i₂` be the RNG instances of a generator type `R`, and let `seed` sample its initial state, with
-`IdealRng i₁ seed 64`. Let `sampleInitKey` be a sampler of initial keys and `adv` a correctness
-adversary with at most `q` send queries, that is `SendQueryBound adv q`, with `q + 2 < 2⁶⁴`. Let
-`δ = fips203DecapsulationFailureBound .MLKEM768`, that is `2^(-164.8)`. Then
+/-- Let `i₁` and `i₂` be the generator instances of a type `R` and `seed` a sampler of its states.
+Assume:
 
-```text
-1 − Pr[correctnessExp (rngScheme sampleInitKey i₁ i₂ seed) adv = true] ≤ q · δ
-```
--/
+* `CoefficientFailureBound .MLKEM768 concreteNTTRingOps specPrims`;
+* `IdealRng i₁ seed 64`: for every oracle program `p` whose queries ask for at most 64 bytes in
+  total, running `p` with the `fill_bytes` of `i₁` from a state sampled from `seed`, with the
+  final state dropped, has the distribution of running `p` with uniform answers;
+* `adv` makes at most `q` send queries and `q + 2 < 2⁶⁴`.
+
+Then `1 - Pr[correctnessExp (rngScheme sampleInitKey i₁ i₂ seed) adv = true] ≤ q · δ`, with
+`δ = fips203DecapsulationFailureBound .MLKEM768`. -/
 -- ANCHOR: rng_correctness_error_le_fips203
 theorem rng_correctness_error_le_fips203
     (hModel : MLKEM.CoefficientFailureBound .MLKEM768 MLKEM.Concrete.concreteNTTRingOps

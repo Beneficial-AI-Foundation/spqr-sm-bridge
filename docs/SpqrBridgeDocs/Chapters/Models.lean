@@ -35,19 +35,19 @@ tag := "models"
 
 This section describes the machines of the top row of the
 {ref "proof"}[map]. The appendix
-{ref "design-notes"}[Design notes] explains why the proof goes through [`BraidModel`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/Spqr/Specs/Braid/StateMachine/Model.lean#L30).
+{ref "design-notes"}[Design notes] explains why the proof goes through [`BraidModel`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/d6464b8d3035d9944719e6eb50c2ef8cb463eb2c/Spqr/Specs/Braid/StateMachine/Model.lean#L30).
 
 ::: bridgeGapFigure
 :::
 
-The *extracted code* is the Lean translation, by Charon and Aeneas, of the Rust enum [`States`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/SrcTranslated/Types.lean#L962) of
-SparsePostQuantumRatchet v1.6.0 and of its functions [`init_a`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/SrcTranslated/Funs.lean#L9758), [`init_b`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/SrcTranslated/Funs.lean#L9734), `send` and `recv`. The
+The *extracted code* is the Lean translation, by Charon and Aeneas, of the Rust enum [`States`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/d6464b8d3035d9944719e6eb50c2ef8cb463eb2c/SrcTranslated/Types.lean#L962) of
+SparsePostQuantumRatchet v1.6.0 and of its functions [`init_a`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/d6464b8d3035d9944719e6eb50c2ef8cb463eb2c/SrcTranslated/Funs.lean#L9758), [`init_b`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/d6464b8d3035d9944719e6eb50c2ef8cb463eb2c/SrcTranslated/Funs.lean#L9734), `send` and `recv`. The
 spqr-blueprint defines its
 [states](https://beneficial-ai-foundation.github.io/spqr-blueprint/The-state-machine/#--informal-preview-states--statement)
 and the
 [results of `send` and `recv`](https://beneficial-ai-foundation.github.io/spqr-blueprint/The-state-machine/#--informal-preview-calls--statement).
 The extraction is deterministic: each result is a function of the arguments. `send` takes an
-RNG as an argument, and a send fails if [`fill_bytes`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/SrcTranslated/Types.lean#L175) fails.
+RNG as an argument, and a send fails if [`fill_bytes`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/d6464b8d3035d9944719e6eb50c2ef8cb463eb2c/SrcTranslated/Types.lean#L175) fails.
 
 `BraidModel` is the state machine of ML-KEM Braid §2.5 ({Informal.citet MLKEM_Braid}[]) in Lean,
 for a record $`P` of primitives. The spqr-blueprint
@@ -61,9 +61,9 @@ code differs from §2.5, `BraidModel` follows the code. Three of these
 are other transitions: `future-epoch-error`, `ct1ack-accepted` and `late-ek-chunk`.
 SparsePostQuantumRatchet-verify relates the code to `BraidModel` by the
 [refinement relation](https://beneficial-ai-foundation.github.io/spqr-blueprint/The-code-refines-a-model-of-the-spec/#--informal-preview-refines--statement)
-[$`\mathsf{Refines}`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/Spqr/Specs/Braid/StateMachine/Relation.lean#L133), with the
+[$`\mathsf{Refines}`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/d6464b8d3035d9944719e6eb50c2ef8cb463eb2c/Spqr/Specs/Braid/StateMachine/Relation.lean#L133), with the
 [maps](https://beneficial-ai-foundation.github.io/spqr-blueprint/The-code-refines-a-model-of-the-spec/#--informal-preview-abs_maps--statement)
-[$`\mathsf{absMsg}`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/Spqr/Specs/Braid/StateMachine/Relation.lean#L113) and [$`\mathsf{absKey}`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/Spqr/Specs/Braid/StateMachine/Relation.lean#L125) on messages and keys. SparsePostQuantumRatchet-verify proves that every run of the
+[$`\mathsf{absMsg}`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/d6464b8d3035d9944719e6eb50c2ef8cb463eb2c/Spqr/Specs/Braid/StateMachine/Relation.lean#L113) and [$`\mathsf{absKey}`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/d6464b8d3035d9944719e6eb50c2ef8cb463eb2c/Spqr/Specs/Braid/StateMachine/Relation.lean#L125) on messages and keys. SparsePostQuantumRatchet-verify proves that every run of the
 code from `init_a` or `init_b` is a run of `BraidModel` with the same keys
 ([refinement of runs](https://beneficial-ai-foundation.github.io/spqr-blueprint/The-code-refines-a-model-of-the-spec/#--informal-preview-main_theorem--statement)).
 

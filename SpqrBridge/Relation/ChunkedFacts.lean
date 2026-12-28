@@ -10,13 +10,12 @@ import Spqr.Specs.IncrementalMlkem768.Decaps
 import Spqr.Specs.IncrementalMlkem768.ENCAPSULATION_KEY_SIZE
 
 /-!
-# Facts about `codePrims` for the `Braid` → `Chunked` relation
+# Facts about `codePrims`
 
-`codePrims` reads each primitive with `pick`, so its value is the code's own wherever the code
-succeeds. This file proves the instances that the arms of the relation use: the sizes, the lengths of
-`KDF_OK`, `KDF_AUTH`, `ToBytes`, `MAC` and `Decaps`, and one decoder step (`decStep`), which runs
-`add_chunk` and `decoded_message` on a well-formed decoder and relates the result to
-`polyStreamDecoder`.
+Except for key generation, `Encaps1`, `macSize` and `protocolInfo`, `codePrims` reads each
+primitive from the code with `pick`. This file gives its sizes, the output
+lengths of `ToBytes`, `KDF_OK`, `KDF_AUTH`, `MAC` and `Decaps`, its encoders and codecs, and one
+decoder step `decStep`, related to `L2.polyStreamDecoder`.
 -/
 
 namespace SpqrBridge
@@ -32,7 +31,7 @@ theorem pick_spec {β : Type} [Nonempty β] {p : β → Prop} (h : ∃ b, p b) :
   simp only [pick, h, _root_.dite_true]
   exact Classical.choose_spec h
 
-/-- `pick p` is the only value that satisfies `p`. -/
+/-- If `b` is the only value that satisfies `p`, then `pick p = b`. -/
 theorem pick_eq_of {β : Type} [Nonempty β] {p : β → Prop} {b : β} (hb : p b)
     (hu : ∀ b', p b' → b' = b) : pick p = b :=
   hu _ (pick_spec ⟨b, hb⟩)
@@ -51,7 +50,7 @@ theorem codePrims_message {d : encoding.polynomial.PolyDecoder}
     codePrims.message d = m.map (·.val) :=
   pick_eq_of ⟨m, h, rfl⟩ fun _ ⟨m', h', e⟩ => by rw [e, ok_inj h' h]
 
-/-- The code chunk of a secure-messaging chunk read from a code chunk is that chunk. -/
+/-- `L2.toChunk` maps the chunk `chunkOfCode c` back to `c`. -/
 theorem toChunk_chunkOfCode (c : encoding.Chunk) :
     L2.toChunk (chunkOfCode c).1 (chunkOfCode c).2 = c := by
   obtain ⟨i, data⟩ := c
@@ -60,9 +59,10 @@ theorem toChunk_chunkOfCode (c : encoding.Chunk) :
   simp only [UScalar.val]
   exact Nat.mod_eq_of_lt i.hBounds
 
-/-- One decoder step on a well-formed decoder: `add_chunk` succeeds, the result is
-well-formed, and `decoded_message` succeeds on it. Both `codePrims` and `polyStreamDecoder`
-then return the code's values. -/
+/-- If `K ≤ 2¹⁶` and `d` is well-formed for `K` chunks, adding any chunk succeeds and gives the same
+well-formed state in the code, `codePrims` and `L2.polyStreamDecoder`. On that state,
+`decoded_message` succeeds, `codePrims.message` returns its optional bytes, of length `32 · K` when
+present, and the stream decoder parses them with `codec`. -/
 theorem decStep {M : Type} (K : ℕ) (hKN : K ≤ 2 ^ 16) (codec : L2.Codec M K)
     (d : encoding.polynomial.PolyDecoder) (hwf : DecWF K d) (c : encoding.Chunk) :
     ∃ d', add_chunk d c = ok d' ∧ codePrims.addChunk d c = d' ∧
@@ -97,7 +97,8 @@ theorem decStep {M : Type} (K : ℕ) (hKN : K ≤ 2 ^ 16) (codec : L2.Codec M K)
     rw [h2, hneed']
     ring
 
-/-- The empty decoder of `polyStreamDecoder` is well-formed. -/
+/-- If `K ≤ 2¹⁶`, then the empty state of `L2.polyStreamDecoder` is well-formed for `K`
+chunks. -/
 theorem decWF_empty {M : Type} (K : ℕ) (hKN : K ≤ 2 ^ 16) (codec : L2.Codec M K) :
     DecWF K (L2.polyStreamDecoder K hKN codec).empty := by
   refine ⟨?_, ?_⟩
@@ -184,7 +185,8 @@ theorem codePrims_decaps_length (dk ct1 ct2 : Bytes) (h1 : dk.length = 2400)
     (by simp only [alloc.vec.Vec.length, e1, h1]) (by simp only [alloc.vec.Vec.length, e2, h2])
     (by simp only [alloc.vec.Vec.length, e3, h3])) hssv).2
 
-/-- `Decoder.new(32 K)` is the empty decoder of `polyStreamDecoder`. -/
+/-- If `K ≤ 2¹⁶`, then `codePrims.decoderNew (32 · K)` is the empty state of
+`L2.polyStreamDecoder` for `K` chunks. -/
 theorem codePrims_decoderNew {M : Type} (K : ℕ) (hKN : K ≤ 2 ^ 16) (codec : L2.Codec M K) :
     codePrims.decoderNew (32 * K) = (L2.polyStreamDecoder K hKN codec).empty := by
   have hmax := L2.usize_max_ge
@@ -201,7 +203,7 @@ theorem codePrims_decoderNew {M : Type} (K : ℕ) (hKN : K ≤ 2 ^ 16) (codec : 
   cases this
   rfl
 
-/-- `K` chunks cut from `32 K` bytes, flattened, are the bytes. -/
+/-- Cutting `32 K` bytes into `K` blocks of 32 bytes and flattening the blocks gives the bytes. -/
 theorem flatten_blocks (K : ℕ) (v : List Std.U8) (hv : v.length = 32 * K) :
     (List.ofFn fun i : Fin K => List.ofFn fun b : Fin 32 => v[32 * i.val + b.val]!).flatten =
       v := by
@@ -227,7 +229,7 @@ theorem flatten_blocks (K : ℕ) (v : List Std.U8) (hv : v.length = 32 * K) :
       congr 1; ring
     rw [h1, h3, h2, List.take_append_drop]
 
-/-- Parsing the chunks of a decoded message reads back its bytes. -/
+/-- `bytesOfChunks` reads back the bytes `v` of length `32 K` from `L2.unflatten K v`. -/
 theorem bytesOfChunks_unflatten (K : ℕ) (v : List Std.U8) (hv : v.length = 32 * K) :
     (bytesOfChunks K (L2.unflatten K v)).1 = v := by
   simp only [bytesOfChunks, L2.unflatten, Array.make_val]
@@ -235,7 +237,7 @@ theorem bytesOfChunks_unflatten (K : ℕ) (v : List Std.U8) (hv : v.length = 32 
 
 /-! ## The authenticator -/
 
-/-- Two lists of length `n` are equal as `n` bytes exactly when they are equal. -/
+/-- For lists `l` and `m` of length `n`, `fit n l = fit n m` if and only if `l = m`. -/
 theorem fit_eq_fit_iff {n : ℕ} {l m : List Std.U8} (hl : l.length = n) (hm : m.length = n) :
     fit n l = fit n m ↔ l = m := by
   constructor
@@ -273,14 +275,15 @@ theorem macHdr_length (a : Auth) {e : ℕ} (he : e < 2 ^ 64) (hdr : Bytes)
 
 /-! ## Codecs -/
 
-/-- Parsing the chunks of `32 K` bytes in a pair form splits the bytes. -/
+/-- If `a + b = 32 · K` and `v` has `32 · K` bytes, then parsing `L2.unflatten K v` with the
+codec of `pairForm a b K` gives the first `a` and the last `b` bytes of `v`. -/
 theorem pairForm_parse (a b K : ℕ) (h : a + b = 32 * K) (v : List Std.U8)
     (hv : v.length = 32 * K) :
     (codecOf (pairForm a b K h)).parse (L2.unflatten K v) =
       some (fit a (v.take a), fit b (v.drop a)) := by
   simp only [codecOf, pairForm, bytesOfChunks_unflatten K v hv]
 
-/-- Parsing the chunks of `32 K` bytes in the byte form gives the bytes. -/
+/-- Parsing `32 K` bytes in the byte form gives the bytes. -/
 theorem bytesForm_parse (K : ℕ) (v : List Std.U8) (hv : v.length = 32 * K) :
     (codecOf (bytesForm K)).parse (L2.unflatten K v) = some ⟨v, hv⟩ := by
   simp only [codecOf, bytesForm, Option.some.injEq]
@@ -303,8 +306,8 @@ theorem flatten_chunkOf (K : ℕ) (b : B (32 * K)) : L2.flatten (chunkOf K b) = 
   omega
 
 open spqr.encoding.polynomial.PolyEncoder.Insts.SpqrEncodingEncoder in
-/-- `Encode` of the bytes of a payload in a byte form gives an encoder at counter `0` that holds
-the payload's chunks. -/
+/-- If `K ≤ 2¹⁵`, then `Encode` of the bytes of `p` in the byte form `f` gives an encoder at
+counter `0` that holds the chunks of `p`. -/
 theorem codePrims_encode {M : Type} {K : ℕ} (f : ByteForm M K) (hK : K ≤ 2 ^ 15) (p : M) :
     L2.EncInv ((codecOf f).ser p) (codePrims.encode (f.toBytes p).1) ∧
       (codePrims.encode (f.toBytes p).1).idx.val = 0 := by

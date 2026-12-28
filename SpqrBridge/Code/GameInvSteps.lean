@@ -9,16 +9,16 @@ import SecureMessaging.SCKA.Correctness
 /-!
 # Step facts for the code-side game invariant
 
-Facts that `codeGameInv_pres` and `codeGameInv_epochs` use: what a successful send or receive
-step of `codeScheme` is in terms of `codeSend` and `codeRecv`, how the game's send
-and receive updates change the fields that `CodeGameInv` reads, and how a recorded message array
-grows by one send. `CodeBound` imports this file, so the invariant appears here unfolded, as
-`RecordedRaw` and `CodeGameInvRaw`. They are `RecordedAs` and `CodeGameInv` by definition.
+Facts about one query of the correctness game on `codeScheme`: a successful send or receive step
+in terms of `codeSend` and `codeRecv`, the fields that the game's send and receive updates change,
+and how a recorded message table grows by one send.
 
-The linter `constructorNameAsVariable` reaches its recursion limit on binders whose type mentions
-the support of a sampler, so `codeGameInvRaw_pres` turns it off. For the same reason, the proofs rewrite
-a hypothesis `_ ∈ support (codeSendA s)` in place and never pass it to a lemma: passing it as
-an argument also reaches the recursion limit.
+A message table `msg : ℕ → Option (α × β)` records a list `ms` if, for every `k < ms.length`,
+entry `k + 1` is `some (ms[k], t)` for some `t`, and every other entry is `none`.
+
+The invariant `CodeGameInvRaw` states that the party states and the recorded message lists come
+from one `CodeReach` run, and that the send counters are the lengths of those lists.
+`codeGameInvRaw_pres` states that every query preserves it.
 -/
 
 namespace SpqrBridge
@@ -28,8 +28,8 @@ open OracleSpec OracleComp SCKAScheme
 
 /-! ## Code steps -/
 
-/-- Let `sendStep s buf = some (k, m, e, s')`. Then there exists `out` such that
-`codeSend s buf = some out`, `m = out.msg` and `s' = out.state`. -/
+/-- If `sendStep s buf = some (k, m, e, s')`, then `codeSend s buf = some out` with
+`m = out.msg` and `s' = out.state`, for some `out`. -/
 theorem sendStep_some {s : States} {buf : Slice Std.U8} {k : Option (ℕ × B 32)} {m : Message}
     {e : ℕ} {s' : States} (h : sendStep s buf = some (k, m, e, s')) :
     ∃ out, codeSend s buf = some out ∧ m = out.msg ∧ s' = out.state := by
@@ -82,7 +82,7 @@ theorem sendBUpdate_nB (st : StB) : (sendBUpdate s keyOpt ρ tsnd st).nB = s.nB 
 theorem sendBUpdate_nA (st : StB) : (sendBUpdate s keyOpt ρ tsnd st).nA = s.nA := by
   rcases keyOpt with _ | ⟨_, _⟩ <;> rfl
 
-/-- `recvAUpdate` sets `stA` to `st`. It does not change `stB`, `msgA`, `msgB`, `nA` and `nB`. -/
+/-- `recvAUpdate` sets `stA` to `st` and keeps `stB`, `msgA`, `msgB`, `nA` and `nB`. -/
 theorem recvAUpdate_fields (trcv : ℕ) (st : StA) :
     (recvAUpdate s tsnd keyOpt trcv st).stA = st ∧ (recvAUpdate s tsnd keyOpt trcv st).stB = s.stB ∧
       (recvAUpdate s tsnd keyOpt trcv st).msgA = s.msgA ∧
@@ -90,7 +90,7 @@ theorem recvAUpdate_fields (trcv : ℕ) (st : StA) :
       (recvAUpdate s tsnd keyOpt trcv st).nA = s.nA ∧ (recvAUpdate s tsnd keyOpt trcv st).nB = s.nB := by
   rcases keyOpt with _ | ⟨_, _⟩ <;> exact ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
 
-/-- `recvBUpdate` sets `stB` to `st`. It does not change `stA`, `msgA`, `msgB`, `nA` and `nB`. -/
+/-- `recvBUpdate` sets `stB` to `st` and keeps `stA`, `msgA`, `msgB`, `nA` and `nB`. -/
 theorem recvBUpdate_fields (trcv : ℕ) (st : StB) :
     (recvBUpdate s tsnd keyOpt trcv st).stB = st ∧ (recvBUpdate s tsnd keyOpt trcv st).stA = s.stA ∧
       (recvBUpdate s tsnd keyOpt trcv st).msgA = s.msgA ∧
@@ -106,8 +106,8 @@ section Record
 
 variable {α β : Type}
 
-/-- Recording one more message at index `count + 1` extends the recorded list by it. The
-premise and conclusion are `RecordedAs` unfolded. -/
+/-- If `msg` records `ms` and `count = ms.length`, then `msg` updated with `(m, t)` at index
+`count + 1` records `ms ++ [m]`, and `count + 1 = (ms ++ [m]).length`. -/
 theorem recorded_update {msg : ℕ → Option (α × β)} {count : ℕ} {ms : List α}
     (h : count = ms.length ∧ msg 0 = none ∧ ∀ k, (msg (k + 1)).map Prod.fst = ms[k]?)
     (m : α) (t : β) :
@@ -124,7 +124,7 @@ theorem recorded_update {msg : ℕ → Option (α × β)} {count : ℕ} {ms : Li
     · rw [List.getElem?_append_left (by omega)]
     · rw [List.getElem?_eq_none (by omega), List.getElem?_eq_none (by simp; omega)]
 
-/-- A recorded message is in the recorded list. The premise is `RecordedAs` unfolded. -/
+/-- If `msg` records `ms`, `count = ms.length` and `msg n = some (m, t)`, then `m ∈ ms`. -/
 theorem mem_of_recorded {msg : ℕ → Option (α × β)} {count : ℕ} {ms : List α}
     (h : count = ms.length ∧ msg 0 = none ∧ ∀ k, (msg (k + 1)).map Prod.fst = ms[k]?)
     {n : ℕ} {m : α} {t : β} (hn : msg n = some (m, t)) : m ∈ ms := by
@@ -139,11 +139,12 @@ end Record
 
 /-! ## The invariant, unfolded -/
 
-/-- `RecordedAs`, unfolded. -/
+/-- `msg` records the list `ms`, and `count` is its length. -/
 def RecordedRaw {α β : Type} (msg : ℕ → Option (α × β)) (count : ℕ) (ms : List α) : Prop :=
   count = ms.length ∧ msg 0 = none ∧ ∀ k, (msg (k + 1)).map Prod.fst = ms[k]?
 
-/-- `CodeGameInv`, unfolded. -/
+/-- Whether there are lists `mA` and `mB` of lengths `s.nA` and `s.nB`, recorded in `s.msgA` and
+`s.msgB`, with `CodeReach s.stA s.stB mA mB (s.nA + s.nB)`. -/
 def CodeGameInvRaw (s : GameState States States (B 32) Message) : Prop :=
   ∃ mA mB, CodeReach s.stA s.stB mA mB (s.nA + s.nB) ∧
     RecordedRaw s.msgA s.nA mA ∧ RecordedRaw s.msgB s.nB mB
@@ -155,6 +156,9 @@ theorem codeGameInvRaw_init (k : InitKey) :
 set_option linter.constructorNameAsVariable false in
 theorem codeGameInvRaw_pres (sampleInitKey : ProbComp InitKey) :
     QueryImpl.PreservesInv (sckaCorrectnessImpl (codeScheme sampleInitKey)) CodeGameInvRaw := by
+  -- The linter `constructorNameAsVariable` reaches its recursion limit on binders whose type
+  -- mentions the support of a sampler, so it is off here. For the same reason, the proof rewrites
+  -- a hypothesis `_ ∈ support (codeSendA s)` in place and never passes it to a lemma.
   refine sckaCorrectnessImpl_preservesInv _ ?_ ?_ ?_ ?_
   · intro u s hs z hz
     cases u

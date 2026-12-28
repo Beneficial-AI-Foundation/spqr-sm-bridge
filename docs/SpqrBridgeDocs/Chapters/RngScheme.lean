@@ -36,14 +36,14 @@ the code with a generator that meets {bpref "bridge_ideal_rng"}[$`\mathsf{IdealR
 $`\mathsf{IdealRng}` is an idealization that `OsRng` does not meet ({ref "assumptions"}[section 2.3]). The
 Lean proof shows that the correctness games of $`\mathsf{rngScheme}` and
 {bpref "bridge_code_scheme"}[$`\mathsf{codeScheme}`] have the same distribution. The first step
-relates the extracted [`send`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/SrcTranslated/Funs.lean#L10501) to the oracle program
+relates the extracted [`send`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/d6464b8d3035d9944719e6eb50c2ef8cb463eb2c/SrcTranslated/Funs.lean#L10501) to the oracle program
 {bpref "bridge_send_program"}[$`\mathsf{sendProg}`] of section 2.1.
 
 :::defTitle "bridge_send_eq_prog" "The program is the extracted send"
 :::
 
 ::::theorem "bridge_send_eq_prog" (parent := "bridge_randomness") (lean := "SpqrBridge.send_eq_prog") (uses := "bridge_send_program")
-Let $`R` be a type, and let $`i_1` and $`i_2` be implementations of the Rust traits [`Rng`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/SrcTranslated/Types.lean#L182) and [`CryptoRng`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/SrcTranslated/Types.lean#L190)
+Let $`R` be a type, and let $`i_1` and $`i_2` be implementations of the Rust traits [`Rng`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/d6464b8d3035d9944719e6eb50c2ef8cb463eb2c/SrcTranslated/Types.lean#L182) and [`CryptoRng`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/d6464b8d3035d9944719e6eb50c2ef8cb463eb2c/SrcTranslated/Types.lean#L190)
 for $`R`. Let $`\mathit{rng} : R` be a generator, and let $`s` be a state. Then
 $$`\mathsf{States.send}(i_1, i_2, s, \mathit{rng}) = \mathsf{runProg}(i_1, \mathsf{sendResult}(s), \mathit{rng}),`
 where $`\mathsf{sendResult}(s)` runs $`\mathsf{sendProg}(s)` to get $`(b, r)` and returns $`r`.

@@ -10,15 +10,11 @@ import SecureMessaging.SCKA.SPQR.Construction
 /-!
 # Secure-messaging parameters from the code's primitives
 
-`codeParams` is the `SPQR.Parameters ProbComp` record that the bridge transfers the
-secure-messaging bound to. Every field is total. Byte strings are read with `fit n`. Such a result agrees
-with `codePrims` wherever the code gives `n` bytes, and is `n` zero bytes elsewhere. The decoder
-fields use the total wrapper `L2.polyStreamDecoder`.
-
-Sampling uses `sampleB`, as the uniform `fill_bytes` oracle of `codeScheme` does. Key generation
-samples 64 bytes and `Encaps1` samples 32 bytes, as the code does.
-
-`codeDet` is the incremental KEM with explicit coins of `codeParams`, and `codeKem` is its KEM. Its correctness error is the `ε` of the code-level bound.
+`codeParams` is the `SPQR.Parameters ProbComp` record of the code: the incremental KEM `codeDet`
+built from `codePrims`, the HKDF epoch keys, and four streams of 32-byte chunks with the decoders
+`L2.polyStreamDecoder`. `codeAuth` is the code's ratcheted authenticator, and `smScheme` is the
+SPQR scheme over both. Byte strings from `codePrims` are read with `fit n`, and coins are sampled
+with `sampleB`: 64 bytes for key generation and 32 bytes for `Encaps1`.
 -/
 
 namespace SpqrBridge
@@ -67,10 +63,11 @@ def codecOf {M : Type} {K : ℕ} (f : ByteForm M K) : L2.Codec M K where
   parse c := f.ofBytes (bytesOfChunks K c)
   parse_ser p := by rw [bytesOfChunks_chunkOf, f.ofBytes_toBytes]
 
-/-- `bytesForm K` is the byte form on `B (32 * K)` with `toBytes = id` and `ofBytes = some`. -/
+/-- The identity byte form on `32 · K` bytes. -/
 def bytesForm (K : ℕ) : ByteForm (B (32 * K)) K := ⟨id, some, fun _ => rfl⟩
 
-/-- A pair of byte strings as their concatenation. -/
+/-- For `a + b = 32 · K`, the byte form of a pair of byte strings of `a` and `b` bytes as their
+concatenation. -/
 def pairForm (a b K : ℕ) (h : a + b = 32 * K) : ByteForm (B a × B b) K where
   toBytes p := ⟨p.1.1 ++ p.2.1, by simp only [List.length_append, p.1.2, p.2.2, h]⟩
   ofBytes x := some (fit a (x.1.take a), fit b (x.1.drop a))
@@ -95,9 +92,8 @@ def ct2Codec : L2.Codec (B 128 × B 32) 5 := codecOf (pairForm 128 32 5 rfl)
 /-- A public key: a header and a vector that `ek_matches_header` accepts. -/
 abbrev PK : Type := {p : B 64 × B 1152 // codePrims.ekMatches p.1.1 p.2.1 = true}
 
-/-- For all randomness `r`, the key that `codePrims.keyGen r` generates passes the code's
-`ek_matches_header` check: its header and vector, read as 64 and 1152 bytes, satisfy
-`codePrims.ekMatches`. -/
+/-- For all randomness `r`, the header and vector of `codePrims.keyGen r`, read as 64 and 1152
+bytes, satisfy `codePrims.ekMatches`. -/
 theorem keyGen_valid (r : Bytes) :
     codePrims.ekMatches (fit 64 (codePrims.keyGen r).2.1).1
       (fit 1152 (codePrims.keyGen r).2.2).1 = true := by
@@ -107,24 +103,23 @@ theorem keyGen_valid (r : Bytes) :
   simp only [fipsKeyGen]
   exact codePrims_ekMatches_generated (bytesOf 64 r)
 
-/-- Let `t : B 64` and `o := codePrims.keyGen t.1`. Then `keyGenOf t` is the pair of the public
-key with header `fit 64 o.2.1` and vector `fit 1152 o.2.2`, valid by `keyGen_valid t.1`, and the
-secret key `fit 2400 o.1`. -/
+/-- Key generation from coins `t`: the header, vector and secret key of `codePrims.keyGen t.1`,
+read as 64, 1152 and 2400 bytes. -/
 noncomputable def keyGenOf (t : B 64) : PK × B 2400 :=
   (⟨(fit 64 (codePrims.keyGen t.1).2.1, fit 1152 (codePrims.keyGen t.1).2.2), keyGen_valid t.1⟩,
     fit 2400 (codePrims.keyGen t.1).1)
 
-/-- Let `h : B 64`, `t : B 32` and `o := codePrims.encaps1 h.1 t.1`. Then
-`encaps1Of h t = (fit 2080 o.1, fit 960 o.2.1, fit 32 o.2.2)`. -/
+/-- The first encapsulation stage on header `h` with coins `t`: the state, `ct1` and shared secret
+of `codePrims.encaps1 h.1 t.1`, read as 2080, 960 and 32 bytes. -/
 noncomputable def encaps1Of (h : B 64) (t : B 32) : B 2080 × B 960 × B 32 :=
   let o := codePrims.encaps1 h.1 t.1
   (fit 2080 o.1, fit 960 o.2.1, fit 32 o.2.2)
 
-/-- The pure second stage. -/
+/-- The second encapsulation stage: `ct2` from `codePrims.encaps2`, read as 128 bytes. -/
 noncomputable def encaps2Det (st : B 2080) (h : B 64) (v : B 1152) : B 128 :=
   fit 128 (codePrims.encaps2 st.1 h.1 v.1)
 
-/-- The pure decapsulation. It never refuses. -/
+/-- Decapsulation: the shared secret from `codePrims.decaps`, read as 32 bytes. -/
 noncomputable def decapsDet (sk : B 2400) (c : B 960 × B 128) : Option (B 32) :=
   some (fit 32 (codePrims.decaps sk.1 c.1.1 c.2.1))
 
@@ -132,13 +127,8 @@ noncomputable def decapsDet (sk : B 2400) (c : B 960 × B 128) : Option (B 32) :
 noncomputable def encaps1Fn (h : B 64) : ProbComp (B 2080 × B 960 × B 32) :=
   encaps1Of h <$> sampleB 32
 
-/-- `codeDet` is the code's incremental KEM with explicit coins.
-
-* Key generation from coins `t : B 64` is `keyGenOf t`. Its sampler is `sampleB 64`.
-* The first stage on a header `h` with coins `t : B 32` is `encaps1Of h t`. Its sampler is
-  `sampleB 32`.
-* The second stage is `encaps2Det`, and decapsulation is `decapsDet`.
-* Public keys and ciphertexts split by `Equiv.refl`. -/
+/-- The code's incremental ML-KEM-768 with explicit coins: 64 bytes for key generation and 32
+bytes for `Encaps1`. -/
 noncomputable def codeDet : KEMScheme.IncrementalKEMDet ProbComp (B 32) PK (B 2400) (B 960 × B 128)
     where
   PKheader := B 64
@@ -158,7 +148,7 @@ noncomputable def codeDet : KEMScheme.IncrementalKEMDet ProbComp (B 32) PK (B 24
   sampleKeygen := sampleB 64
   sampleEncaps1 := sampleB 32
 
-/-- `codeKem` is the KEM of `codeDet`: it samples the coins and runs the algorithms on them. -/
+/-- The KEM of `codeDet`: it samples the coins and runs the algorithms on them. -/
 -- ANCHOR: codeKem
 noncomputable abbrev codeKem : KEMScheme ProbComp (B 32) PK (B 2400) (B 960 × B 128) :=
   codeDet.toKEM
@@ -169,9 +159,8 @@ noncomputable abbrev codeInc : codeKem.IncrementalStructure := codeDet.toIncreme
 
 /-! ## The parameter record -/
 
-/-- `kdfOKTotal k n = fit 32 (codePrims.kdfOk k.1 n)`, for every natural number `n`. For an
-epoch `ep : u64`, `kdfOK_agree` (`SpqrBridge.Obligations.CodeContracts`) relates it to the code's
-HKDF call. -/
+/-- The epoch key at epoch `n` from the shared secret `k`: `codePrims.kdfOk k.1 n`, read as 32
+bytes. -/
 noncomputable def kdfOKTotal (k : B 32) (n : ℕ) : B 32 := fit 32 (codePrims.kdfOk k.1 n)
 
 /-- The secure-messaging parameters of the code. -/
@@ -202,8 +191,8 @@ instance : DecidableEq codeParams.Sym := inferInstanceAs (DecidableEq L2.Sym)
 
 /-! ## The authenticator -/
 
-/-- The code's ratcheted authenticator, from `BraidModel.Auth`. MACs are read as 32 bytes, and
-verification compares with the recomputed MAC. -/
+/-- The code's ratcheted authenticator `BraidModel.Auth`, with MACs read as 32 bytes. Verification
+compares with the recomputed MAC. -/
 noncomputable def codeAuth :
     RatchetedAuthenticator InitKey (B 32) Auth (B 64) (B 960 × B 128) (B 32) where
   init ik ep := Auth.init codePrims ep ik.1.val

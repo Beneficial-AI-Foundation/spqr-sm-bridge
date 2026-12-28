@@ -7,31 +7,33 @@ import SpqrBridge.Obligations.CodeContracts
 import Spqr.Specs.Braid.StateMachine.StepTotality
 
 /-!
-# Proofs of the three fields of `BridgeObligations`
+# Proof of `BridgeObligations`
 
-The fields follow from theorems of SparsePostQuantumRatchet-verify:
+## Main results
 
-* `send_ok` (#847): on a state with `ShapeInv` that refines `σ`, `send` with the constant
-  generator for a buffer of length `sendLen s` succeeds, and takes the `BraidModel` step with
-  that buffer as randomness. It gives `send_total` and `send_refines_bytes`.
-* `recv_ok` (#847): on such a state, if `σ.epoch + 1` fits in a `u64` and `BraidModel` accepts
-  a message, then `recv` accepts it, with a refining state and the same key. With
-  `recv_complete_of_state_epoch`, it gives `recv_complete`.
-* `init_a_ok`, `init_b_ok`, `shapeInv_send` and `shapeInv_recv` (#831): `ShapeInv` holds on the
-  initial states and every successful step keeps it. So every state of a `CodeReach` run has
-  `ShapeInv` (`codeReach_shapeInv`).
+* `bridgeObligations`: the extracted code meets `BridgeObligations`.
 
-The primitive instance is `codePrims`, which satisfies the upstream `SeededAgrees`
-(`codePrims_seededAgrees`).
+## Proof
+
+The three fields follow from theorems of SparsePostQuantumRatchet-verify, with the primitives
+`codePrims`, which satisfy `SeededAgrees` (`codePrims_seededAgrees`):
+
+* `codeReach_shapeInv`: by `init_a_ok`, `init_b_ok`, `shapeInv_send` and `shapeInv_recv`, every
+  state of a `CodeReach` run satisfies the shape invariant `ShapeInv`;
+* `send_total`, `send_refines_bytes`: by `send_ok`, on a reachable state `s` with
+  `s.epochOf.val + 1 < 2⁶⁴`, `send` with a buffer of length `sendLen s` succeeds, and if `s`
+  refines `σ`, it takes the `BraidModel` send step;
+* `recv_complete`: by `recv_ok` and `recv_complete_of_state_epoch`, if `ReachRecv s msg n`, `s`
+  refines `σ`, `msg.epoch.val + 1 < 2⁶⁴` and `BraidModel` accepts `absMsg msg` in `σ`, then `recv`
+  accepts `msg` with a state that refines the new model state and the same key.
 -/
-
 namespace SpqrBridge
 
 open Aeneas Aeneas.Std Result spqr spqr.v1.chunked.states BraidModel
 
 /-! ## The shape invariant on reachable states -/
 
-/-- Let `k : InitKey`. Then `initAState k` and `initBState k` satisfy `ShapeInv`. -/
+/-- `initAState k` and `initBState k` satisfy `ShapeInv`. -/
 theorem initState_shapeInv (k : InitKey) : ShapeInv (initAState k) ∧ ShapeInv (initBState k) := by
   obtain ⟨sa, hsa, ha, -⟩ := init_a_ok k.1 k.2
   obtain ⟨sb, hsb, hb, -⟩ := init_b_ok k.1 k.2
@@ -39,7 +41,7 @@ theorem initState_shapeInv (k : InitKey) : ShapeInv (initAState k) ∧ ShapeInv 
   rw [init_b_eq k, Result.ok.injEq] at hsb
   exact ⟨hsa ▸ ha, hsb ▸ hb⟩
 
-/-- Let `CodeReach sA sB mA mB n`. Then `sA` and `sB` satisfy `ShapeInv`. -/
+/-- If `CodeReach sA sB mA mB n`, then `sA` and `sB` satisfy `ShapeInv`. -/
 theorem codeReach_shapeInv {sA sB : States} {mA mB : List Message} {n : ℕ}
     (h : CodeReach sA sB mA mB n) : ShapeInv sA ∧ ShapeInv sB := by
   have hsend : ∀ (s : States) (buf : Slice Std.U8) (out : v1.chunked.states.Send),
@@ -57,12 +59,12 @@ theorem codeReach_shapeInv {sA sB : States} {mA mB : List Message} {n : ℕ}
   | recvA m out _ _ hout ih => exact ⟨hrecv _ m out hout ih.1, ih.2⟩
   | recvB m out _ _ hout ih => exact ⟨ih.1, hrecv _ m out hout ih.2⟩
 
-/-- Let `ReachParty s n`. Then `ShapeInv s`. -/
+/-- If `ReachParty s n`, then `ShapeInv s`. -/
 theorem reachParty_shapeInv {s : States} {n : ℕ} (h : ReachParty s n) : ShapeInv s := by
   obtain ⟨sA, sB, mA, mB, hr, rfl | rfl⟩ := h
   exacts [(codeReach_shapeInv hr).1, (codeReach_shapeInv hr).2]
 
-/-- Let `ReachRecv s msg n`. Then `ShapeInv s`. -/
+/-- If `ReachRecv s msg n`, then `ShapeInv s`. -/
 theorem reachRecv_shapeInv {s : States} {msg : Message} {n : ℕ} (h : ReachRecv s msg n) :
     ShapeInv s := by
   obtain ⟨sA, sB, mA, mB, hr, ⟨rfl, -⟩ | ⟨rfl, -⟩⟩ := h
@@ -70,10 +72,9 @@ theorem reachRecv_shapeInv {s : States} {msg : Message} {n : ℕ} (h : ReachRecv
 
 /-! ## The three fields -/
 
-/-- Let `s` satisfy `ShapeInv` and refine `σ`, and let `buf` have the length `sendLen s`. Then
-`codeSend s buf = some out` for some `out` that matches the `BraidModel` send on `σ` with
-randomness `buf`: its state refines the new model state, its message abstracts to the model's
-message, and its key maps to the model's key. -/
+/-- Let `(σ', m, k) = BraidModel.send codePrims σ buf.val`. If `s` satisfies `ShapeInv`,
+refines `σ` and `buf.length = sendLen s`, then `codeSend s buf = some out` for some `out`
+with `Refines out.state σ'`, `absMsg out.msg = m` and `out.key.map absKey = k`. -/
 theorem codeSend_ok (s : States) (σ : BraidModel.State encoding.polynomial.PolyEncoder
       encoding.polynomial.PolyDecoder) (buf : Slice Std.U8) (hs : ShapeInv s)
     (hσ : Refines s σ) (hbuf : buf.length = sendLen s) :
@@ -84,10 +85,8 @@ theorem codeSend_ok (s : States) (σ : BraidModel.State encoding.polynomial.Poly
   obtain ⟨out, hsend, hrest⟩ := send_ok codePrims codePrims_seededAgrees s σ hs hσ buf hbuf
   exact ⟨out, (codeSend_eq_some_iff s buf out).mpr ⟨(), hsend⟩, hrest⟩
 
-/-- Let `s` be the state of one party in a reachable run with `n` successful sends, with
-`s.epochOf + 1 < 2⁶⁴`, and let `buf` have the length `sendLen s`. Then `codeSend s buf` is
-defined. This is the field `send_total` of `BridgeObligations`. The proof does not use the
-epoch hypothesis. The field carries it. -/
+/-- If `ReachParty s n`, `s.epochOf.val + 1 < 2⁶⁴` and `buf` has length `sendLen s`, then
+`codeSend s buf = some out` for some `out`. -/
 -- ANCHOR: send_total
 theorem send_total (s : States) (n : ℕ) (buf : Slice Std.U8) (hreach : ReachParty s n)
     (_hep : s.epochOf.val + 1 < 2 ^ 64) (hbuf : buf.length = sendLen s) :
@@ -98,12 +97,10 @@ theorem send_total (s : States) (n : ℕ) (buf : Slice Std.U8) (hreach : ReachPa
   obtain ⟨out, hout, -⟩ := codeSend_ok s σ buf (reachParty_shapeInv hreach) hσ hbuf
   exact ⟨out, hout⟩
 
-/-- Let `s` be the state of one party in a reachable run with `n` successful sends, with
-`s.epochOf + 1 < 2⁶⁴`. Let `s` refine `σ`, and let `codeSend s buf = some out` for a buffer
-`buf` of length `sendLen s`. Then `out` matches the `BraidModel` send on `σ` with randomness
-`buf`: its state refines the new model state, its message abstracts to the model's message,
-and its key maps to the model's key. This is the field `send_refines_bytes` of
-`BridgeObligations`. The proof does not use the epoch hypothesis. The field carries it. -/
+/-- Let `(σ', m, k) = BraidModel.send codePrims σ buf.val`. If `ReachParty s n`,
+`s.epochOf.val + 1 < 2⁶⁴`, `buf.length = sendLen s`, `Refines s σ` and
+`codeSend s buf = some out`, then `Refines out.state σ'`, `absMsg out.msg = m` and
+`out.key.map absKey = k`. -/
 -- ANCHOR: send_refines_bytes
 theorem send_refines_bytes (s : States) (n : ℕ)
     (σ : BraidModel.State encoding.polynomial.PolyEncoder encoding.polynomial.PolyDecoder)
@@ -119,12 +116,9 @@ theorem send_refines_bytes (s : States) (n : ℕ)
   rw [hout, Option.some.injEq] at hout'
   exact hout' ▸ hrest
 
-/-- Let `s` be the state of one party in a reachable run with `n` successful sends, and `msg` a
-message that the other party sent in that run, with `msg.epoch + 1 < 2⁶⁴`. Let `s` refine `σ`,
-and let `BraidModel.receive codePrims σ (absMsg msg) = some (σ', k)`. Then
-`codeRecv s msg = some out` for some `out` whose state refines `σ'` and whose key maps to `k`.
-This is the field `recv_complete` of `BridgeObligations`. The upstream `recv_ok` bounds the
-epoch of the state, not the epoch of the message. -/
+/-- If `ReachRecv s msg n`, `s` refines `σ`, `msg.epoch.val + 1 < 2⁶⁴` and
+`BraidModel.receive codePrims σ (absMsg msg) = some (σ', k)`, then `codeRecv s msg = some out`
+for some `out` whose state refines `σ'` and whose key maps to `k`. -/
 -- ANCHOR: recv_complete
 theorem recv_complete (s : States) (n : ℕ)
     (σ σ' : BraidModel.State encoding.polynomial.PolyEncoder encoding.polynomial.PolyDecoder)
@@ -142,8 +136,7 @@ theorem recv_complete (s : States) (n : ℕ)
   simp only [codeRecv, hrecv]
   rfl
 
-/-- `BridgeObligations` holds: the extracted code meets `send_total`, `recv_complete` and
-`send_refines_bytes`, with no hypothesis beyond those that each field carries. -/
+/-- The extracted code meets `BridgeObligations`. -/
 theorem bridgeObligations : BridgeObligations :=
   ⟨send_total, recv_complete, send_refines_bytes⟩
 

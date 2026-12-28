@@ -69,7 +69,7 @@ theorem code_correctness_error_le (sampleInitKey : ProbComp InitKey)
 ```
 ::::
 
-In {bpref "bridge_code_scheme"}[$`\mathsf{codeScheme}`], the game answers each call of [`fill_bytes`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/42bcd443c1c87721a11f4401337aa960d9e0e182/SrcTranslated/Types.lean#L175) with uniform bytes. A send calls it
+In {bpref "bridge_code_scheme"}[$`\mathsf{codeScheme}`], the game answers each call of [`fill_bytes`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/d6464b8d3035d9944719e6eb50c2ef8cb463eb2c/SrcTranslated/Types.lean#L175) with uniform bytes. A send calls it
 once for 64 bytes (key generation), once for 32 bytes (the first encapsulation stage), or not at
 all. {bpref "bridge_rng_correctness"}[] carries the bound to a generator that
 meets the assumption {bpref "bridge_ideal_rng"}[$`\mathsf{IdealRng}`]. This assumption is exact, and
@@ -95,7 +95,7 @@ parameter $`\mathsf{prims}` of type
 Its NTT arithmetic is [$`\mathsf{concreteNTTRingOps}`](https://github.com/Verified-zkEVM/VCVio/blob/8781becff83faa559bfd1f1abf376d6e3ecd8f2d/LatticeCrypto/MLKEM/Concrete/NTT.lean#L560), which the hypothesis also names.
 [$`\mathsf{specPrims}`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/3454fe5447e44ad054fe8a2cd1268943e20c15e8/SpqrBridge/Kem/SpecPrims.lean#L94)
 fills this parameter with the
-[FIPS 203 specifications](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/tree/42bcd443c1c87721a11f4401337aa960d9e0e182/Spqr/Crypto/Fips203)
+[FIPS 203 specifications](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/tree/d6464b8d3035d9944719e6eb50c2ef8cb463eb2c/Spqr/Crypto/Fips203)
 of SparsePostQuantumRatchet-verify, which are the functions that the code calls. The one
 exception is the rejection function $`J`, which $`\mathsf{specPrims}` sets to the zero string. The
 K-PKE recovery experiment does not read it.

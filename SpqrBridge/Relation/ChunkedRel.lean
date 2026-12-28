@@ -6,21 +6,19 @@ Authors: Beneficial AI Foundation
 import SpqrBridge.Code.CodeParams
 
 /-!
-# The relation between `Braid` and secure-messaging's `SPQR.Chunked`
+# The relation between `BraidModel` and `SPQR.Chunked`
 
-`ChunkedRel σ st` relates a state of the abstract machine `Braid` (over `codePrims`) to a state
-of `SPQR.Chunked` over `codeParams`:
+`ChunkedRel σ st` relates a state `σ` of the abstract ML-KEM Braid machine `BraidModel` over
+`codePrims` to a state `st` of `SPQR.Chunked` over `codeParams`:
 
-* the same constructor, equal epochs and equal authenticators;
-* each byte field of `Braid` is the value of the typed field of `codeParams`;
-* the decoders are equal (both are `PolyDecoder`), and each needs `16 K` points and has sorted
-  slots (`DecWF`);
-* each code encoder holds the payload of the secure-messaging encoder at the counter
-  `nextIndex mod 2^32`, the form of `next_chunk_wrap` (`EncRel`);
-* the `Braid` authenticator has a 32-byte MAC key, so that `fit 32` is the identity on its MACs.
+* the same state of ML-KEM Braid §2.5, with equal epochs and authenticators;
+* each byte field of `σ` is the value of the typed field of `st`;
+* equal decoders, each well-formed (`DecWF`);
+* encoders related by `EncRel`;
+* a 32-byte MAC key in the authenticator of `σ`.
 
-`RA s st` composes `Refines` with `ChunkedRel`. `RM` relates the code's messages to
-secure-messaging's.
+`RA s st` holds if the code state `s` refines (`Refines`) a state `σ` with `ChunkedRel σ st`.
+`RM` relates the code's messages to those of `SPQR.Chunked`.
 -/
 
 namespace SpqrBridge
@@ -34,13 +32,13 @@ abbrev BState := BraidModel.State encoding.polynomial.PolyEncoder encoding.polyn
 /-- The secure-messaging states over the code's parameters. -/
 abbrev SMState := SPQR.Chunked.PartyState codeParams BraidModel.Auth
 
-/-- A code decoder for `K` chunks that `add_chunk` and `decoded_message` accept: it needs
-`16 K` points, and its slots are sorted. -/
+/-- A well-formed code decoder for `K` chunks: it needs `16 K` points, and each of its 16 slots
+has strictly increasing abscissae. -/
 def DecWF (K : ℕ) (d : encoding.polynomial.PolyDecoder) : Prop :=
   d.pts_needed.val = 16 * K ∧ encoding.polynomial.PolyDecoder.PointsValid d.pts
 
-/-- The code encoder `enc` holds the payload of the secure-messaging encoder `es`, with stored
-counter `es.nextIndex mod 2^32`. -/
+/-- For `0 < K ≤ 2¹⁶`, whether the encoder `es` has the payload scheme `L2.ecp K codec`, the code
+encoder `enc` holds `codec.ser es.payload`, and the counter of `enc` is `es.nextIndex mod 2³²`. -/
 def EncRel {M : Type} (K : ℕ) (hK : 0 < K) (hKN : K ≤ 2 ^ 16) (codec : L2.Codec M K)
     (enc : encoding.polynomial.PolyEncoder) (es : EncoderState M L2.Sym) : Prop :=
   es.ecp = L2.ecp K hK hKN codec ∧ L2.EncInv (codec.ser es.payload) enc ∧
@@ -53,8 +51,8 @@ def authOf : BState → Auth
   | .ct1Sampled _ a .. | .ekReceivedCt1Sampled _ a .. | .ct1Acknowledged _ a ..
   | .ct2Sampled _ a .. => a
 
-/-- `SameState σ st`: the same state of §2.5 with equal values. The `Braid` header in
-`keysSampled` and `ekReceivedCt1Sampled`, which `Refines` leaves free, is the header of `st`. -/
+/-- `σ` and `st` are the same state of ML-KEM Braid §2.5 with equal values, equal well-formed
+decoders and encoders related by `EncRel`. -/
 -- ANCHOR: SameState
 def SameState : BState → SMState → Prop
   | .keysUnsampled e a, .keysUnsampled core => e = core.ep ∧ a = core.authSt
@@ -87,15 +85,13 @@ def SameState : BState → SMState → Prop
   | _, _ => False
 -- ANCHOR_END: SameState
 
-/-- `ChunkedRel σ st`: `σ` and `st` are the same state with equal values, and the MAC key of
-`σ` has 32 bytes. -/
+/-- `SameState σ st`, and the MAC key of `σ` has 32 bytes. -/
 -- ANCHOR: ChunkedRel
 def ChunkedRel (σ : BState) (st : SMState) : Prop :=
   (authOf σ).macKey.length = 32 ∧ SameState σ st
 -- ANCHOR_END: ChunkedRel
 
-/-- The relation of party states: the code state refines a `Braid` state that is related to the
-secure-messaging state. -/
+/-- The code state `s` refines a `BraidModel` state `σ` with `ChunkedRel σ st`. -/
 -- ANCHOR: RA
 def RA (s : States) (st : SMState) : Prop := ∃ σ, Refines s σ ∧ ChunkedRel σ st
 -- ANCHOR_END: RA
@@ -105,8 +101,8 @@ def RA (s : States) (st : SMState) : Prop := ∃ σ, Refines s σ ∧ ChunkedRel
 def chunkOfCode (c : encoding.Chunk) : ℕ × L2.Sym := (c.index.val, c.data)
 -- ANCHOR_END: chunkOfCode
 
-/-- The payloads correspond by constructor. `Ct1Ack false`, which the code never sends, carries
-nothing: like `absMsg`, it corresponds to the `none` payload. -/
+/-- Whether the payloads have corresponding constructors and equal chunk indices and data, with
+`Ct1Ack true` corresponding to `ct1Ack` and `Ct1Ack false` to `none`. -/
 -- ANCHOR: PayloadRel
 def PayloadRel : MessagePayload → SPQR.Chunked.Payload L2.Sym → Prop
   | .None, .none => True

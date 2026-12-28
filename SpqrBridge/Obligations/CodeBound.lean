@@ -8,22 +8,25 @@ import SpqrBridge.Code.CodePrims
 import SpqrBridge.Transfer.BudgetedPotential
 
 /-!
-# The invariant, the transfer statement and the assumptions
+# The code invariant, the budgeted transfer and `BridgeObligations`
 
-This file states the pieces from which `code_correctness_error_le` is proved:
+* `CodeGameInv`: the party states and the lists of messages recorded in the transit arrays of a
+  code game state come from one `CodeReach` run, and the send counters are the lengths of those
+  lists.
+* `BudgetedTransferObligations`: the obligations of `TransferObligations` with an invariant `Inv₁`
+  of the first scheme, required only on states that satisfy `Inv₁`, for a send below a `budget` of
+  sends and for a receive up to it.
+* `BridgeObligations`: the facts about the extracted code on the states of reachable runs.
 
-* `CodeGameInv`: the code game state is reachable, its recorded messages are the messages of
-  that run, and its send counters count the successful sends.
-* `BudgetedTransferObligations` and `correctness_error_le_of_budgeted_transfer`: the transfer of
-  `correctness_error_le_of_transfer` (`PotentialTransfer.lean`), with a code-side invariant and a
-  send budget.
-* `BridgeObligations`: the facts about the code that the transfer uses. `bridgeObligations`
-  (`SpqrBridge.Obligations.Obligations`) proves them.
+## Main results
 
-The code-level bound `code_correctness_error_le` is in `SpqrBridge.CodeCorrectness`, because its
-proof uses the files that import this one.
+Let `S₁` and `S₂` be SCKA schemes with the same epoch-key type.
+
+* `correctness_error_le_of_budgeted_transfer`: if `S₂` meets the premises of the potential method
+  with error `ε` and `S₁` meets `BudgetedTransferObligations` against `S₂`, then every adversary
+  against `S₁` with at most `q < budget` send queries breaks correctness with probability at most
+  `q · ε`.
 -/
-
 namespace SpqrBridge
 
 open Aeneas Aeneas.Std Result spqr spqr.v1.chunked.states BraidModel
@@ -33,26 +36,27 @@ open SCKAScheme
 
 /-! ## The code-side game invariant -/
 
-/-- `s` is the state of one party in a reachable run of the code, with `n` successful sends. -/
+/-- Whether `s` is the state of one party in a reachable run of the code with `n` sends. -/
 -- ANCHOR: ReachParty
 def ReachParty (s : States) (n : ℕ) : Prop :=
   ∃ sA sB mA mB, CodeReach sA sB mA mB n ∧ (s = sA ∨ s = sB)
 -- ANCHOR_END: ReachParty
 
-/-- `s` is the state of one party in a reachable run of the code, with `n` successful sends, and
-`msg` is a message that the other party sent in that run. -/
+/-- Whether `s` is the state of one party in a reachable run of the code with `n` sends, and `msg`
+is a message that the other party sent in that run. -/
 -- ANCHOR: ReachRecv
 def ReachRecv (s : States) (msg : Message) (n : ℕ) : Prop :=
   ∃ sA sB mA mB, CodeReach sA sB mA mB n ∧ ((s = sA ∧ msg ∈ mB) ∨ (s = sB ∧ msg ∈ mA))
 -- ANCHOR_END: ReachRecv
 
-/-- The recorded messages of one party: entry `k + 1` of the transit array is message `k` of the
-run, for `k` below the send count, and every other entry is empty. -/
+/-- Whether the transit array `msg` with send count `count` records `ms`: `count = ms.length`,
+entry `k + 1` of `msg` is `some (ms[k], t)` for some `t` for every `k < count`, and every other
+entry is `none`. -/
 def RecordedAs (msg : ℕ → Option (Message × ℕ)) (count : ℕ) (ms : List Message) : Prop :=
   count = ms.length ∧ msg 0 = none ∧ ∀ k, (msg (k + 1)).map Prod.fst = ms[k]?
 
-/-- The code game state is a reachable run: its party states, recorded messages and send
-counters are those of one `CodeReach` run. -/
+/-- Whether the party states and the message lists recorded in `s.msgA` and `s.msgB` come from one
+`CodeReach` run with `s.nA + s.nB` sends, and the lists have lengths `s.nA` and `s.nB`. -/
 -- ANCHOR: CodeGameInv
 def CodeGameInv (s : GameState States States (B 32) Message) : Prop :=
   ∃ mA mB, CodeReach s.stA s.stB mA mB (s.nA + s.nB) ∧
@@ -65,10 +69,9 @@ section Budgeted
 
 variable {IK₁ StA₁ StB₁ Rho₁ Rand₁ IK₂ StA₂ StB₂ Rho₂ Rand₂ I : Type} [DecidableEq I]
 
-/-- The obligations of `TransferObligations`, with a code-side invariant `Inv₁` and a
-send `budget`. A
-send query needs the step obligation only below the budget. A receive query needs it up to the
-budget, which covers the deliveries after the last send. -/
+/-- The obligations of `TransferObligations` between `S₁` and `S₂`, with an invariant `Inv₁` of
+`S₁` that holds initially and that every query keeps. The send obligations hold on states of `Inv₁`
+with `nA + nB < budget`, and the receive obligations on states of `Inv₁` with `nA + nB ≤ budget`. -/
 -- ANCHOR: BudgetedTransferObligations
 structure BudgetedTransferObligations
     (S₁ : SCKAScheme ProbComp IK₁ StA₁ StB₁ I Rho₁ Rand₁)
@@ -101,10 +104,17 @@ structure BudgetedTransferObligations
         RecvRel RB (S₁.recvB s₁.stB ρ₁) (S₂.recvB s₂.stB ρ₂)
 -- ANCHOR_END: BudgetedTransferObligations
 
-/-- Let `S₂` meet the premises of `correctness_error_le_of_potential` with invariant `Inv₂`,
-potential `V₂` and error `ε`. Let `S₁` meet the budgeted obligations against `S₂` with
-`budget`. Then every adversary against `S₁` with at most `q < budget` sends breaks correctness with
-probability at most `q · ε`. -/
+/-- Let `S₁` and `S₂` be SCKA schemes with the same epoch-key type. Assume:
+
+* In the correctness game of `S₂`, `V₂` is at least one when the correctness flag is false.
+* Every initial state of `S₂` satisfies `Inv₂` for its initial key, and `V₂` is zero on it.
+* Every query of `S₂` preserves `Inv₂` and, on states satisfying it, raises the expected value of
+  `V₂` by at most `ε` for a send and by at most zero for other queries.
+* `BudgetedTransferObligations S₁ S₂ Inv₂ Inv₁ RA RB RM budget` holds for an invariant `Inv₁`
+  of `S₁`, the party-state relations `RA`, `RB` and the message relation `RM`.
+* `adv` makes at most `q` send queries and `q < budget`.
+
+Then `1 - Pr[correctnessExp S₁ adv = true] ≤ q · ε`. -/
 -- ANCHOR: correctness_error_le_of_budgeted_transfer
 theorem correctness_error_le_of_budgeted_transfer
     (S₁ : SCKAScheme ProbComp IK₁ StA₁ StB₁ I Rho₁ Rand₁)
@@ -132,38 +142,28 @@ end Budgeted
 
 /-! ## The facts about the code -/
 
-/-- The facts about the extracted code that the transfer to `BraidModel` needs. Each field is
-stated for a state `s` of one party in a reachable run:
-
-* `send_total`: if `s.epochOf + 1 < 2⁶⁴` and `buf` has the length `sendLen s`, then
-  `codeSend s buf` is defined.
-* `recv_complete`: let `msg` be a message of the other party in the run, with
-  `msg.epoch + 1 < 2⁶⁴`, and let `s` refine `σ`. If `BraidModel` accepts `msg` on `σ`, the code
-  accepts it, with a state that refines the new model state and the same key.
-* `send_refines_bytes`: under the premises of `send_total`, if `s` refines `σ`, a successful
-  `codeSend s buf` takes the `BraidModel` send step on `σ` with randomness `buf`.
-
-Each field names the issue of SparsePostQuantumRatchet-verify that stated it.
-`bridgeObligations` in `SpqrBridge.Obligations.Obligations` proves all three. -/
+/-- The facts about the extracted code on a state `s` of one party in a reachable run. If
+`s.epochOf.val + 1 < 2⁶⁴`, sends with `sendLen s` bytes succeed and take the `BraidModel` send
+step. If `msg` is a message of the other party in that run and `msg.epoch.val + 1 < 2⁶⁴`, the code
+accepts `msg` whenever `BraidModel` accepts it. -/
 -- ANCHOR: BridgeObligations
 structure BridgeObligations : Prop where
-  /-- Let `ReachParty s n`, `s.epochOf.val + 1 < 2 ^ 64` and `buf.length = sendLen s`. Then
-  `codeSend s buf = some out` for some `out`. Issue #785, statement 1. -/
+  /-- From a reachable state `s` with `s.epochOf.val + 1 < 2⁶⁴`, a send with `sendLen s` bytes
+  succeeds. -/
   send_total : ∀ (s : States) (n : ℕ) (buf : Slice Std.U8), ReachParty s n →
     s.epochOf.val + 1 < 2 ^ 64 → buf.length = sendLen s →
       ∃ out, codeSend s buf = some out
-  /-- Let `ReachRecv s msg n`, `Refines s σ` and `msg.epoch.val + 1 < 2 ^ 64`. If
-  `BraidModel.receive codePrims σ (absMsg msg) = some (σ', k)`, then `codeRecv s msg = some out` for
-  some `out` with `Refines out.state σ'` and `out.key.map absKey = k`. Issue #785, statement 2. -/
+  /-- If `ReachRecv s msg n`, `s` refines `σ`, `msg.epoch.val + 1 < 2⁶⁴` and `BraidModel` accepts
+  `absMsg msg` in `σ`, the code accepts `msg` in `s` with a state that refines the new model state
+  and the corresponding key. -/
   recv_complete : ∀ (s : States) (n : ℕ) (σ σ' : BraidModel.State encoding.polynomial.PolyEncoder
       encoding.polynomial.PolyDecoder) (msg : Message) (k : Option Key),
     ReachRecv s msg n → Refines s σ → msg.epoch.val + 1 < 2 ^ 64 →
       BraidModel.receive codePrims σ (absMsg msg) = some (σ', k) →
         ∃ out, codeRecv s msg = some out ∧ Refines out.state σ' ∧ out.key.map absKey = k
-  /-- Let `ReachParty s n`, `s.epochOf.val + 1 < 2 ^ 64`, `buf.length = sendLen s`,
-  `Refines s σ` and `codeSend s buf = some out`. Let `(σ', m, k) = BraidModel.send codePrims σ buf.val`.
-  Then `Refines out.state σ'`, `absMsg out.msg = m` and `out.key.map absKey = k`. Issue #787,
-  statement 5. -/
+  /-- If `s` is reachable, refines `σ` and satisfies `s.epochOf.val + 1 < 2⁶⁴`, a successful send
+  with `sendLen s` bytes `buf` gives a state, message and key that correspond to the outputs of
+  `BraidModel.send` on `σ` and `buf`. -/
   send_refines_bytes : ∀ (s : States) (n : ℕ) (σ : BraidModel.State encoding.polynomial.PolyEncoder
       encoding.polynomial.PolyDecoder) (buf : Slice Std.U8) (out : v1.chunked.states.Send),
     ReachParty s n → s.epochOf.val + 1 < 2 ^ 64 → buf.length = sendLen s →

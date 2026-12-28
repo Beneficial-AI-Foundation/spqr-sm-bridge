@@ -14,20 +14,22 @@ import Mathlib.LinearAlgebra.Lagrange
 import Spqr.Auxiliary.Aeneas.SpecImpExists
 
 /-!
-# The code's erasure code as secure-messaging objects
+# The polynomial erasure code as secure-messaging objects
 
-The definitions that the statements of `polyStreamDecoder_sound`, `encode_bytes_inv` and
-`next_chunk_eq_encode` use: the chunk type `Sym`, the codec of a payload, the erasure-coded
-payload scheme `ecp`, the code's `PolyDecoder` as the stream decoder `polyStreamDecoder`, and
-the encoder invariant `EncInv`. The proofs are in `SpqrBridge/ErasureCode/PolyDecoderSound.lean` and
-`SpqrBridge/ErasureCode/PolyEncoderChunk.lean`.
+The polynomial erasure code of Rust `src/encoding/polynomial.rs` as secure-messaging objects: the
+chunk type `Sym`, the slot polynomials `codePoly`, the erasure code `ec`, the erasure-code payload
+scheme `ecp`, Rust `PolyDecoder` as the stream decoder `polyStreamDecoder` with its invariant
+`Inv`, and the invariant `EncInv` of Rust `PolyEncoder`.
+
+`GF216` is the field `GF(2¹⁶)`. `Nat.toGF216 n` reads the bits of `n` as a polynomial over
+`GF(2)` and maps it to `GF216`.
 -/
 
 open Aeneas Aeneas.Std Polynomial spqr.encoding.polynomial spqr.encoding.gf
 
 namespace SpqrBridge.L2
 
-/-- `Nat.toGF216` is injective on `[0, 2^16)`. -/
+/-- `Nat.toGF216` is injective on `[0, 2¹⁶)`. -/
 theorem natToGF216_inj {a b : ℕ} (ha : a < 2 ^ 16) (hb : b < 2 ^ 16)
     (h : a.toGF216 = b.toGF216) : a = b := by
   open spqr.math.gf in
@@ -71,12 +73,12 @@ noncomputable instance : Fintype GF216 := Fintype.ofFinite _
 theorem card_GF216 : Fintype.card GF216 = 2 ^ 16 := by
   rw [← Nat.card_eq_fintype_card]; exact GaloisField.card 2 16 (by norm_num)
 
-/-- `Nat.toGF216` is a bijection from `Fin (2^16)` onto `GF216`. -/
+/-- `Nat.toGF216` is a bijection from `Fin 2¹⁶` onto `GF216`. -/
 theorem natToGF216_bij : Function.Bijective (fun n : Fin (2 ^ 16) => n.val.toGF216) := by
   rw [Fintype.bijective_iff_injective_and_card]
   refine ⟨fun a b h => Fin.ext (natToGF216_inj a.2 b.2 h), by simp [card_GF216]⟩
 
-/-- The 16-bit word whose image in `GF216` is `g`. -/
+/-- The number below `2¹⁶` whose image under `Nat.toGF216` is `g`. -/
 noncomputable def gfToNat (g : GF216) : ℕ := ((Function.surjInv natToGF216_bij.2) g).val
 
 theorem gfToNat_lt (g : GF216) : gfToNat g < 2 ^ 16 := ((Function.surjInv natToGF216_bij.2) g).2
@@ -86,22 +88,22 @@ theorem toGF216_gfToNat (g : GF216) : (gfToNat g).toGF216 = g :=
 
 /-! ## The codeword and the erasure code
 
-`K` is the number of points per polynomial slot: the payload has `32 * K` bytes, cut into `K`
-chunks of 32 bytes. Word `j` of chunk `k` (bytes `2j`, `2j+1`) is the value at `x = k` of the
-polynomial of slot `j`. -/
+A payload of `K` chunks has `32 · K` bytes. A chunk holds 16 words of 16 bits, word `j` for slot
+`j`. If `K ≤ 2¹⁶`, the polynomial of slot `j` takes word `j` of chunk `k` at `x = k` for every
+`k < K`. -/
 
-/-- The chunk payload of the code: 32 bytes. -/
+/-- A chunk payload: 32 bytes. -/
 abbrev Sym := Std.Array U8 32#usize
 
-/-- Word `j` (big-endian bytes `2j`, `2j+1`) of a 32-byte chunk, as a natural number. -/
+/-- Word `j` of a chunk: bytes `2j` and `2j + 1` read big-endian as a natural number. -/
 def word (c : Sym) (j : ℕ) : ℕ := 256 * (c.val[2 * j]!).val + (c.val[2 * j + 1]!).val
 
 /-- Word `j` of chunk `k` of the payload, or `0` past the last chunk. -/
 def wordAt {K : ℕ} (msg : Fin K → Sym) (k j : ℕ) : ℕ :=
   if h : k < K then word (msg ⟨k, h⟩) j else 0
 
-/-- The polynomial of slot `j` for a payload of `K` chunks: the interpolant of degree `< K`
-through `(k, word j of chunk k)` for `k < K`. -/
+/-- The polynomial of slot `j`: Mathlib's Lagrange interpolation over `GF216` with nodes
+`k.toGF216` and values `(word (msg k) j).toGF216` for `k < K`. -/
 noncomputable def codePoly {K : ℕ} (msg : Fin K → Sym) (j : ℕ) : GF216[X] :=
   Lagrange.interpolate (Finset.range K) (fun k : ℕ => k.toGF216)
     (fun k => (wordAt msg k j).toGF216)
@@ -112,7 +114,7 @@ def byteOf (n : ℕ) : U8 := ⟨BitVec.ofNat 8 n⟩
 theorem byteOf_val (n : ℕ) : (byteOf n).val = n % 256 := by
   simp [byteOf, UScalar.val]
 
-/-- The 32-byte chunk whose word `j` is `w j` (taken modulo `2^16`). -/
+/-- The chunk whose word `j` is `w j % 2¹⁶` for every `j < 16`. -/
 def chunkOfWords (w : ℕ → ℕ) : Sym :=
   Array.make 32#usize (List.ofFn (fun b : Fin 32 =>
       if b.val % 2 = 0 then byteOf (w (b.val / 2) / 256) else byteOf (w (b.val / 2))))
@@ -128,17 +130,16 @@ theorem word_chunkOfWords (w : ℕ → ℕ) (j : ℕ) (hj : j < 16) (hw : w j < 
   rw [h1, h2]
   omega
 
-/-- The 16-bit word encoding of a `GF216` value at index `idx` of slot `j`. -/
+/-- The 16-bit word of the value at `idx` of the polynomial of slot `j`. -/
 noncomputable def codeWord {K : ℕ} (msg : Fin K → Sym) (idx : ℕ) (j : ℕ) : ℕ :=
   gfToNat ((codePoly msg j).eval idx.toGF216)
 
-/-- The chunk payload emitted at index `idx`: word `j` is slot `j`'s polynomial at `idx`. -/
+/-- The chunk at index `idx`: word `j` is the value at `idx` of the polynomial of slot `j`. -/
 noncomputable def codeChunk {K : ℕ} (msg : Fin K → Sym) (idx : ℕ) : Sym :=
   chunkOfWords (codeWord msg idx)
 
-/-- The polynomial erasure code with `K` points per slot and `2^16` chunk indices. Its
-set-based `decode` is unused here (the stream decoder is the code's `PolyDecoder`), so it is
-the constant `none`. -/
+/-- The erasure code for `0 < K ≤ 2¹⁶`, with `K` chunks per payload and `2¹⁶` chunk indices.
+Chunk `i` is `codeChunk msg i`, and `decode` is the constant `none`. -/
 noncomputable def ec (K : ℕ) (hK : 0 < K) (hKN : K ≤ 2 ^ 16) : ErasureCode Sym where
   N := 2 ^ 16
   N_pos := by norm_num
@@ -148,7 +149,8 @@ noncomputable def ec (K : ℕ) (hK : 0 < K) (hKN : K ≤ 2 ^ 16) : ErasureCode S
   encode msg i := codeChunk msg i.val
   decode _ := none
 
-/-- A payload type with a serialization to `K` chunks of 32 bytes. -/
+/-- A serialization of payloads of type `M` as `K` chunks of 32 bytes, with a parser that
+inverts it. -/
 structure Codec (M : Type) (K : ℕ) where
   /-- The serialized payload, as `K` chunks of 32 bytes. -/
   ser : M → Fin K → Sym
@@ -156,7 +158,8 @@ structure Codec (M : Type) (K : ℕ) where
   parse : (Fin K → Sym) → Option M
   parse_ser : ∀ p, parse (ser p) = some p
 
-/-- The erasure-coded payload scheme of one stream of the code. -/
+/-- For `0 < K ≤ 2¹⁶`, the erasure-code payload scheme of `ec K` with the serialization and
+parsing of `codec`. -/
 noncomputable def ecp {M : Type} (K : ℕ) (hK : 0 < K) (hKN : K ≤ 2 ^ 16) (codec : Codec M K) :
     ErasureCodePayload M Sym where
   ec := ec K hK hKN
@@ -164,23 +167,24 @@ noncomputable def ecp {M : Type} (K : ℕ) (hK : 0 < K) (hKN : K ≤ 2 ^ 16) (co
   parse := codec.parse
   parse_serialize := codec.parse_ser
 
-/-! ## The code's decoder as a stream decoder -/
+/-! ## `PolyDecoder` as a stream decoder -/
 
 open spqr.encoding.polynomial.PolyDecoder.Insts.SpqrEncodingDecoder in
-/-- The code chunk with index `n mod 2^16` and payload `data`. -/
+/-- The Rust `Chunk` with index `n % 2¹⁶` and payload `data`. -/
 def toChunk (n : ℕ) (data : Sym) : spqr.encoding.Chunk := ⟨⟨BitVec.ofNat 16 n⟩, data⟩
 
 theorem usize_max_ge : 2 ^ 32 - 1 ≤ Usize.max := by
   rcases Usize.bounds_eq with h | h <;> rw [h] <;> simp [U32.max, U64.max, U32.numBits, U64.numBits]
 
-/-- The decoder state right after `PolyDecoder::new(32 * K)`. -/
+/-- For `16 · K ≤ Usize.max`, the empty decoder for `32 · K` bytes: it needs `16 · K` points and
+has 16 empty slots. -/
 def emptyDecoder (K : ℕ) (hK : 16 * K ≤ Usize.max) : PolyDecoder :=
   { pts_needed := UScalar.ofNatCore (16 * K) (by have := hK; have := Nat.two_pow_pos System.Platform.numBits; simp only [Usize.max, UScalarTy.numBits, Usize.numBits] at *; omega)
     pts := Array.make 16#usize (List.replicate 16 default)
     is_complete := false }
 
 open spqr.encoding.polynomial.PolyDecoder.Insts.SpqrEncodingDecoder in
-/-- `PolyDecoder::new(32 * K)` returns `emptyDecoder K`. -/
+/-- If `32 · K ≤ Usize.max`, then `PolyDecoder::new(32 · K)` returns `emptyDecoder K`. -/
 theorem new_eq_emptyDecoder (K : ℕ) (hK : 16 * K ≤ Usize.max) (h32 : 32 * K ≤ Usize.max) :
     new (UScalar.ofNatCore (32 * K) (by
         have := Nat.two_pow_pos System.Platform.numBits
@@ -205,12 +209,12 @@ theorem new_eq_emptyDecoder (K : ℕ) (hK : 16 * K ≤ Usize.max) (h32 : 32 * K 
       rw [h2, Array.make_val]
   · exact hp.elim
 
-/-- Cut `32 * K` bytes into `K` chunks of 32 bytes. -/
+/-- Cut `32 · K` bytes into `K` chunks of 32 bytes. -/
 def unflatten (K : ℕ) (v : List U8) : Fin K → Sym :=
   fun c => Array.make 32#usize (List.ofFn (fun b : Fin 32 => v[32 * c.val + b.val]!))
 
-/-- The decoder invariant for payload chunks `msg`: it needs `16 K` points, its slots are
-sorted sets, and every stored point of slot `s` lies on the polynomial of slot `s`. -/
+/-- The decoder `d` holds only points of `msg`: it needs `16 · K` points, each slot has strictly
+increasing abscissae, and every point of slot `s < 16` lies on the polynomial of slot `s`. -/
 -- ANCHOR: Inv
 def Inv {K : ℕ} (msg : Fin K → Sym) (d : PolyDecoder) : Prop :=
   d.pts_needed.val = 16 * K ∧ PolyDecoder.PointsValid d.pts ∧
@@ -218,9 +222,9 @@ def Inv {K : ℕ} (msg : Fin K → Sym) (d : PolyDecoder) : Prop :=
 -- ANCHOR_END: Inv
 
 open spqr.encoding.polynomial.PolyDecoder.Insts.SpqrEncodingDecoder in
-/-- The code's `PolyDecoder` as a stream decoder. A failing `add_chunk` (a panic in Rust)
-leaves the state unchanged and a failing or empty `decoded_message` gives `none`; neither
-happens from honest states. -/
+/-- For `K ≤ 2¹⁶`, `PolyDecoder` as a `StreamDecoder` for payloads of `K` chunks. A failing
+`add_chunk` leaves the state unchanged, and `decodedPayload` parses the bytes of `decoded_message`
+with `codec`, or gives `none`. -/
 noncomputable def polyStreamDecoder {M : Type} (K : ℕ) (hKN : K ≤ 2 ^ 16)
     (codec : Codec M K) : ErasureCodePayload.Streaming.StreamDecoder M Sym where
   D := PolyDecoder
@@ -234,15 +238,16 @@ noncomputable def polyStreamDecoder {M : Type} (K : ℕ) (hKN : K ≤ 2 ^ 16)
 
 /-! ## The encoder invariant -/
 
-/-- The `32 K` bytes of a payload of `K` chunks. -/
+/-- The `32 · K` bytes of a payload of `K` chunks. -/
 def flatten {K : ℕ} (msg : Fin K → Sym) : List U8 :=
   List.ofFn (fun t : Fin (32 * K) => (msg ⟨t.val / 32, by omega⟩).val[t.val % 32]!)
 
 theorem flatten_length {K : ℕ} (msg : Fin K → Sym) : (flatten msg).length = 32 * K := by
   simp [flatten]
 
-/-- The encoder holds the payload `msg`: either the `K` points of each slot are the payload
-words (before the first interpolation), or each slot's polynomial is the slot polynomial. -/
+/-- Whether the encoder `enc` holds `msg`: either every slot `j < 16` stores word `j` of each of
+the `K` chunks in order, or every slot `j < 16` stores `codePoly msg j` with fewer than
+`Usize.max` coefficients. -/
 def EncInv {K : ℕ} (msg : Fin K → Sym) (enc : PolyEncoder) : Prop :=
   (∃ pts, enc.s = .Points pts ∧ ∀ j, j < 16 → (pts[j]!).value.length = K ∧
       ∀ k, k < K → ((pts[j]!).value[k]!).toGF216 = (wordAt msg k j).toGF216) ∨

@@ -9,12 +9,22 @@ import SpqrBridge.ErasureCode.PolyEncoderChunk
 /-!
 # `next_chunk` at every `u32` counter
 
-`next_chunk_eq_encode` covers counters below `2^16` and says the stored counter grows by one.
-Here the counter is any `u32`. `next_chunk` emits index `idx as u16`, that is `idx % 2^16`,
-with the chunk of that index, and stores `idx.wrapping_add(1)`, that is `(idx + 1) % 2^32`.
-`next_chunk_inv_wrap` states this for the encoder, and `next_chunk_wrap` states it for the chunks
-of an erasure-coded payload. The proof calls `chunk_at_spec` with the
-truncated index, so it does not need the `idx ≤ u16::MAX` premise of `next_chunk_spec`.
+At a `u32` counter `idx`, Rust `PolyEncoder::next_chunk` emits index `idx as u16`, that is
+`idx % 2¹⁶`, with the chunk of that index, and stores `idx.wrapping_add(1)`, that is
+`(idx + 1) % 2³²`. An encoder `enc` holds a payload `msg` of `K` chunks if `EncInv msg enc`.
+
+## Main results
+
+* `next_chunk_inv_wrap`: if `K ∈ {1, 3, 5, 30, 34, 36}`, then from an encoder that holds `msg` at
+  any counter, `next_chunk` succeeds, emits `(idx % 2¹⁶, codeChunk msg (idx % 2¹⁶))` and holds
+  `msg` at counter `(idx + 1) % 2³²`.
+* `next_chunk_wrap`: if `K ∈ {3, 5, 30, 36}`, then from an encoder that holds `codec.ser p` at
+  counter `n % 2³²`, `next_chunk` emits `(ecp K hK hKN codec).encode p n` and holds `codec.ser p`
+  at counter `(n + 1) % 2³²`.
+
+## Proof
+
+* `next_chunk_inv_wrap` applies `PolyEncoder.chunk_at_spec` to the index `idx as u16`.
 -/
 
 open Aeneas Aeneas.Std Polynomial spqr.encoding.polynomial spqr.encoding.gf
@@ -22,8 +32,9 @@ open Aeneas Aeneas.Std Polynomial spqr.encoding.polynomial spqr.encoding.gf
 namespace SpqrBridge.L2
 
 open spqr.encoding.polynomial.PolyEncoder spqr.encoding.polynomial.PolyEncoder.Insts.SpqrEncodingEncoder in
-/-- From an encoder holding `msg` at any counter `idx`, `next_chunk` succeeds, emits the chunk
-`(idx % 2^16, codeChunk msg (idx % 2^16))`, stores `(idx + 1) % 2^32` and still holds `msg`. -/
+/-- If `K ≤ 2¹⁶`, `K ∈ {1, 3, 5, 30, 34, 36}` and `enc` holds `msg` at counter `idx`, then
+`next_chunk enc` succeeds with the chunk `(idx % 2¹⁶, codeChunk msg (idx % 2¹⁶))` and an encoder
+that holds `msg` at counter `(idx + 1) % 2³²`. -/
 theorem next_chunk_inv_wrap {K : ℕ} (hKN : K ≤ 2 ^ 16)
     (hKadm : K = 1 ∨ K = 3 ∨ K = 5 ∨ K = 30 ∨ K = 34 ∨ K = 36)
     (msg : Fin K → Sym) (enc : PolyEncoder) (hinv : EncInv msg enc) :
@@ -114,9 +125,9 @@ namespace SpqrBridge
 
 open Aeneas Aeneas.Std Result spqr
 
-/-- For `K ∈ {3, 5, 30, 36}`, from an encoder holding `codec.ser p` at counter `n % 2^32`,
-`next_chunk` emits `(ecp K _ _ codec).encode p n`, still holds `codec.ser p` and stores
-`(n + 1) % 2^32`. -/
+/-- If `K ∈ {3, 5, 30, 36}` and `enc` holds `codec.ser p` at counter `n % 2³²`, then
+`next_chunk enc` succeeds with the chunk `(ecp K hK hKN codec).encode p n` and an encoder that
+holds `codec.ser p` at counter `(n + 1) % 2³²`. -/
 -- ANCHOR: next_chunk_wrap
 theorem next_chunk_wrap : ∀ {M : Type} (K : ℕ) (hK : 0 < K) (hKN : K ≤ 2 ^ 16)
     (codec : L2.Codec M K) (p : M) (n : ℕ) (enc : encoding.polynomial.PolyEncoder),

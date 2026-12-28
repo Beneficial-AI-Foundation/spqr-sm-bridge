@@ -10,24 +10,26 @@ import SecureMessaging.KEM.MLKEM.Correctness.Reduction
 /-!
 # The correctness error of the code's KEM is at most the K-PKE recovery error
 
-`codeKem_correctnessError_le` bounds the correctness error of `codeKem` by
-`underlyingCorrectnessError` of VCVio's ML-KEM-768 with the primitives `specPrims`. This is the
-probability that K-PKE decryption fails to recover the message in an honest run on uniform
-seeds `d`, `z` and a uniform message `m`.
+Let `R3` be `concreteNTTRingOps`. The K-PKE recovery error
+`underlyingCorrectnessError R3 enc768 specPrims` is the probability that VCVio's K-PKE decryption
+with `specPrims` fails to recover the message in an honest run on uniform seeds `d`, `z` and a
+uniform message `m`.
 
-Both experiments draw three independent uniform 32-byte strings.
+## Main results
 
-* `codeKem` draws 64 bytes `t` for key generation and 32 bytes `u` for `Encaps1`. The 64 bytes
-  split into two uniform halves `a ++ b` (`sampleB_split`), so the experiment is
-  `tripleExp (fun a b u => codeOk (fit 64 (a ++ b)) u)` (`codeExp_eq`).
-* `seedOf` maps a uniform 32-byte list to a uniform `Seed32` (`seedOf_bijective`), so the K-PKE
-  experiment is `tripleExp (fun a b u => specOk (seedOf a) (seedOf b) (seedOf u))`
-  (`underlyingExp_eq`).
+* `codeKem_correctnessError_le`: the correctness error of `codeKem` is at most the K-PKE
+  recovery error.
 
-On every draw, recovery implies that decapsulation succeeds (`codeOk_of_specOk`, from
-`decapsDet_of_kpke_decrypt_eq`), since the K-PKE seed `d` of the code is the first half `a`
-(`seedD_append`). So a failure of the code's KEM is a failure of K-PKE recovery
-(`tripleExp_mono`).
+## Proof
+
+* `codeExp_eq`: `codeKem` draws 64 bytes `t` for key generation and 32 bytes `u` for `Encaps1`.
+  By `sampleB_split`, `t` splits into two uniform halves `a ++ b`, so the experiment is
+  `tripleExp (fun a b u => codeOk (fit 64 (a ++ b)) u)`.
+* `underlyingExp_eq`: by `seedOf_bijective`, the K-PKE experiment is
+  `tripleExp (fun a b u => specOk (seedOf a) (seedOf b) (seedOf u))`.
+* `codeOk_of_specOk`: on every draw, recovery implies that decapsulation succeeds, by
+  `decapsDet_of_kpke_decrypt_eq` and `seedD_append`.
+* `tripleExp_mono` turns this implication into the bound.
 -/
 
 namespace SpqrBridge
@@ -38,19 +40,17 @@ local notation "R3" => MLKEM.Concrete.concreteNTTRingOps
 
 /-! ## Uniform seeds -/
 
-/-- Let `l` be a list of bytes. Then `seedOf l` is the VCVio byte string of the first 32 bytes
-of `l`, padded with zeros. -/
+/-- The VCVio seed of the first 32 bytes of `l`, padded with zeros. -/
 def seedOf (l : List Std.U8) : MLKEM.Seed32 := toBytes (bytesOf 32 l)
 
-/-- Let `v` be a vector of 32 elements of `Fin 256` and `i < 32`. Then byte `i` of
-`seedOf (v.map byteOfFin)` is `v[i]`. -/
+/-- If `i < 32`, then byte `i` of `seedOf (v.toList.map byteOfFin)` has value `v[i]`. -/
 theorem seedOf_getElem (v : Vector (Fin 256) 32) (i : ℕ) (hi : i < 32) :
     (seedOf (v.toList.map byteOfFin))[i] = UInt8.ofBitVec (BitVec.ofFin v[i]) := by
   simp [seedOf, toBytes, bytesOf, byteOfFin, hi]
   rfl
 
-/-- The map `v ↦ seedOf (v.map byteOfFin)` from `Vector (Fin 256) 32` to `Seed32` is a
-bijection. -/
+/-- The map `v ↦ seedOf (v.toList.map byteOfFin)` from `Vector (Fin 256) 32` to `MLKEM.Seed32` is
+bijective. -/
 theorem seedOf_bijective :
     Function.Bijective (fun v : Vector (Fin 256) 32 => seedOf (v.toList.map byteOfFin)) := by
   constructor
@@ -65,8 +65,8 @@ theorem seedOf_bijective :
     rw [seedOf_getElem _ i hi]
     simp
 
-/-- Let `g` map a `Seed32` to a computation. Then running `g` on `seedOf a` for `a` drawn by
-`sampleB 32` has the same distribution as running `g` on a uniform `Seed32`. -/
+/-- Running `g` on `seedOf a` for `a` drawn by `sampleB 32` has the distribution of running `g`
+on a uniform `Seed32`. -/
 theorem sampleB_seedOf_bind {γ : Type} (g : MLKEM.Seed32 → ProbComp γ) :
     (do let a ← sampleB 32; g (seedOf a.1)) =ᵈ (do let d ← $ᵗ MLKEM.Seed32; g d) := by
   have h := (SampleableType.map_uniformSample_evalDistEq_of_bijective seedOf_bijective).bind_left g
@@ -74,16 +74,15 @@ theorem sampleB_seedOf_bind {γ : Type} (g : MLKEM.Seed32 → ProbComp γ) :
   simp only [sampleB, bind_assoc, pure_bind, map_eq_bind_pure_comp, Function.comp]
   exact EvalDistEq.rfl
 
-/-- Let `f` map three 32-byte strings to a Boolean. Then `tripleExp f` draws `a`, `b`, `u`
-independently with `sampleB 32` and returns `f a b u`. -/
+/-- Draw `a`, `b`, `u` independently with `sampleB 32` and return `f a b u`. -/
 noncomputable def tripleExp (f : B 32 → B 32 → B 32 → Bool) : ProbComp Bool := do
   let a ← sampleB 32
   let b ← sampleB 32
   let u ← sampleB 32
   pure (f a b u)
 
-/-- Let `F` map three `Seed32` values to a Boolean. Then `tripleExp` on `F` composed with
-`seedOf` has the same distribution as `F d z m` for independent uniform `d`, `z`, `m`. -/
+/-- `tripleExp` of `F` on the `seedOf` images has the distribution of `F d z m` for independent
+uniform `d`, `z`, `m`. -/
 theorem tripleExp_seedOf (F : MLKEM.Seed32 → MLKEM.Seed32 → MLKEM.Seed32 → Bool) :
     tripleExp (fun a b u => F (seedOf a.1) (seedOf b.1) (seedOf u.1)) =ᵈ
       (do let d ← $ᵗ MLKEM.Seed32; let z ← $ᵗ MLKEM.Seed32; let m ← $ᵗ MLKEM.Seed32
@@ -100,16 +99,16 @@ theorem tripleExp_seedOf (F : MLKEM.Seed32 → MLKEM.Seed32 → MLKEM.Seed32 →
 
 /-! ## The two experiments -/
 
-/-- Let `t` be 64 bytes of key-generation coins and `u` 32 bytes of `Encaps1` coins. Then
-`codeOk t u` is true if and only if `decapsDet` on the key `keyGenOf t` and the ciphertext of
-`Encaps1` and `Encaps2` returns the key of `Encaps1`. -/
+/-- Whether `decapsDet` on the secret key of `keyGenOf t` and `(ct1, ct2)` returns the shared
+secret of `encaps1Of h u`, where `h` and `v` are the header and vector of `keyGenOf t`,
+`encaps1Of h u` gives the state `st` and `ct1`, and `ct2 = encaps2Det st h v`. -/
 noncomputable def codeOk (t : B 64) (u : B 32) : Bool :=
   decide (decapsDet (keyGenOf t).2
       ((encaps1Of (keyGenOf t).1.1.1 u).2.1,
         encaps2Det (encaps1Of (keyGenOf t).1.1.1 u).1 (keyGenOf t).1.1.1 (keyGenOf t).1.1.2) =
     some (encaps1Of (keyGenOf t).1.1.1 u).2.2)
 
-/-- Let `t` be a byte list of length `n`. Then `fit n t = t`. -/
+/-- For `t : B n`, `fit n t.1 = t`. -/
 theorem fit_val {n : ℕ} (t : B n) : fit n t.1 = t := Subtype.ext (fit_of_length t.2)
 
 /-- The correctness experiment of `codeKem` draws `t` with `sampleB 64` and `u` with
@@ -130,8 +129,8 @@ theorem codeExp_eq :
   simp only [fit_val] at h
   exact h
 
-/-- Let `d`, `z` be seeds and `m` a message. Then `specOk d z m` is true if and only if VCVio's
-K-PKE decryption with `specPrims` recovers `m` from its encryption under the key of `d`, `z`. -/
+/-- Whether VCVio's K-PKE decryption with `specPrims` recovers `m` in the honest run on the seeds
+`d` and `z`. -/
 noncomputable def specOk (d z m : MLKEM.Seed32) : Bool :=
   decide (MLKEM.KPKE.decrypt R3 enc768 specPrims
       (MLKEM.keygenInternal R3 enc768 specPrims d z).2.dkPKE
@@ -151,7 +150,7 @@ theorem underlyingExp_eq :
 
 /-! ## The pointwise implication and the bound -/
 
-/-- Let `a`, `b` be 32-byte strings. Then the K-PKE seed `d` of the 64 key-generation bytes
+/-- For 32-byte strings `a` and `b`, the K-PKE seed `seedD` of the 64 key-generation bytes
 `a ++ b` is `a`. -/
 theorem seedD_append (a b : B 32) :
     Fips203.Refinement.seedD (bytesOf 64 (fit 64 (a.1 ++ b.1)).1) = bytesOf 32 a.1 := by
@@ -160,8 +159,8 @@ theorem seedD_append (a b : B 32) :
   simp [Fips203.Refinement.seedD, bytesOf, List.getD_eq_getElem?_getD, List.getElem?_append_left,
     a.2, i.isLt]
 
-/-- Let `a`, `b`, `u` be 32-byte strings. If K-PKE recovers `seedOf u` on the seeds `seedOf a`
-and `seedOf b`, then `codeOk (fit 64 (a ++ b)) u` holds. -/
+/-- If K-PKE recovers `seedOf u` on the seeds `seedOf a` and `seedOf b`, then
+`codeOk (fit 64 (a ++ b)) u`. -/
 theorem codeOk_of_specOk (a b u : B 32)
     (h : specOk (seedOf a.1) (seedOf b.1) (seedOf u.1) = true) :
     codeOk (fit 64 (a.1 ++ b.1)) u = true := by
@@ -171,8 +170,8 @@ theorem codeOk_of_specOk (a b u : B 32)
   rw [specOk, decide_eq_true_eq] at h
   exact h
 
-/-- Let `f`, `g` map three 32-byte strings to a Boolean, with `g a b u → f a b u` for all
-`a`, `b`, `u`. Then `Pr[tripleExp f = false] ≤ Pr[tripleExp g = false]`. -/
+/-- If `g a b u` implies `f a b u` for all `a`, `b`, `u`, then
+`Pr[tripleExp f = false] ≤ Pr[tripleExp g = false]`. -/
 theorem tripleExp_mono (f g : B 32 → B 32 → B 32 → Bool)
     (h : ∀ a b u, g a b u = true → f a b u = true) :
     Pr{let x ← tripleExp f}[x = false] ≤ Pr{let x ← tripleExp g}[x = false] := by
