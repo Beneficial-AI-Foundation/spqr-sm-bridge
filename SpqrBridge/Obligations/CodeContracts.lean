@@ -5,7 +5,6 @@ Authors: Beneficial AI Foundation
 -/
 import SpqrBridge.Code.CodeParams
 import SpqrBridge.Code.GameInvSteps
-import SpqrBridge.ErasureCode.PolyDecoderSound
 import SpqrBridge.Obligations.CodeBound
 
 /-!
@@ -20,10 +19,7 @@ relates them, and the code game, to the extracted code:
 * game invariant: `CodeGameInv` holds initially, every query keeps it, and it bounds the epochs;
 * refinement: every reachable party state refines a `BraidModel` state, the code ignores a message
   of an earlier epoch, and `recv_complete` with a bound on the state epoch implies `recv_complete`
-  with a bound on the message epoch;
-* decoder: if `K ≤ 2¹⁶` and `L2.Inv (codec.ser p) d`, then `L2.polyStreamDecoder` parses with
-  `codec` the optional bytes that the code's `decoded_message d` returns. If also `0 < K`, adding
-  any encoded chunk of `p` gives the same state as the code's `add_chunk`.
+  with a bound on the message epoch.
 -/
 namespace SpqrBridge
 
@@ -65,18 +61,6 @@ theorem decaps_agree (dk ct1 ct2 ss : alloc.vec.Vec Std.U8)
     (h : incremental_mlkem768.decaps dk ct1 ct2 = ok ss) :
     codePrims.decaps dk.val ct1.val ct2.val = ss.val ∧ ss.length = 32 := by
   exact ⟨codePrims_seededAgrees.decaps dk ct1 ct2 ss h, decaps_ok_length dk ct1 ct2 ss h⟩
-
-/-- On `u64` epochs, the total `KDF_OK` is the code's HKDF call. -/
-theorem kdfOK_agree (k : B 32) (ep : Std.U64) :
-    (kdfOKTotal k ep.val).1 = crypto.hkdf (List.replicate 32 0#u8) k.1
-      (Spqr.V1.Unchunked.SendCt.sckaKeyLabel ++ (core.num.U64.to_be_bytes ep).val) 32 := by
-  rw [kdfOKTotal, codePrims_seededAgrees.kdfOk k.1 ep]
-  exact fit_of_length (crypto.hkdf_length _ _ _ _)
-
-/-- If `k.length ≤ u32::MAX` and `d.length ≤ u32::MAX`, then `codePrims.mac k d` has 32 bytes. -/
-theorem mac_length (k d : Bytes) (hk : k.length ≤ Std.U32.max) (hd : d.length ≤ Std.U32.max) :
-    (codePrims.mac k d).length = 32 :=
-  mac_length_u32 k d hk hd
 
 /-! ## Game invariant -/
 
@@ -165,40 +149,5 @@ theorem recv_complete_of_state_epoch
     obtain ⟨rfl, rfl⟩ := h1
     exact ⟨_, hstale, h2, rfl⟩
   · exact hok s n σ σ' msg k hreach hσ (by rw [hσ.epoch]; omega) hm
-
-/-! ## Decoder -/
-
-/-- Let `0 < K ≤ 2¹⁶` and `c = (L2.ecp K hK hKN codec).encode p i`. If `L2.Inv (codec.ser p) d`,
-then the code's `add_chunk d (L2.toChunk c.1 c.2)` returns `ok d'` with `d' = addChunk d c` in
-`L2.polyStreamDecoder`. -/
-theorem polyStreamDecoder_addChunk_code {M : Type} (K : ℕ) (hK : 0 < K) (hKN : K ≤ 2 ^ 16)
-    (codec : L2.Codec M K) (d : (L2.polyStreamDecoder K hKN codec).D) (p : M) (i : ℕ)
-    (hd : L2.Inv (codec.ser p) d) :
-    ∃ d', encoding.polynomial.PolyDecoder.Insts.SpqrEncodingDecoder.add_chunk d
-        (L2.toChunk ((L2.ecp K hK hKN codec).encode p i).1 ((L2.ecp K hK hKN codec).encode p i).2) =
-          ok d' ∧
-      (L2.polyStreamDecoder K hKN codec).addChunk d ((L2.ecp K hK hKN codec).encode p i) = d' := by
-  have hidx : ((L2.ecp K hK hKN codec).encode p i).1 < 2 ^ 16 := by
-    simp only [ErasureCodePayload.encode, ErasureCodePayload.counterIndex, L2.ecp, L2.ec]
-    exact Nat.mod_lt _ (by norm_num)
-  obtain ⟨d', hd'⟩ :=
-    L2.add_chunk_ok (codec.ser p) d hd _ hidx ((L2.ecp K hK hKN codec).encode p i).2
-  refine ⟨d', hd', ?_⟩
-  simp only [L2.polyStreamDecoder, hd']
-  rfl
-
-/-- If `K ≤ 2¹⁶` and `L2.Inv (codec.ser p) d`, then the code's `decoded_message d` returns `ok r`
-with `decodedPayload d = r.bind fun v => codec.parse (L2.unflatten K v.val)` in
-`L2.polyStreamDecoder`. -/
-theorem polyStreamDecoder_decoded_code {M : Type} (K : ℕ) (hKN : K ≤ 2 ^ 16)
-    (codec : L2.Codec M K) (d : (L2.polyStreamDecoder K hKN codec).D) (p : M)
-    (hd : L2.Inv (codec.ser p) d) :
-    ∃ r, encoding.polynomial.PolyDecoder.Insts.SpqrEncodingDecoder.decoded_message d = ok r ∧
-      (L2.polyStreamDecoder K hKN codec).decodedPayload d =
-        r.bind fun v => codec.parse (L2.unflatten K v.val) := by
-  obtain ⟨r, hr⟩ := L2.decoded_message_ok hKN (codec.ser p) d hd
-  refine ⟨r, hr, ?_⟩
-  simp only [L2.polyStreamDecoder, hr]
-  rcases r with _ | v <;> rfl
 
 end SpqrBridge
