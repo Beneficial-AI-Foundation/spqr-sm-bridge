@@ -95,7 +95,7 @@ they state it.
   * Yes
   * Draw counts, and the randomness must live in the generator state
 *
-  * 3. Oracle program and {bpref "bridge_ideal_rng"}[$`\mathsf{IdealRng}`] (current)
+  * 3. Oracle program and {bpref "bridge_ideal_rng"}[$`\mathsf{IdealRng}`]
   * Yes
   * Yes
   * A hand-written program per function, and a fixed budget
@@ -104,9 +104,16 @@ they state it.
   * No
   * Yes
   * Changes Aeneas for all users, and functional proofs stop at a draw
+*
+  * 5. Fixed list of buffers and {bpref "bridge_fill_bytes_bridge"}[$`\mathsf{fill\_bytes\_bridge}`] (current)
+  * Yes
+  * Yes
+  * The function as its calls of `fill_bytes`, and a fixed budget
 :::
 
 This repository used approach 1 before PR #10. Approach 3 is in {bpref "bridge_send_program"}[]
-and {bpref "bridge_ideal_rng"}[]. In approaches 3 and 4, the hypothesis asks for exactly
+and {bpref "bridge_ideal_rng"}[]. Approach 5 is the one of bridging-examples. It is in
+{bpref "bridge_fill_bytes_bridge"}[] and {bpref "bridge_send_fill_bridge"}[], and approach 3 implies it
+({bpref "bridge_ideal_rng_fill"}[]). In approaches 3, 4 and 5, the hypothesis asks for exactly
 uniform bytes, and `OsRng` does not meet it. A computational hypothesis is open work
 ({ref "real-generator-premise"}[Appendix B]).

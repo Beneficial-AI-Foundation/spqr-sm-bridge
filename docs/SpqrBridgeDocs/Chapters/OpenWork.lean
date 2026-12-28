@@ -48,7 +48,7 @@ tag := "open-work"
 *
   * The extracted [`send`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/d6464b8d3035d9944719e6eb50c2ef8cb463eb2c/SrcTranslated/Funs.lean#L10501) with a generator
   * This repository
-  * {bpref "bridge_send_bridge"}[Proved], under {bpref "bridge_ideal_rng"}[$`\mathsf{IdealRng}`]
+  * {bpref "bridge_send_fill_bridge"}[Proved], under {bpref "bridge_fill_bytes_bridge"}[$`\mathsf{fill\_bytes\_bridge}`]
 *
   * A premise that a real generator meets
   * This repository
@@ -86,7 +86,7 @@ the same on such seeds is a question about the specification, not about the proo
 tag := "real-generator-premise"
 %%%
 
-{bpref "bridge_rng_correctness"}[] assumes {bpref "bridge_ideal_rng"}[$`\mathsf{IdealRng}`], which asks
+{bpref "bridge_rng_correctness"}[] assumes {bpref "bridge_fill_bytes_bridge"}[$`\mathsf{fill\_bytes\_bridge}`], which asks
 for exactly uniform answers. `OsRng` and every other generator with a small state do not meet it
 ({ref "assumptions"}[section 2.3]). A real generator needs a computational version: a bound
 $`\varepsilon` on the advantage of a stated class of observers that try to tell the generator

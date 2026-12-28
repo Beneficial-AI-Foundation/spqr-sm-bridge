@@ -293,11 +293,95 @@ number := false
 %%%
 
 A generator is a value of a type $`R` with a [`fill_bytes`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/d6464b8d3035d9944719e6eb50c2ef8cb463eb2c/SrcTranslated/Types.lean#L175) function. It is not uniform by
-definition. This section defines the assumption {bpref "bridge_ideal_rng"}[$`\mathsf{IdealRng}`] that it
-behaves like {bpref "bridge_uniform_send"}[$`\mathsf{unifImpl}`], and the scheme
+definition. This section defines the assumption
+{bpref "bridge_fill_bytes_bridge"}[$`\mathsf{fill\_bytes\_bridge}`] that its `fill_bytes` fills every
+fixed list of buffers like {bpref "bridge_uniform_send"}[$`\mathsf{unifImpl}`], the assumption
+{bpref "bridge_ideal_rng"}[$`\mathsf{IdealRng}`] for every oracle program, which implies it, and the scheme
 {bpref "bridge_rng_scheme"}[$`\mathsf{rngScheme}`], which runs the extracted code with a generator.
 {bpref "bridge_rng_correctness"}[] states the bound for $`\mathsf{rngScheme}`, and the section
 {ref "rng-scheme"}[The scheme with an ideal generator] explains how the Lean code proves it.
+
+:::defTitle "bridge_fill_bytes_bridge" "Uniform fill_bytes"
+:::
+
+:::::::definition "bridge_fill_bytes_bridge" (parent := "bridge_randomness") (lean := "SpqrBridge.totalBytes, SpqrBridge.fillBytes, SpqrBridge.uniformFill, SpqrBridge.fill_bytes_bridge") (uses := "bridge_uniform_send")
+Let $`g` be an implementation of [`RngCore`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/d6464b8d3035d9944719e6eb50c2ef8cb463eb2c/SrcTranslated/Types.lean#L172) for a type $`R`, let
+$`\mathit{initial}` be a distribution on $`R`, and let $`n` be a natural number. For a list
+$`\mathit{bs}` of buffers, $`\mathsf{totalBytes}(\mathit{bs})` is the number of bytes in $`\mathit{bs}`.
+$`\mathsf{fillBytes}(g, \mathit{rng}, \mathit{bs})` calls `fill_bytes` of $`g` on each buffer of
+$`\mathit{bs}` in order, passes the state that each call returns to the next call, and returns the
+filled buffers. $`\mathsf{uniformFill}(\mathit{bs})` fills each buffer $`b` of $`\mathit{bs}` with
+$`\mathsf{unifImpl}(b)`. $`\mathsf{fill\_bytes\_bridge}(g, \mathit{initial}, n)` holds if, for every
+list $`\mathit{bs}` with $`\mathsf{totalBytes}(\mathit{bs}) \le n`, the two programs below have the same
+distribution.
+
+::::::gameGrid
+:::::gameCell "\\mathsf{Real}_{g,\\mathit{initial}}(\\mathit{bs})" (kind := "pair")
+$`\begin{array}{l}
+\mathit{rng} \sample \mathit{initial}; \\
+\Return \mathsf{fillBytes}(g, \mathit{rng}, \mathit{bs})
+\end{array}`
+:::::
+:::::gameCell "\\mathsf{Ideal}(\\mathit{bs})" (kind := "pair")
+$`\begin{array}{l}
+\mathit{filled} \sample \mathsf{uniformFill}(\mathit{bs}); \\
+\Return \mathit{filled}
+\end{array}`
+:::::
+::::::
+
+:::leanPillCaption "fill a list of buffers"
+:::
+
+```anchor fillBytes (project := ".") (module := SpqrBridge.Rng.FillBytes)
+def fillBytes {R : Type} (g : rand_core_1.RngCore R) :
+    R → List (Slice Std.U8) → Result (List (Slice Std.U8))
+  | _, [] => ok []
+  | rng, buffer :: buffers => do
+    let (rng1, bytes) ← g.fill_bytes rng buffer
+    let filled ← fillBytes g rng1 buffers
+    ok (bytes :: filled)
+```
+
+:::leanPillCaption "fill a list of buffers with uniform bytes"
+:::
+
+```anchor uniformFill (project := ".") (module := SpqrBridge.Rng.FillBytes)
+def uniformFill : List (Slice Std.U8) → ProbComp (List (Slice Std.U8))
+  | [] => pure []
+  | buffer :: buffers => do
+    let bytes ← unifImpl buffer
+    let filled ← uniformFill buffers
+    pure (bytes :: filled)
+```
+
+:::leanPillCaption "uniform fill_bytes"
+:::
+
+```anchor fill_bytes_bridge (project := ".") (module := SpqrBridge.Rng.UniformSend)
+def fill_bytes_bridge {R : Type} (g : rand_core_1.RngCore R) (initial : ProbComp R) (n : ℕ) :
+    Prop :=
+  ∀ buffers, totalBytes buffers ≤ n →
+    (do
+      let rng ← initial
+      pure (fillBytes g rng buffers))
+    =ᵈ
+    (do
+      let filled ← uniformFill buffers
+      pure (ok filled))
+```
+:::::::
+
+The list of buffers is fixed before the first call. So $`\mathsf{fill\_bytes\_bridge}` is about the
+joint distribution of the answers to such a list, and says nothing about the final state of the
+generator. It also implies that `fill_bytes` does not fail on such a list, because
+$`\mathsf{unifImpl}` never fails. The assumption has the form of the assumption on `fill_bytes` in
+[bridging-examples](https://github.com/Beneficial-AI-Foundation/bridging-examples/blob/9aef1d5/BridgingExamples/ByteMask/Oracle/Bridge.lean).
+
+bridging-examples names $`\mathsf{uniformFill}` `Crypto.fillBytes`, because there it applies the
+model of `fill_bytes` in the crypto program of each example. secure-messaging has no model of
+`fill_bytes`: its send draws its coins with `sampleKeygen` and `sampleEncaps1`. So this repository
+defines $`\mathsf{uniformFill}` itself, from $`\mathsf{unifImpl}`.
 
 :::defTitle "bridge_ideal_rng" "Ideal generator"
 :::
@@ -362,9 +446,41 @@ uniform bytes and $`\mathsf{tapeRng}` answers each call of `fill_bytes` with the
 theorem idealRng_tape (n : ℕ) : IdealRng tapeRng (tapeSeed n) n
 ```
 
-*Remark* (not proved in Lean). If $`n \ge 1` and $`\mathit{seed}` has fewer than $`256^n` values, no
-generator meets $`\mathsf{IdealRng}(i, \mathit{seed}, n)`. So $`\mathsf{IdealRng}` is an idealization:
-`OsRng` does not meet it ({ref "assumptions"}[section 2.3]).
+$`\mathsf{IdealRng}` implies $`\mathsf{fill\_bytes\_bridge}`, so the tape generator also meets
+$`\mathsf{fill\_bytes\_bridge}`. No proof shows the converse.
+
+:::defTitle "bridge_ideal_rng_fill" "An ideal generator fills every list of buffers uniformly"
+:::
+
+::::theorem "bridge_ideal_rng_fill" (parent := "bridge_randomness") (lean := "SpqrBridge.idealRng_fill_bytes_bridge, SpqrBridge.fill_bytes_bridge_tape") (uses := "bridge_ideal_rng, bridge_fill_bytes_bridge")
+Let $`i`, $`\mathit{seed}` and $`n` be as in {bpref "bridge_ideal_rng"}[], and let $`i.\mathsf{core}` be
+the implementation of `RngCore` in $`i`. If $`\mathsf{IdealRng}(i, \mathit{seed}, n)`, then
+$`\mathsf{fill\_bytes\_bridge}(i.\mathsf{core}, \mathit{seed}, n)`. In particular,
+$`\mathsf{fill\_bytes\_bridge}(\mathsf{tapeCore}, \mathsf{tapeSeed}(n), n)` holds, where $`\mathsf{tapeCore}`
+is the implementation of `RngCore` in $`\mathsf{tapeRng}`.
+
+:::leanPillCaption "an ideal generator fills every list of buffers uniformly"
+:::
+
+```anchor idealRng_fill_bytes_bridge (project := ".") (module := SpqrBridge.Rng.IdealRng)
+theorem idealRng_fill_bytes_bridge {R : Type} (i : rand_1.rng.Rng R) (seed : ProbComp R)
+    (n : ℕ) (h : IdealRng i seed n) : fill_bytes_bridge i.rand_core_1RngCoreInst seed n
+```
+
+:::leanPillCaption "the tape generator fills every list of buffers uniformly"
+:::
+
+```anchor fill_bytes_bridge_tape (project := ".") (module := SpqrBridge.Rng.IdealRng)
+theorem fill_bytes_bridge_tape (n : ℕ) : fill_bytes_bridge tapeCore (tapeSeed n) n
+```
+::::
+
+*Remark* (not proved in Lean). Let $`1 \le n \le 2^{64} - 1`. If $`\mathit{initial}` has fewer than
+$`256^n` values, no generator meets $`\mathsf{fill\_bytes\_bridge}(g, \mathit{initial}, n)`: the list
+with one buffer of $`n` bytes has $`256^n` results in $`\mathsf{Ideal}`, and at most one result for
+each value of $`\mathit{initial}` in $`\mathsf{Real}`. By {bpref "bridge_ideal_rng_fill"}[], no generator
+meets $`\mathsf{IdealRng}(i, \mathit{initial}, n)` either. So both assumptions are idealizations:
+`OsRng` meets neither ({ref "assumptions"}[section 2.3]).
 
 :::defTitle "bridge_rng_scheme" "The scheme with a generator"
 :::

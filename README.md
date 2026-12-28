@@ -23,9 +23,13 @@ This is `code_correctness_error_le` in `SpqrBridge/CodeCorrectness.lean`. Here `
 Lean translation of the Rust state machine, which SparsePostQuantumRatchet-verify produces.
 `ε` is the correctness error of the code's
 ML-KEM-768 model. The game is the correctness experiment of §3.1 of [ADJKS25].
-`rng_correctness_error_le` gives the same bound for a generator that meets the assumption
-`IdealRng`. `IdealRng` asks for exactly uniform bytes. It is an idealization: `OsRng` does not
-meet it, and a premise for a real generator is open work (Appendix B of the manual).
+`rng_correctness_error_le_of_fill_bytes_bridge` gives the same bound for a generator that meets
+the assumption `fill_bytes_bridge`, in the form of bridging-examples. `rng_correctness_error_le`
+gives it under `IdealRng`, which implies `fill_bytes_bridge`. No proof shows that
+`fill_bytes_bridge` is strictly weaker. In both theorems, each send draws a new generator state,
+so they do not cover one generator whose state passes from one send to the next. Both ask for
+exactly uniform bytes. They are idealizations: `OsRng` meets neither, and a premise for a real
+generator is open work (Appendix B of the manual).
 
 `code_correctness_error_le_fips203` in `SpqrBridge/Fips203Bound.lean` gives a number. If the
 premise `CoefficientFailureBound .MLKEM768 concreteNTTRingOps specPrims` holds, then
@@ -37,7 +41,8 @@ premise `CoefficientFailureBound .MLKEM768 concreteNTTRingOps specPrims` holds, 
 `2^(-164.8)` is the FIPS 203 Table 1 decapsulation-failure rate of ML-KEM-768.
 `CoefficientFailureBound` is a premise of secure-messaging about the decryption noise of the
 honest run. secure-messaging needs it for its own ML-KEM-768 too, and no proof of it exists yet.
-`rng_correctness_error_le_fips203` gives the same number for a generator that meets
+`rng_correctness_error_le_fips203_of_fill_bytes_bridge` gives the same number for a generator
+that meets `fill_bytes_bridge`, and `rng_correctness_error_le_fips203` for one that meets
 `IdealRng`.
 
 Both theorems rest on:

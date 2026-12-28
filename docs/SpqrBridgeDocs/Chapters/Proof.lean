@@ -114,7 +114,7 @@ section uses only the sections before it, with one exception: the step theorems 
 the relations {bpref "bridge_step_rels"}[$`\mathsf{SendRel}` and $`\mathsf{RecvRel}`] of
 section 3.6. Section 3.7 explains how the Lean code
 proves {bpref "bridge_rng_correctness"}[], the bound for a generator that meets
-{bpref "bridge_ideal_rng"}[$`\mathsf{IdealRng}`]. The Lean code holds all the proofs.
+{bpref "bridge_fill_bytes_bridge"}[$`\mathsf{fill\_bytes\_bridge}`]. The Lean code holds all the proofs.
 
 A green frame marks the main theorems: the theorems of {ref "correctness-bounds"}[section 2.2] and,
 in each section of this chapter that has theorems, the theorems that the section exists to prove.

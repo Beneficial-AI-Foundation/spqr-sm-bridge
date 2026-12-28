@@ -1,6 +1,6 @@
 % directive: bridgeTrustFigure
 % width: 75%
-% aria-label: What the theorem trusts, in six layers. 1. The Lean kernel checks the theorem. 2. Two logical axioms describe HKDF and HMAC. 3. The Lean specifications of libcrux and of the opaque functions are adequate. 4. The RNG gives uniform bytes, as codeScheme assumes (IdealRng, deployment). 5. The extraction is faithful, with the Rust patches for Aeneas. 6. The tools Charon, Aeneas, VCVio and Lean are correct.
+% aria-label: What the theorem trusts, in six layers. 1. The Lean kernel checks the theorem. 2. Two logical axioms describe HKDF and HMAC. 3. The Lean specifications of libcrux and of the opaque functions are adequate. 4. The RNG gives uniform bytes, as codeScheme assumes (fill_bytes_bridge, deployment). 5. The extraction is faithful, with the Rust patches for Aeneas. 6. The tools Charon, Aeneas, VCVio and Lean are correct.
 \documentclass[tikz,border=6pt]{standalone}
 \input{preamble}
 \begin{document}
@@ -13,7 +13,7 @@
   \node[trust, layer, below=0.15cm of l3] (l6) {the RNG: \code{codeScheme} answers \code{fill\_bytes} with uniform bytes};
   \node[trust, layer, below=0.15cm of l6] (l4) {the extraction: Rust patches for Aeneas (loops, logging, GF)};
   \node[tool, layer, below=0.15cm of l4] (l5) {tools: Charon, Aeneas and its library, VCVio, Lean};
-  \foreach \n/\t in {l2/{\code{\#print axioms}}, l3/{review, testing}, l6/{\code{IdealRng}, deployment}, l4/{patch review}, l5/{tools}} {
+  \foreach \n/\t in {l2/{\code{\#print axioms}}, l3/{review, testing}, l6/{\code{fill\_bytes\_bridge}, deployment}, l4/{patch review}, l5/{tools}} {
     \node[why] at ([xshift=0.25cm]\n.east) {\t};
   }
 \end{tikzpicture}

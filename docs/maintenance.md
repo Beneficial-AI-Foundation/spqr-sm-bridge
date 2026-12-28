@@ -71,8 +71,10 @@ All files are in `SpqrBridge/`. The subfolders group the files by topic, close t
 |---|---|
 | `CodeCorrectness.lean` | the main theorem |
 | `Fips203Bound.lean` | the correctness bound with the FIPS 203 failure rate |
-| `Rng/RngScheme.lean` | `rng_correctness_error_le`, the bound for `rngScheme` under `IdealRng` |
-| `Rng/IdealRng.lean` | `IdealRng`, `send_bridge`, `idealRng_tape` and `rngScheme` |
+| `Rng/RngScheme.lean` | `rng_correctness_error_le_of_fill_bytes_bridge` and `rng_correctness_error_le`, the bounds for `rngScheme` under `fill_bytes_bridge` and under `IdealRng` |
+| `Rng/FillBytes.lean` | `fillBytes`, `uniformFill` and `totalBytes`, the helpers of `fill_bytes_bridge` |
+| `Rng/UniformSend.lean` | `fill_bytes_bridge`, `send_fill_bridge`, `rngSendA` and `rngScheme` |
+| `Rng/IdealRng.lean` | `IdealRng`, `idealRng_fill_bytes_bridge`, `send_bridge` and `idealRng_tape` |
 | `Rng/SendProgram.lean` | the extracted `send` equals the send program `sendResult` run with the RNG, for every RNG |
 | `Obligations/Obligations.lean` | `bridgeObligations`, the proof of `BridgeObligations` |
 | `Obligations/CodeBound.lean` | `BridgeObligations` and the reachable states of the code |
