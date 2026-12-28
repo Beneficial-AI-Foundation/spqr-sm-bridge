@@ -14,21 +14,26 @@ import VCVio.OracleComp.SimSemantics.StateT.Measure
 as the send of both parties. Each send samples a new generator state from `seed`, independent of
 the earlier sends, and runs the extracted `States.send` with the instances `i₁` and `i₂`.
 
-`IdealRng i₁ seed n` states that every oracle program that requests at most `n` bytes from
-`fill_bytes` in total, run with `i₁` from a state sampled from `seed` and with the final state
-dropped, has the distribution of the same program with uniform `fill_bytes` answers. `OsRng`
-does not meet `IdealRng`.
+`fill_bytes_bridge g initial n` states that `fillBytes g rng buffers`, for every list of buffers
+with at most `n` bytes in total and with `rng` sampled from `initial`, has the distribution of
+`uniformFill buffers`. `IdealRng i₁ seed n` implies
+`fill_bytes_bridge i₁.rand_core_1RngCoreInst seed n`. `OsRng` meets neither.
 
 ## Main results
 
-* `rng_correctness_error_le`: if `IdealRng i₁ seed 64` and `adv` makes at most `q` send queries
-  with `q + 2 < 2⁶⁴`, then `1 - Pr[correctnessExp (rngScheme sampleInitKey i₁ i₂ seed) adv = true]`
-  is at most `q · ε`, with `ε` the correctness error of `codeKem`.
+* `rng_correctness_error_le_of_fill_bytes_bridge`: if
+  `fill_bytes_bridge i₁.rand_core_1RngCoreInst initial 64` and `adv` makes at most `q` send
+  queries with `q + 2 < 2⁶⁴`, then
+  `1 - Pr[correctnessExp (rngScheme sampleInitKey i₁ i₂ initial) adv = true]` is at most `q · ε`,
+  with `ε` the correctness error of `codeKem`.
+* `rng_correctness_error_le`: the same bound if `IdealRng i₁ seed 64`.
 
 ## Proof
 
-* `rngScheme_correctnessExp`: by `send_bridge` for each send and `correctnessExp_evalDistEq`, the
-  correctness experiments of `rngScheme` and `codeScheme` have the same distribution.
+* `rngScheme_correctnessExp_of_fill_bytes_bridge`: by `send_fill_bridge` for each send and
+  `correctnessExp_evalDistEq`, the correctness experiments of `rngScheme` and `codeScheme` have
+  the same distribution.
+* `rng_correctness_error_le`: by `idealRng_fill_bytes_bridge`.
 -/
 
 namespace SpqrBridge
@@ -90,6 +95,40 @@ theorem correctnessExp_evalDistEq (S : SCKAScheme ProbComp IK StA StB I Rho Rand
 
 end Generic
 
+/-- If `fill_bytes_bridge i₁.rand_core_1RngCoreInst initial 64`, then the correctness experiments
+of `rngScheme sampleInitKey i₁ i₂ initial` and `codeScheme sampleInitKey` with `adv` have the same
+distribution. -/
+-- ANCHOR: rngScheme_correctnessExp_of_fill_bytes_bridge
+theorem rngScheme_correctnessExp_of_fill_bytes_bridge (sampleInitKey : ProbComp InitKey)
+    {R : Type} (i₁ : rand_1.rng.Rng R) (i₂ : rand_core_1.CryptoRng R) (initial : ProbComp R)
+    (h : fill_bytes_bridge i₁.rand_core_1RngCoreInst initial 64)
+    (adv : SCKACorrectnessAdversary Message) :
+    correctnessExp (rngScheme sampleInitKey i₁ i₂ initial) adv =ᵈ
+      correctnessExp (codeScheme sampleInitKey) adv
+-- ANCHOR_END: rngScheme_correctnessExp_of_fill_bytes_bridge
+    :=
+  correctnessExp_evalDistEq (codeScheme sampleInitKey) _ _
+    (send_fill_bridge i₁ i₂ initial h) (send_fill_bridge i₁ i₂ initial h) adv
+
+/-- Let `ε` be the correctness error of `codeKem`. Assume:
+
+* `fill_bytes_bridge i₁.rand_core_1RngCoreInst initial 64`;
+* `adv` makes at most `q` send queries, and `q + 2 < 2⁶⁴`.
+
+Then `1 - Pr[correctnessExp (rngScheme sampleInitKey i₁ i₂ initial) adv = true] ≤ q · ε`. -/
+-- ANCHOR: rng_correctness_error_le_of_fill_bytes_bridge
+theorem rng_correctness_error_le_of_fill_bytes_bridge (sampleInitKey : ProbComp InitKey)
+    {R : Type} (i₁ : rand_1.rng.Rng R) (i₂ : rand_core_1.CryptoRng R) (initial : ProbComp R)
+    (hF : fill_bytes_bridge i₁.rand_core_1RngCoreInst initial 64)
+    (adv : SCKACorrectnessAdversary Message) (q : ℕ)
+    (hq : SendQueryBound adv q) (hq64 : q + 2 < 2 ^ 64) :
+    1 - Pr{let x ← correctnessExp (rngScheme sampleInitKey i₁ i₂ initial) adv}[x = true] ≤
+      (q : ℝ≥0∞) * codeKem.correctnessError ProbCompRuntime.probComp
+-- ANCHOR_END: rng_correctness_error_le_of_fill_bytes_bridge
+    := by
+  rw [(rngScheme_correctnessExp_of_fill_bytes_bridge sampleInitKey i₁ i₂ initial hF adv).prEvent_eq]
+  exact code_correctness_error_le sampleInitKey adv q hq hq64
+
 /-- If `IdealRng i₁ seed 64`, then the correctness experiments of
 `rngScheme sampleInitKey i₁ i₂ seed` and `codeScheme sampleInitKey` with `adv` have the same
 distribution. -/
@@ -101,8 +140,8 @@ theorem rngScheme_correctnessExp (sampleInitKey : ProbComp InitKey) {R : Type}
       correctnessExp (codeScheme sampleInitKey) adv
 -- ANCHOR_END: rngScheme_correctnessExp
     :=
-  correctnessExp_evalDistEq (codeScheme sampleInitKey) _ _
-    (send_bridge i₁ i₂ seed h) (send_bridge i₁ i₂ seed h) adv
+  rngScheme_correctnessExp_of_fill_bytes_bridge sampleInitKey i₁ i₂ seed
+    (idealRng_fill_bytes_bridge i₁ seed 64 h) adv
 
 /-- Let `ε` be the correctness error of `codeKem`. Assume:
 
@@ -118,9 +157,11 @@ theorem rng_correctness_error_le (sampleInitKey : ProbComp InitKey)
     1 - Pr{let x ← correctnessExp (rngScheme sampleInitKey i₁ i₂ seed) adv}[x = true] ≤
       (q : ℝ≥0∞) * codeKem.correctnessError ProbCompRuntime.probComp
 -- ANCHOR_END: rng_correctness_error_le
-    := by
-  rw [(rngScheme_correctnessExp sampleInitKey i₁ i₂ seed hI adv).prEvent_eq]
-  exact code_correctness_error_le sampleInitKey adv q hq hq64
+    :=
+  rng_correctness_error_le_of_fill_bytes_bridge sampleInitKey i₁ i₂ seed
+    (idealRng_fill_bytes_bridge i₁ seed 64 hI) adv q hq hq64
+
+#print axioms rng_correctness_error_le_of_fill_bytes_bridge
 
 #print axioms rng_correctness_error_le
 
