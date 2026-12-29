@@ -97,8 +97,8 @@ from the Rust code to that translation.
   and the files under `SpqrBridge/Relation` prove, for each call that the proof uses, that $`\mathsf{codePrims}` agrees with the code there and that
   $`\mathsf{fit}` returns its input unchanged.
 * *The RNG.* {bpref "bridge_code_scheme"}[$`\mathsf{codeScheme}`] answers each request with uniform bytes, as secure-messaging does.
-  {bpref "bridge_ideal_rng"}[$`\mathsf{IdealRng}`] states in Lean an exact form of the assumption that a generator gives uniform bytes. Only
-  a generator that holds all its bytes in its state meets this exact form, and `OsRng` does not.
+  {bpref "bridge_fill_bytes_bridge"}[$`\mathsf{fill\_bytes\_bridge}`] states in Lean an exact form of the assumption that a generator gives uniform bytes.
+  A generator meets it only if its initial state has at least $`256^{64}` values, and `OsRng` does not.
   The limits below explain why.
 * *The tools.* Charon, Aeneas and its library, VCVio and Lean.
 
@@ -130,14 +130,17 @@ number := false
   plus one is less than $`2^{64}`, for a buffer of length $`\mathsf{sendLen}(s)`. `send_total`
   does not say that [`fill_bytes`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/d9b15d0cf912f5b98ce758bbe9eca23b0acb6b0c/SrcTranslated/Types.lean#L175) succeeds.
 * {bpref "bridge_rng_scheme"}[$`\mathsf{rngScheme}`] samples a new generator from
-  $`\mathit{seed}` before each send and drops it after the send. The protocol states of both
+  $`\mathit{initial}` before each send and drops it after the send. The protocol states of both
   parties carry over from send to send. So {bpref "bridge_rng_correctness"}[] is a bound on the
   whole run, as {bpref "bridge_code_correctness"}[] is. The new generator for each send is a choice
-  in the scheme, not a theorem. Under $`\mathsf{IdealRng}`, it makes the bytes of different sends
+  in the scheme, not a theorem. secure-messaging has the same model in a simpler form: it has no
+  generator, and each send samples fresh coins with `sampleKeygen` or `sampleEncaps1`
+  ([`map_snd_sendRleak`](https://github.com/Beneficial-AI-Foundation/secure-messaging/blob/439f20daec64a088861aaa1ea4578b52d62d294e/SecureMessaging/SCKA/SPQR/Construction.lean#L100)). The new
+  generator state for each send writes this model in terms of `fill_bytes`. Under
+  $`\mathsf{fill\_bytes\_bridge}`, it makes the bytes of different sends
   independent, as in {bpref "bridge_code_scheme"}[$`\mathsf{codeScheme}`]. The theorem does not
   cover one generator whose state passes from one send to the next, for example a seeded
-  `ChaCha20Rng`. The natural premise for that case is $`\mathsf{IdealRng}` with the budget
-  $`64q` for the whole run. Lean does not state or prove this case. For correctness, the
+  `ChaCha20Rng`. Lean does not state or prove this case. For correctness, the
   difference matters less than for security. The bound $`q\varepsilon` comes from a union bound
   over the KEM exchanges, and a union bound needs no independence between exchanges. It needs, for
   each exchange, that the coins of the key generation and of the encapsulation are uniform and
@@ -149,19 +152,19 @@ number := false
 * libsignal v0.84.0 wraps [`rand::rngs::OsRng`](https://docs.rs/rand_core/0.9.3/rand_core/struct.OsRng.html) with `unwrap_err` in
   [`SessionCipher_EncryptMessage`](https://github.com/signalapp/libsignal/blob/c02859f57552477680fb7928c3c3426193040313/rust/bridge/shared/src/protocol.rs#L1039-L1056) and passes the result down to
   [`spqr::send`](https://github.com/signalapp/libsignal/blob/c02859f57552477680fb7928c3c3426193040313/rust/protocol/src/state/session.rs#L614). `OsRng` calls [`getrandom`](https://docs.rs/getrandom/0.3.3/getrandom/). `OsRng` does not
-  meet {bpref "bridge_ideal_rng"}[$`\mathsf{IdealRng}`]. In the extracted signature, a generator is a
+  meet {bpref "bridge_fill_bytes_bridge"}[$`\mathsf{fill\_bytes\_bridge}`]. In the extracted signature, a generator is a
   value of a type $`R`, and `fill_bytes` is a function of this value and the buffer. `OsRng` is a
-  struct with no fields, and its `unwrap_err` wrapper holds only an `OsRng`. So $`R` has one value, $`\mathit{seed}` is the constant value, and
-  `fill_bytes` gives one fixed answer for each buffer. A program that asks for one byte then has
-  one result instead of 256, and $`\mathsf{IdealRng}` fails for the budget 1. The same count rules
-  out every generator whose $`\mathit{seed}` has fewer than $`256^{64}` values, for the budget 64 of
-  one send (the remark after {bpref "bridge_ideal_rng"}[]). Only a generator that holds all its
-  bytes in its state, such as $`\mathsf{tapeRng}`, meets $`\mathsf{IdealRng}`. Therefore,
-  $`\mathsf{IdealRng}` is an idealization, and {bpref "bridge_rng_correctness"}[] does not apply to
-  `OsRng`. A real generator needs a computational premise instead, which is open work
+  struct with no fields, and its `unwrap_err` wrapper holds only an `OsRng`. So $`R` has one value, $`\mathit{initial}` is the constant value, and
+  `fill_bytes` gives one fixed answer for each buffer. The list with one buffer of one byte then
+  has one result instead of 256, and $`\mathsf{fill\_bytes\_bridge}` fails for the budget 1. The same
+  count rules out every generator whose $`\mathit{initial}` has fewer than $`256^{64}` values, for the
+  budget 64 of one send (the remark after {bpref "bridge_fill_bytes_tape"}[]). Only a generator that
+  holds all its bytes in its state, such as $`\mathsf{tapeCore}`, meets $`\mathsf{fill\_bytes\_bridge}`.
+  Therefore, the assumption is an idealization, and {bpref "bridge_rng_correctness"}[] does not
+  apply to `OsRng`. A real generator needs a computational premise instead, which is open work
   ({ref "real-generator-premise"}[Appendix B]).
 * {bpref "bridge_rng_correctness"}[] relates the sends of the two schemes without the leaked
-  randomness ({bpref "bridge_send_bridge"}[`send_bridge`]). A security proof needs the joint
+  randomness ({bpref "bridge_send_fill_bridge"}[`send_fill_bridge`]). A security proof needs the joint
   distribution of the leaked randomness with the message, the key and the next state. Appendix B
   lists this among the {ref "transfer-of-other-properties"}[premises of a security transfer].
 * The theorems say nothing about libcrux, `OsRng` or the compiled code beyond the trusted steps

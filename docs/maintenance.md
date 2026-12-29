@@ -38,6 +38,11 @@ sure that each proved theorem has the statement of the challenge, about the same
 also makes sure that each proof uses only the permitted axioms and replays in a fresh kernel. If
 you change one of these statements, change the challenge too.
 
+The comparator checks the statements against the definitions of this repository. It does not
+check that `fill_bytes_bridge`, `fillBytes` and `uniformFill` match the bridging-examples
+definitions they follow. bridging-examples names `uniformFill` `Crypto.fillBytes`. Review
+`SpqrBridge/Rng/FillBytes.lean` and `SpqrBridge/Rng/UniformSend.lean` by hand when they change.
+
 `lake comparator` runs in a `bwrap` sandbox. It needs `bubblewrap` and unprivileged user
 namespaces, so it runs on Linux only. After `lake build`, run:
 
@@ -71,9 +76,10 @@ All files are in `SpqrBridge/`. The subfolders group the files by topic, close t
 |---|---|
 | `CodeCorrectness.lean` | the main theorem |
 | `Fips203Bound.lean` | the correctness bound with the FIPS 203 failure rate |
-| `Rng/RngScheme.lean` | `rng_correctness_error_le`, the bound for `rngScheme` under `IdealRng` |
-| `Rng/IdealRng.lean` | `IdealRng`, `send_bridge`, `idealRng_tape` and `rngScheme` |
-| `Rng/SendProgram.lean` | the extracted `send` equals the send program `sendResult` run with the RNG, for every RNG |
+| `Rng/RngScheme.lean` | `rng_correctness_error_le`, the bound for `rngScheme` under `fill_bytes_bridge` |
+| `Rng/FillBytes.lean` | `fillBytes`, `uniformFill` and `totalBytes`, the helpers of `fill_bytes_bridge` |
+| `Rng/UniformSend.lean` | `fill_bytes_bridge`, `send_fill_bridge`, `rngSendA` and `rngScheme` |
+| `Rng/Tape.lean` | `fill_bytes_bridge_tape`: a generator that reads a uniform tape meets `fill_bytes_bridge` |
 | `Obligations/Obligations.lean` | `bridgeObligations`, the proof of `BridgeObligations` |
 | `Obligations/CodeBound.lean` | `BridgeObligations` and the reachable states of the code |
 | `Obligations/ReachRefines.lean` | every reachable code state refines a `BraidModel` state |

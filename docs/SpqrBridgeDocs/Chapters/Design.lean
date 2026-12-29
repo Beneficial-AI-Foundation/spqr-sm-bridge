@@ -68,7 +68,7 @@ Route B proves the left column once, against [`BraidModel`](https://github.com/B
 and the right column in this repository. Therefore, each repository proves facts about what it owns, and `BraidModel` reads like the
 specification with each deviation named. A new version of the code redoes $`\mathsf{Refines}` and its
 theorems, and the proofs of this repository that unfold extracted functions, for example
-{bpref "bridge_send_eq_prog"}[`send_eq_prog`], [`next_chunk_wrap`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/3454fe5447e44ad054fe8a2cd1268943e20c15e8/SpqrBridge/ErasureCode/NextChunkWrap.lean#L121) and the soundness of the decoder. The cost is one more model to maintain.
+[`next_chunk_wrap`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/3454fe5447e44ad054fe8a2cd1268943e20c15e8/SpqrBridge/ErasureCode/NextChunkWrap.lean#L121) and the soundness of the decoder. The cost is one more model to maintain.
 
 # How to model the RNG
 
@@ -95,7 +95,7 @@ they state it.
   * Yes
   * Draw counts, and the randomness must live in the generator state
 *
-  * 3. Oracle program and {bpref "bridge_ideal_rng"}[$`\mathsf{IdealRng}`] (current)
+  * 3. Oracle program and $`\mathsf{IdealRng}`
   * Yes
   * Yes
   * A hand-written program per function, and a fixed budget
@@ -104,9 +104,17 @@ they state it.
   * No
   * Yes
   * Changes Aeneas for all users, and functional proofs stop at a draw
+*
+  * 5. Fixed list of buffers and {bpref "bridge_fill_bytes_bridge"}[$`\mathsf{fill\_bytes\_bridge}`] (current)
+  * Yes
+  * Yes
+  * The function as its calls of `fill_bytes`, and a fixed budget
 :::
 
-This repository used approach 1 before PR #10. Approach 3 is in {bpref "bridge_send_program"}[]
-and {bpref "bridge_ideal_rng"}[]. In approaches 3 and 4, the hypothesis asks for exactly
+This repository used approach 1 before PR #10, and approach 3 after it. Approach 5 copies the premise of
+bridging-examples in `BridgingExamples/ByteMask/Oracle/Bridge.lean`. It is in
+{bpref "bridge_fill_bytes_bridge"}[] and {bpref "bridge_send_fill_bridge"}[]. The premise $`\mathsf{IdealRng}` of
+approach 3, and the proof that it is equivalent to $`\mathsf{fill\_bytes\_bridge}`, are archived at commit
+[`496c817`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/tree/496c817). In approaches 3, 4 and 5, the hypothesis asks for exactly
 uniform bytes, and `OsRng` does not meet it. A computational hypothesis is open work
 ({ref "real-generator-premise"}[Appendix B]).
