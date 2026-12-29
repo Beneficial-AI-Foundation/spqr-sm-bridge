@@ -23,6 +23,7 @@ import SpqrBridge.Relation.ChunkedSendAll
 import SpqrBridge.Relation.Reconstruct
 import SpqrBridge.Rng.SendProgram
 import SpqrBridge.Rng.FillBytes
+import SpqrBridge.Rng.UniformSend
 import SpqrBridge.Rng.IdealRng
 import SpqrBridge.Rng.RngScheme
 import SpqrBridge.Kem.SpecPrims

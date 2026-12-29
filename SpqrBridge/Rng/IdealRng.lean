@@ -4,6 +4,7 @@ Released under MIT license as described in the file LICENSE.
 Authors: Beneficial AI Foundation
 -/
 import SpqrBridge.Rng.SendProgram
+import SpqrBridge.Rng.UniformSend
 import SpqrBridge.Code.SampleBytes
 import VCVio.OracleComp.QueryTracking.QueryBound
 import VCVio.EvalDist.EvalDistEq
@@ -56,16 +57,6 @@ def IdealRng {R : Type} (i : rand_1.rng.Rng R) (seed : ProbComp R) (n : ℕ) : P
 /-- For every state `s`, `ByteBound (sendResult s) 64`. -/
 theorem sendResult_byteBound (s : States) : ByteBound (sendResult s) 64 := by
   cases s <;> simp [ByteBound, sendResult, sendProg, sendBuf, buf64_length, buf32_length]
-
-/-- Sample `rng` from `seed`, run `States.send i₁ i₂ s rng`, drop the final state, and return
-`stepOf` of the result. -/
--- ANCHOR: rngSendA
-noncomputable def rngSendA {R : Type} (i₁ : rand_1.rng.Rng R) (i₂ : rand_core_1.CryptoRng R)
-    (seed : ProbComp R) (s : States) :
-    ProbComp (Option (Option (ℕ × B 32) × Message × ℕ × States)) := do
-  let rng ← seed
-  pure (stepOf (Prod.fst <$> States.send i₁ i₂ s rng))
--- ANCHOR_END: rngSendA
 
 /-- For every state `s`,
 `simulateQ unifImpl (sendResult s) = Prod.snd <$> simulateQ unifImpl (sendProg s)`. -/
@@ -171,15 +162,5 @@ theorem idealRng_tape (n : ℕ) : IdealRng tapeRng (tapeSeed n) n
   have h := (tape_sim p n hp).map (fun r => r >>= id)
   simp only [tapeSeed, fst_runProg, bind_map_left]
   simpa [map_bind] using h
-
-/-- `codeScheme sampleInitKey` with `rngSendA i₁ i₂ seed` as the send of both parties. -/
--- ANCHOR: rngScheme
-noncomputable def rngScheme (sampleInitKey : ProbComp InitKey) {R : Type}
-    (i₁ : rand_1.rng.Rng R) (i₂ : rand_core_1.CryptoRng R) (seed : ProbComp R) :
-    SCKAScheme ProbComp InitKey States States (B 32) Message (Slice Std.U8) :=
-  { codeScheme sampleInitKey with
-    sendA := rngSendA i₁ i₂ seed
-    sendB := rngSendA i₁ i₂ seed }
--- ANCHOR_END: rngScheme
 
 end SpqrBridge
