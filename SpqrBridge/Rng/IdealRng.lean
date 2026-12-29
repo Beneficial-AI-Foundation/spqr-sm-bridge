@@ -4,8 +4,7 @@ Released under MIT license as described in the file LICENSE.
 Authors: Beneficial AI Foundation
 -/
 import SpqrBridge.Rng.SendProgram
-import SpqrBridge.Rng.UniformSend
-import SpqrBridge.Code.SampleBytes
+import SpqrBridge.Rng.Tape
 import VCVio.OracleComp.QueryTracking.QueryBound
 import VCVio.EvalDist.EvalDistEq
 
@@ -77,24 +76,8 @@ theorem send_bridge {R : Type} (i₁ : rand_1.rng.Rng R) (i₂ : rand_core_1.Cry
 
 /-! ## A generator that meets the assumption -/
 
-/-- The slice with contents `tape.take s.length`. -/
-def tapePrefix (s : Slice Std.U8) (tape : List Std.U8) : Slice Std.U8 :=
-  Slice.from (tape.take s.length) (le_trans (List.length_take_le _ _) s.property)
-
-/-- The RNG core that reads a tape: `fill_bytes tape s` returns the rest `tape.drop s.length` and
-`tapePrefix s tape` if `s.length ≤ tape.length`, and panics otherwise. `next_u32` and `next_u64`
-always panic. -/
-def tapeCore : rand_core_1.RngCore (List Std.U8) where
-  next_u32 _ := fail .panic
-  next_u64 _ := fail .panic
-  fill_bytes tape s :=
-    if s.length ≤ tape.length then ok (tape.drop s.length, tapePrefix s tape) else fail .panic
-
 /-- The generator with core `tapeCore`. -/
 def tapeRng : rand_1.rng.Rng (List Std.U8) := ⟨tapeCore⟩
-
-/-- A uniform tape of `n` bytes. -/
-def tapeSeed (n : ℕ) : ProbComp (List Std.U8) := (fun t => t.1) <$> sampleB n
 
 /-- If `s.length ≤ tape.length`, then the query `s` followed by `k`, run with
 `fillImpl tapeRng` from `tape`, is `k (tapePrefix s tape)` run from `tape.drop s.length`. -/
