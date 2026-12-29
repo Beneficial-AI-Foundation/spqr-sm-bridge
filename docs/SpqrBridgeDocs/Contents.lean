@@ -53,10 +53,7 @@ where $`\mathsf{codeScheme}` ({bpref "bridge_code_scheme"}[]) is {ref "models"}[
 random number generator (RNG).
 [`States`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/d6464b8d3035d9944719e6eb50c2ef8cb463eb2c/SrcTranslated/Types.lean#L962) is the Lean translation of the Rust state machine, which SparsePostQuantumRatchet-verify
 produces with Charon and Aeneas. $`\varepsilon` is the
-correctness error of the code's specification of ML-KEM-768. Under the hypothesis
-[$`\mathsf{CoefficientFailureBound}`](https://github.com/Beneficial-AI-Foundation/secure-messaging/blob/5cc3869e0126c69c4816b3c9fe97eaa3f68b3fa0/SecureMessaging/KEM/MLKEM/Correctness/NoiseModel.lean#L206), $`\varepsilon \le 2^{-164.8}`, and hence the bound is $`q \cdot 2^{-164.8}`
-({bpref "bridge_fips203_correctness"}[]). No proof of this hypothesis exists yet
-({ref "open-work"}[Open work]). {bpref "bridge_rng_correctness"}[] gives the same bound for a generator that meets the assumption {bpref "bridge_ideal_rng"}[$`\mathsf{IdealRng}`].
+correctness error of the code's specification of ML-KEM-768. {bpref "bridge_rng_correctness"}[] gives the same bound for a generator that meets the assumption {bpref "bridge_ideal_rng"}[$`\mathsf{IdealRng}`].
 
 The theorem rests on two axioms about external Rust functions and on Lean specifications of
 libcrux ML-KEM ({ref "assumptions"}[Assumptions and limits]).

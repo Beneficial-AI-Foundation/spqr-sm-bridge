@@ -189,9 +189,12 @@ theorem tripleExp_mono (f g : B 32 → B 32 → B 32 → Bool)
 
 /-- The correctness error of `codeKem` is at most the K-PKE recovery error
 `underlyingCorrectnessError` of VCVio's ML-KEM-768 with the primitives `specPrims`. -/
+-- ANCHOR: codeKem_correctnessError_le
 theorem codeKem_correctnessError_le :
     codeKem.correctnessError ProbCompRuntime.probComp ≤
-      MLKEM.underlyingCorrectnessError R3 enc768 specPrims := by
+      MLKEM.underlyingCorrectnessError MLKEM.Concrete.concreteNTTRingOps enc768 specPrims
+-- ANCHOR_END: codeKem_correctnessError_le
+    := by
   rw [KEMScheme.correctnessError_probComp_eq_prEvent_false, MLKEM.underlyingCorrectnessError,
     EvalDistEq.prEvent_eq codeExp_eq, EvalDistEq.prEvent_eq underlyingExp_eq]
   exact tripleExp_mono _ _ codeOk_of_specOk

@@ -106,8 +106,11 @@ The figure shows which section supplies each argument.
 ::: bridgeResultPremisesFigure
 :::
 
-The Lean proof of {bpref "bridge_fips203_correctness"}[] is short. {bpref "bridge_code_correctness"}[] gives the bound $`q\varepsilon`. Under the hypothesis,
-`codeKem_correctnessError_le_fips203` gives $`\varepsilon \le 2^{-164.8}`.
+The proof of {bpref "bridge_code_kem_error"}[] does not use the transfer. It writes both
+correctness experiments as one experiment on three independent uniform draws of 32 bytes. On
+every draw, if K-PKE decryption with $`\mathsf{specPrims}` recovers the message, then
+decapsulation in $`\mathsf{codeKem}` succeeds. So the failure event of $`\mathsf{codeKem}` is
+contained in the failure event of K-PKE, and its probability is at most the K-PKE error.
 
 Section 3.1 describes the three machines. Sections 3.2 to 3.6 supply the pieces of the map. Each
 section uses only the sections before it, with one exception: the step theorems of section 3.5 use

@@ -60,20 +60,26 @@ tag := "open-work"
 *
   * A number for $`\varepsilon`
   * secure-messaging and this repository
-  * {bpref "bridge_fips203_correctness"}[Proved], under {ref "coefficient-failure-bound"}[$`\mathsf{CoefficientFailureBound}`]
+  * {ref "epsilon-number"}[Open]
 :::
 
-# The premise of the numerical bound
+# A number for $`\varepsilon`
 %%%
-tag := "coefficient-failure-bound"
+tag := "epsilon-number"
 %%%
 
-{bpref "bridge_fips203_correctness"}[] gives $`q \cdot 2^{-164.8}` under
-$`\mathsf{CoefficientFailureBound}(\textsf{ML-KEM-768}, \mathsf{concreteNTTRingOps}, \mathsf{specPrims})`. Here
-[$`\mathsf{concreteNTTRingOps}`](https://github.com/Verified-zkEVM/VCVio/blob/8781becff83faa559bfd1f1abf376d6e3ecd8f2d/LatticeCrypto/MLKEM/Concrete/NTT.lean#L560) is the NTT arithmetic of the ML-KEM of VCVio.
-This premise compares the distribution of the decryption noise in the honest run with the independent-coefficient model of
-FIPS 203. {bpref "bridge_fips203_correctness"}[$`\mathsf{specPrims}`] derives the matrix, the secret and the noise from SHA3 and SHAKE, which are
-opaque. Therefore, a proof needs a model of these functions, for example as random oracles. secure-messaging has the same open premise for its own
+The main theorem bounds the error by $`q\varepsilon`, where $`\varepsilon` is the correctness error
+of {bpref "bridge_code_kem"}[$`\mathsf{codeKem}`]. {bpref "bridge_code_kem_error"}[] bounds
+$`\varepsilon` by the K-PKE recovery error of the ML-KEM of VCVio with $`\mathsf{specPrims}`.
+secure-messaging bounds that recovery error by $`2^{-164.8}`, under the hypothesis
+$`\mathsf{CoefficientFailureBound}(\textsf{ML-KEM-768}, \mathsf{concreteNTTRingOps}, \mathsf{specPrims})`.
+For each coefficient, this hypothesis bounds the probability of each pair of message bit and
+noise residue that makes decoding fail. The bound is the value that the independent-coefficient
+model of FIPS 203 gives. Neither this repository nor the pinned secure-messaging proves the
+hypothesis for $`\mathsf{specPrims}`. $`\mathsf{specPrims}` derives the matrix, the secret and
+the noise from SHA3 and SHAKE, which are opaque. Therefore, a proof needs extra assumptions about
+these functions. A proof in the random-oracle model holds for that idealized model, not for
+$`\mathsf{specPrims}` as it is. secure-messaging has the same open premise for its own
 ML-KEM-768.
 
 The specification of [`SampleNTT`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/d6464b8d3035d9944719e6eb50c2ef8cb463eb2c/Spqr/Crypto/Fips203/Sampling/SampleNTT.lean#L159) stops after 1024 byte triples

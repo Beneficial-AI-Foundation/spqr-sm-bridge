@@ -120,11 +120,8 @@ number := false
   not inject or modify messages.
 * The theorems cover the chunked {ref "models"}[`States`] machine, not the rest of
   the library, for example serialization or the public API.
-* The number $`2^{-164.8}` for $`\varepsilon` ({bpref "bridge_fips203_correctness"}[]) holds under
-  the hypothesis
-  [$`\mathsf{CoefficientFailureBound}`](https://github.com/Beneficial-AI-Foundation/secure-messaging/blob/5cc3869e0126c69c4816b3c9fe97eaa3f68b3fa0/SecureMessaging/KEM/MLKEM/Correctness/NoiseModel.lean#L206).
-  Without it, the bound is $`q\varepsilon` and gives no number. If the bound on the right side is
-  at least 1, it gives no information.
+* This repository proves no numerical bound on $`\varepsilon` ({ref "epsilon-number"}[Open work]). If
+  $`q\varepsilon \ge 1`, the bound gives no information.
 * A refused send leaves the game unchanged. Therefore, the bound alone does not exclude a code that
   refuses every send. The field [`send_total`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/3454fe5447e44ad054fe8a2cd1268943e20c15e8/SpqrBridge/Obligations/Obligations.lean#L92) of {bpref "bridge_obligations"}[$`\mathsf{BridgeObligations}`] excludes it for a reachable state whose epoch
   plus one is less than $`2^{64}`, for a buffer of length $`\mathsf{sendLen}(s)`. `send_total`

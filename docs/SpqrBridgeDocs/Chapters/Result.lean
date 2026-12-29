@@ -80,59 +80,58 @@ the initial key.
 [$`\mathsf{SendQueryBound}`](https://github.com/Beneficial-AI-Foundation/secure-messaging/blob/5cc3869e0126c69c4816b3c9fe97eaa3f68b3fa0/SecureMessaging/SCKA/Defs.lean#L782)
 $`(\adv, q)` counts send queries on every path of $`\adv`. It does not count receives and replays.
 
-The correctness error $`\varepsilon` of {bpref "bridge_code_kem"}[$`\mathsf{codeKem}`] is at most the
-probability that K-PKE decryption fails to recover the message, in an honest run on uniform seeds
-$`d`, $`z` and a uniform message $`m`. secure-messaging bounds this probability by the FIPS 203
-Table 1 rate $`2^{-164.8}` of ML-KEM-768
-([`underlyingCorrectnessError_le_fips203`](https://github.com/Beneficial-AI-Foundation/secure-messaging/blob/5cc3869e0126c69c4816b3c9fe97eaa3f68b3fa0/SecureMessaging/KEM/MLKEM/Correctness/NoiseModel.lean#L303)),
-under the hypothesis
-[$`\mathsf{CoefficientFailureBound}`](https://github.com/Beneficial-AI-Foundation/secure-messaging/blob/5cc3869e0126c69c4816b3c9fe97eaa3f68b3fa0/SecureMessaging/KEM/MLKEM/Correctness/NoiseModel.lean#L206).
-No proof of this hypothesis exists yet ({ref "coefficient-failure-bound"}[Open work]).
-
-secure-messaging uses the ML-KEM of VCVio. The ML-KEM of VCVio takes the hash functions and samplers as a
-parameter $`\mathsf{prims}` of type
-[`MLKEM.Primitives`](https://github.com/Verified-zkEVM/VCVio/blob/8781becff83faa559bfd1f1abf376d6e3ecd8f2d/LatticeCrypto/MLKEM/Primitives.lean#L24).
-Its NTT arithmetic is [$`\mathsf{concreteNTTRingOps}`](https://github.com/Verified-zkEVM/VCVio/blob/8781becff83faa559bfd1f1abf376d6e3ecd8f2d/LatticeCrypto/MLKEM/Concrete/NTT.lean#L560), which the hypothesis also names.
+{bpref "bridge_code_kem_error"}[] bounds the correctness error $`\varepsilon` of
+{bpref "bridge_code_kem"}[$`\mathsf{codeKem}`] by the probability that K-PKE decryption of the ML-KEM of
+VCVio fails to recover the message, in an honest run on uniform seeds $`d`, $`z` and a uniform
+message $`m`. The ML-KEM of VCVio takes the hash functions and samplers as a parameter
+$`\mathsf{prims}` of type
+[`MLKEM.Primitives`](https://github.com/Verified-zkEVM/VCVio/blob/8781becff83faa559bfd1f1abf376d6e3ecd8f2d/LatticeCrypto/MLKEM/Primitives.lean#L24),
+and its NTT arithmetic is [$`\mathsf{concreteNTTRingOps}`](https://github.com/Verified-zkEVM/VCVio/blob/8781becff83faa559bfd1f1abf376d6e3ecd8f2d/LatticeCrypto/MLKEM/Concrete/NTT.lean#L560).
 [$`\mathsf{specPrims}`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/3454fe5447e44ad054fe8a2cd1268943e20c15e8/SpqrBridge/Kem/SpecPrims.lean#L94)
 fills this parameter with the
 [FIPS 203 specifications](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/tree/d6464b8d3035d9944719e6eb50c2ef8cb463eb2c/Spqr/Crypto/Fips203)
-of SparsePostQuantumRatchet-verify, which are the functions that the code calls. The one
+of SparsePostQuantumRatchet-verify, which the extracted code uses as its models of the libcrux
+calls. The one
 exception is the rejection function $`J`, which $`\mathsf{specPrims}` sets to the zero string. The
 K-PKE recovery experiment does not read it.
 Therefore, the theorem needs no hypothesis that the hash functions of the two projects agree.
 
-:::defTitle "bridge_fips203_correctness" "Correctness with the FIPS 203 rate"
+:::defTitle "bridge_code_kem_error" "The KEM of the code against the ML-KEM of VCVio"
 :::
 
-::::theorem "bridge_fips203_correctness" (parent := "bridge_result") (lean := "SpqrBridge.code_correctness_error_le_fips203, SpqrBridge.specPrims, SpqrBridge.codeKem_correctnessError_le, SpqrBridge.codeKem_correctnessError_le_fips203") (uses := "bridge_code_scheme, bridge_code_kem, bridge_code_correctness")
-Let $`\mathsf{sampleInitKey}`, $`\adv` and $`q` be as in {bpref "bridge_code_correctness"}[]. If
-$`\mathsf{CoefficientFailureBound}(\textsf{ML-KEM-768}, \mathsf{concreteNTTRingOps}, \mathsf{specPrims})` holds, then
-$$`1 - \Pr\bigl[\Exp{\textsf{cor}}{\mathsf{codeScheme}(\mathsf{sampleInitKey})}(\adv) = 1\bigr] \le q \cdot 2^{-164.8}.`
+::::theorem "bridge_code_kem_error" (parent := "bridge_result") (lean := "SpqrBridge.codeKem_correctnessError_le, SpqrBridge.specPrims") (uses := "bridge_code_kem")
+The correctness error of $`\mathsf{codeKem}` is at most the K-PKE recovery error of the ML-KEM-768 of
+VCVio with $`\mathsf{concreteNTTRingOps}` and $`\mathsf{specPrims}`.
 
-:::leanPillCaption "Correctness error bound with the FIPS 203 rate"
+:::leanPillCaption "The KEM error of the code against VCVio"
 :::
 
-```anchor code_correctness_error_le_fips203 (project := ".") (module := SpqrBridge.Fips203Bound)
-theorem code_correctness_error_le_fips203
-    (hModel : MLKEM.CoefficientFailureBound .MLKEM768 MLKEM.Concrete.concreteNTTRingOps
-      specPrims)
-    (sampleInitKey : ProbComp InitKey) (adv : SCKACorrectnessAdversary Message) (q : ℕ)
-    (hq : SendQueryBound adv q) (hq64 : q + 2 < 2 ^ 64) :
-    1 - Pr{let x ← correctnessExp (codeScheme sampleInitKey) adv}[x = true] ≤
-      (q : ℝ≥0∞) * MLKEM.fips203DecapsulationFailureBound .MLKEM768
+```anchor codeKem_correctnessError_le (project := ".") (module := SpqrBridge.Kem.CodeKemBound)
+theorem codeKem_correctnessError_le :
+    codeKem.correctnessError ProbCompRuntime.probComp ≤
+      MLKEM.underlyingCorrectnessError MLKEM.Concrete.concreteNTTRingOps enc768 specPrims
 ```
 ::::
+
+secure-messaging bounds this recovery error by the FIPS 203 Table 1 rate $`2^{-164.8}` of ML-KEM-768
+([`underlyingCorrectnessError_le_fips203`](https://github.com/Beneficial-AI-Foundation/secure-messaging/blob/5cc3869e0126c69c4816b3c9fe97eaa3f68b3fa0/SecureMessaging/KEM/MLKEM/Correctness/NoiseModel.lean#L303)),
+under two hypotheses. The first, $`\mathsf{NTTRingLaws}`, holds for
+$`\mathsf{concreteNTTRingOps}` by
+[`concreteNTTRingLaws`](https://github.com/Verified-zkEVM/VCVio/blob/8781becff83faa559bfd1f1abf376d6e3ecd8f2d/LatticeCrypto/MLKEM/Concrete/NTT.lean#L567)
+of VCVio. The second is
+[$`\mathsf{CoefficientFailureBound}`](https://github.com/Beneficial-AI-Foundation/secure-messaging/blob/5cc3869e0126c69c4816b3c9fe97eaa3f68b3fa0/SecureMessaging/KEM/MLKEM/Correctness/NoiseModel.lean#L206).
+Neither this repository nor the pinned secure-messaging proves it for $`\mathsf{specPrims}`.
+Therefore, this repository proves no numerical bound on $`\varepsilon`
+({ref "epsilon-number"}[Open work]).
 
 :::defTitle "bridge_rng_correctness" "Correctness with an ideal generator"
 :::
 
-::::theorem "bridge_rng_correctness" (parent := "bridge_result") (lean := "SpqrBridge.rng_correctness_error_le, SpqrBridge.rng_correctness_error_le_fips203") (uses := "bridge_code_kem, bridge_rng_scheme, bridge_ideal_rng, bridge_code_correctness, bridge_fips203_correctness, bridge_rng_scheme_exp")
+::::theorem "bridge_rng_correctness" (parent := "bridge_result") (lean := "SpqrBridge.rng_correctness_error_le") (uses := "bridge_code_kem, bridge_rng_scheme, bridge_ideal_rng, bridge_code_correctness, bridge_rng_scheme_exp")
 Let $`\mathsf{sampleInitKey}`, $`\adv` and $`q` be as in {bpref "bridge_code_correctness"}[]. Let $`R`, $`i_1`,
 $`i_2` and $`\mathit{seed}` be as in {bpref "bridge_rng_scheme"}[], with
 $`\mathsf{IdealRng}(i_1, \mathit{seed}, 64)`. Then, for $`\mathsf{rngScheme}(\mathsf{sampleInitKey}, i_1, i_2, \mathit{seed})`,
 $$`1 - \Pr\bigl[\Exp{\textsf{cor}}{\mathsf{rngScheme}}(\adv) = 1\bigr] \le q \cdot \varepsilon.`
-If $`\mathsf{CoefficientFailureBound}(\textsf{ML-KEM-768}, \mathsf{concreteNTTRingOps}, \mathsf{specPrims})` also holds, the bound is
-$`q \cdot 2^{-164.8}`, as in {bpref "bridge_fips203_correctness"}[].
 
 :::leanPillCaption "Correctness error bound with an ideal generator"
 :::

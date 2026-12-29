@@ -6,7 +6,6 @@ import SecureMessagingDocs.Visuals.AnchorPill
 import SpqrBridgeDocs.Visuals.Figures
 import SpqrBridgeDocs.Chapters.Result
 import SpqrBridge.Rng.RngScheme
-import SpqrBridge.Fips203Bound
 
 /-! # Blueprint chapter: the scheme with an ideal generator -/
 
@@ -103,6 +102,6 @@ theorem rngScheme_correctnessExp (sampleInitKey : ProbComp InitKey) {R : Type}
 
 The Lean proof of {bpref "bridge_rng_correctness"}[] is short. By {bpref "bridge_rng_scheme_exp"}[], the correctness games of $`\mathsf{rngScheme}` and
 $`\mathsf{codeScheme}` have the same distribution, so the two schemes have the same correctness
-error. {bpref "bridge_code_correctness"}[] and {bpref "bridge_fips203_correctness"}[] give the bounds.
+error. {bpref "bridge_code_correctness"}[] gives the bound.
 
 The appendix {ref "design-notes"}[Design notes] compares this model of the RNG with three others.

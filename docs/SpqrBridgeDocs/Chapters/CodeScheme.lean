@@ -5,7 +5,6 @@ import SecureMessagingDocs.Visuals.GameBoxes
 import SecureMessagingDocs.Visuals.AnchorPill
 import SpqrBridgeDocs.Visuals.Figures
 import SpqrBridge.Rng.RngScheme
-import SpqrBridge.Fips203Bound
 
 /-! # Blueprint chapter: the code as an SCKA scheme -/
 

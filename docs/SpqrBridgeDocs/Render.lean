@@ -27,7 +27,7 @@ the theorems of section 2.2 and the main theorem or theorems of each section of 
 has theorems. Other blocks state what the main results need. -/
 def mainResultCss : String := r#"
 [id="--informal-preview-bridge_code_correctness--statement"],
-[id="--informal-preview-bridge_fips203_correctness--statement"],
+[id="--informal-preview-bridge_code_kem_error--statement"],
 [id="--informal-preview-bridge_rng_correctness--statement"],
 [id="--informal-preview-bridge_decoder_sound--statement"],
 [id="--informal-preview-bridge_obligations--statement"],

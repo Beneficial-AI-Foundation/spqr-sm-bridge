@@ -27,20 +27,12 @@ ML-KEM-768 model. The game is the correctness experiment of §3.1 of [ADJKS25].
 `IdealRng`. `IdealRng` asks for exactly uniform bytes. It is an idealization: `OsRng` does not
 meet it, and a premise for a real generator is open work (Appendix B of the manual).
 
-`code_correctness_error_le_fips203` in `SpqrBridge/Fips203Bound.lean` gives a number. If the
-premise `CoefficientFailureBound .MLKEM768 concreteNTTRingOps specPrims` holds, then
+`codeKem_correctnessError_le` in `SpqrBridge/Kem/CodeKemBound.lean` bounds `ε` by the
+probability that K-PKE decryption of the ML-KEM-768 of VCVio fails to recover the message, with
+the same Lean models of the hash functions. It needs no extra hypothesis. A number for `ε` is
+open work (Appendix B of the manual).
 
-```text
-1 - Pr[ correctnessExp (codeScheme sampleInitKey) adv = true ]  ≤  q · 2^(-164.8)
-```
-
-`2^(-164.8)` is the FIPS 203 Table 1 decapsulation-failure rate of ML-KEM-768.
-`CoefficientFailureBound` is a premise of secure-messaging about the decryption noise of the
-honest run. secure-messaging needs it for its own ML-KEM-768 too, and no proof of it exists yet.
-`rng_correctness_error_le_fips203` gives the same number for a generator that meets
-`IdealRng`.
-
-Both theorems rest on:
+The two correctness bounds rest on:
 
 - two axioms of SparsePostQuantumRatchet-verify, which give the contracts of the HMAC and HKDF
   functions that the code calls,
