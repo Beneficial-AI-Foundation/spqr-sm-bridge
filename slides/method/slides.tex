@@ -104,7 +104,7 @@ theorem code_correctness_error_le ... (hq : SendQueryBound adv q) (hq64 : q + 2 
   SM's correctness game: the adversary picks which recorded message to deliver, so reordering and
   replay are covered. Not covered: injected or modified messages, liveness, serialization, the
   public API.\\
-  A real generator (\code{real\_correctness\_error\_le}) must meet \code{IdealRng} for 64 bytes,
+  A real generator (\code{rng\_correctness\_error\_le}) must meet \code{fill\_bytes\_bridge} for 64 bytes,
   with a new, independent generator state for each send. Not covered: one generator over the
   whole run.\par}
 \end{frame}
@@ -281,7 +281,7 @@ theorem code_correctness_error_le ... (hq : SendQueryBound adv q) (hq64 : q + 2 
     \node[trust, layer, below=0.12cm of l3] (l6) {the RNG: \code{codeScheme} answers \code{fill\_bytes} with uniform bytes};
     \node[trust, layer, below=0.12cm of l6] (l4) {the extraction: Rust patches for Aeneas (loops, logging, GF)};
     \node[tool, layer, below=0.12cm of l4] (l5) {tools: Charon, Aeneas and its library, VCVio, Lean};
-    \foreach \n/\t in {l2/{\code{\#print axioms}}, l3/{review, testing}, l6/{\code{IdealRng}, deployment}, l4/{patch review}, l5/tools} {
+    \foreach \n/\t in {l2/{\code{\#print axioms}}, l3/{review, testing}, l6/{\code{fill\_bytes\_bridge}, deployment}, l4/{patch review}, l5/tools} {
       \node[why] at ([xshift=0.25cm]\n.east) {\t};
     }
   \end{tikzpicture}
@@ -340,7 +340,7 @@ theorem code_correctness_error_le ... (hq : SendQueryBound adv q) (hq64 : q + 2 
     \code{Braid} related to \code{SPQR.Chunked} & this repository & proved, every arm \\
     Rust decoder is sound & this repository & proved \\
     transfer of the bound & this repository & proved, for $q + 2 < 2^{64}$ \\
-    extracted \code{send} with a generator & this repository & proved, under \code{IdealRng} \\
+    extracted \code{send} with a generator & this repository & proved, under \code{fill\_bytes\_bridge} \\
     \code{BridgeObligations} & spqr-verify, this repository & proved \\
     $\varepsilon(\code{codeKem}) \le$ K-PKE failure & this repository & proved \\
     K-PKE failure $\le 2^{-164.8}$ & SM & proved, with a premise \\

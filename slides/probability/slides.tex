@@ -84,8 +84,8 @@
 
   \raggedright
   \begin{itemize}\footnotesize\setlength{\itemsep}{0.5em}
-    \item \code{send\_eq\_prog} (proved): for every RNG, \code{runProg} on the result part of
-      layer 2 is layer 1.
+    \item \code{send\_eq\_fill} (proved in spqr-verify): for every RNG, layer 1 makes the
+      \code{fill\_bytes} call of layer 2 and then runs \code{sendRest} on the buffer.
     \item We write only the calls to \code{fill\_bytes} by hand. Layer 2 runs the extracted code
       for the rest.
     \item The game and the theorem use layer 3.
@@ -129,7 +129,6 @@
     \node[col] at (4.8, -0.05) {%
       \code{send\_total}, \code{send\_refines\_bytes}: from \code{send\_ok}.\\[2pt]
       \code{codeSend\_eq\_some\_iff}: \code{some} iff \code{Ok}.\\[2pt]
-      \code{send\_eq\_prog}: the program is the extracted code.\\[2pt]
       \code{send\_chunked}: on the same $b$, the sends give related results.};
     \node[col] at (9.6, -0.05) {%
       \code{SPQR.Chunked.send} samples its own bytes. With \code{codeParams}: 64, 32 or 0 bytes, as the code.};
@@ -234,7 +233,7 @@
       \code{fill\_bytes} succeeds.};
     \node[trust, key] (r) at (0, -1.75) {\textbf{real RNG}\\assumed};
     \node[what, right=0.2cm of r] {Given the earlier calls, \code{unifImpl} answers each call
-      with uniform bytes. \code{IdealRng} states this assumption in Lean for a generator (next
+      with uniform bytes. \code{fill\_bytes\_bridge} states this assumption in Lean for a generator (next
       slide). No theorem connects it to \code{OsRng}.};
     \node[gap, key] (s) at (0, -3.5) {\textbf{security}\\later};
     \node[what, right=0.2cm of s] {The security game leaks the randomness of a send
@@ -257,13 +256,13 @@
   \begin{tikzpicture}[every node/.append style={font=\scriptsize},
       n/.style={text width=3.5cm, align=left, font=\scriptsize, minimum height=1.3cm},
       scale=0.9, transform shape]
-    \node[proof, n] (t) at (8.0, 0) {\code{idealRng\_tape}: a uniform tape meets
-      \code{IdealRng}.};
-    \node[trust, n] (h) at (4.0, 0) {\code{IdealRng i₁ seed 64}: from a sampled state, the
-      generator answers every program that requests at most 64 bytes on each path like \code{unifImpl}.};
-    \node[proof, n] (p) at (0, 0) {\code{send\_eq\_prog}: the extracted \code{send} is the
-      oracle program, for every RNG.};
-    \node[proof, n] (b) at (0, -2.0) {\code{send\_bridge}:\\\code{rngSendA i₁ i₂ seed s}
+    \node[proof, n] (t) at (8.0, 0) {\code{fill\_bytes\_bridge\_tape}: a uniform tape meets
+      \code{fill\_bytes\_bridge}.};
+    \node[trust, n] (h) at (4.0, 0) {\code{fill\_bytes\_bridge}: from a sampled state,
+      \code{fill\_bytes} fills every list of at most 64 bytes like \code{unifImpl}.};
+    \node[proof, n] (p) at (0, 0) {\code{send\_eq\_fill}: the extracted \code{send} is one
+      \code{fill\_bytes} call, then \code{sendRest}, for every RNG.};
+    \node[proof, n] (b) at (0, -2.0) {\code{send\_fill\_bridge}:\\\code{rngSendA i₁ i₂ initial s}
       $=^d$ \code{codeSendA s}.};
     \node[proof, n] (e) at (4.0, -2.0) {\code{rngScheme\_}\\\code{correctnessExp}: the two correctness
       experiments have equal distributions.};
@@ -279,12 +278,12 @@
 
   \raggedright
   \begin{itemize}\footnotesize\setlength{\itemsep}{0.3em}
-    \item \code{rngScheme} samples a new state from \code{seed} for each send query and drops the
+    \item \code{rngScheme} samples a new state from \code{initial} for each send query and drops the
       final state. The leaking sends keep the uniform oracle of \code{codeScheme}. These choices
       are part of the scheme, not theorems.
     \item A tape of 64 bytes cannot answer two sends of 64 bytes. So the result does not cover
       one generator over a whole run.
-    \item No theorem connects \code{IdealRng} to \code{OsRng}.
+    \item No theorem connects \code{fill\_bytes\_bridge} to \code{OsRng}.
   \end{itemize}
 \end{frame}
 
