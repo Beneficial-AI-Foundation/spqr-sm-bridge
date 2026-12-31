@@ -330,4 +330,11 @@ theorem codePrims_encode {M : Type} {K : ℕ} (f : ByteForm M K) (hK : K ≤ 2 ^
   obtain ⟨h0, hinv⟩ := L2.encode_bytes_inv hK _ _ _ henc
   exact ⟨hinv, h0⟩
 
+/-- `Encode` of the bytes of `p` in the byte form `f` is the canonical encoder of a fresh encoder
+state of `p`. -/
+theorem codePrims_encode_canon {M : Type} {K : ℕ} (f : ByteForm M K)
+    (ecp : ErasureCodePayload M L2.Sym) (p : M) :
+    codePrims.encode (f.toBytes p).1 = canonEnc (codecOf f) (EncoderState.init ecp p) := by
+  simp only [canonEnc, EncoderState.init, Function.iterate_zero, id_eq, codecOf, flatten_chunkOf]
+
 end SpqrBridge

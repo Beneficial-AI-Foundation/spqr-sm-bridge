@@ -41,7 +41,7 @@ theorem encRel_init {M : Type} {K : ℕ} (hK : 0 < K) (hKN : K ≤ 2 ^ 16) (hK15
       (EncoderState.init (L2.ecp K hK hKN (codecOf f)) p) := by
   subst hl
   have h := codePrims_encode f hK15 p
-  exact ⟨rfl, h.1, by rw [h.2]; rfl⟩
+  exact ⟨rfl, h.1, by rw [h.2]; rfl, codePrims_encode_canon f _ p⟩
 
 /-- The seed length of `σ`: 64 in `keysUnsampled`, 32 in `headerReceived`, and 0 otherwise. -/
 def seedLen : BState → ℕ

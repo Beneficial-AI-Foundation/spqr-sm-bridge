@@ -114,12 +114,17 @@ theorem encStep {M : Type} (K : ℕ) (hK : 0 < K) (hKN : K ≤ 2 ^ 16)
     (h : EncRel K hK hKN codec enc es) :
     ∃ c enc', codePrims.nextChunk enc = (c, enc') ∧ es.nextChunk.1 = chunkOfCode c ∧
       EncRel K hK hKN codec enc' es.nextChunk.2 := by
-  obtain ⟨hecp, hinv, hidx⟩ := h
+  obtain ⟨hecp, hinv, hidx, hcan⟩ := h
   obtain ⟨c, enc', hnc, hc, hinv', hidx'⟩ :=
     next_chunk_wrap K hK hKN codec es.payload es.nextIndex enc hKadm hinv hidx
-  refine ⟨c, enc', pick_eq_of hnc fun _ h' => ok_inj h' hnc, ?_, hecp, hinv', hidx'⟩
-  simp only [EncoderState.nextChunk, hecp]
-  exact hc.symm
+  have hpick : codePrims.nextChunk enc = (c, enc') := pick_eq_of hnc fun _ h' => ok_inj h' hnc
+  refine ⟨c, enc', hpick, ?_, hecp, hinv', hidx', ?_⟩
+  · simp only [EncoderState.nextChunk, hecp]
+    exact hc.symm
+  · have hsucc : canonEnc codec es.nextChunk.2 = (codePrims.nextChunk (canonEnc codec es)).2 := by
+      simp only [canonEnc, EncoderState.nextChunk]
+      exact Function.iterate_succ_apply' _ _ _
+    rw [hsucc, ← hcan, hpick]
 
 /-- If `ChunkedRel σ st` and `st` is neither `keysUnsampled` nor `headerReceived`, then
 `Chunked.send` on `st` is `pure res` for some `res` with
