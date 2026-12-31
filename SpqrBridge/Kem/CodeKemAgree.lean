@@ -16,8 +16,8 @@ import Spqr.Specs.IncrementalMlkem768.Decaps
 
 ## Main results
 
-* `decapsDet_of_kpke_decrypt_eq`: if VCVio's K-PKE decryption with `specPrims` recovers the
-  message in the honest run on `d = seedD t`, `m = u` and any 32-byte seed `z`, then `decapsDet`
+* `decapsDet_of_kpke_decrypt_eq`: if VCVio's K-PKE decryption recovers the message in the honest
+  run with `specPrims` on `d = seedD t`, `m = u` and any 32-byte seed `z`, then `decapsDet`
   on the generated key and the two ciphertext halves returns the key of `Encaps1`;
 * `decapsDet_of_recover`: the same, with the recovery stated for spqr-verify's `kpkeDecrypt`.
 
@@ -185,11 +185,11 @@ theorem decapsDet_of_recover (t : B 64) (u : B 32)
   exact Subtype.ext ((fit_of_length (by rw [hss]; exact (encaps1Of _ u).2.2.2)).trans hss)
 
 /-- Let `t` and `u` be the coins of key generation and of `Encaps1` in `codeKem`, and `z` any
-32-byte seed. If VCVio's K-PKE decryption with `specPrims` recovers `m = u` in the honest run on the
+32-byte seed. If VCVio's K-PKE decryption recovers `m = u` in the honest run with `specPrims` on the
 seeds `d = seedD t` and `z`, then `decapsDet` on the key and ciphertext returns the key of
 `Encaps1`. -/
 theorem decapsDet_of_kpke_decrypt_eq (t : B 64) (u : B 32) (z : MLKEM.Seed32)
-    (h : MLKEM.KPKE.decrypt MLKEM.Concrete.concreteNTTRingOps enc768 specPrims
+    (h : MLKEM.KPKE.decrypt MLKEM.Concrete.concreteNTTRingOps enc768
       (MLKEM.keygenInternal MLKEM.Concrete.concreteNTTRingOps enc768 specPrims
         (toBytes (seedD (bytesOf 64 t.1))) z).2.dkPKE
       (MLKEM.encapsInternal MLKEM.Concrete.concreteNTTRingOps enc768 specPrims

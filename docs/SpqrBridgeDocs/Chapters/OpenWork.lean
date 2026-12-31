@@ -34,7 +34,7 @@ tag := "open-work"
   * secure-messaging
   * [Proved](https://beneficial-ai-foundation.github.io/secure-messaging/Sparse-Continuous-Key-Agreement/SPQR/#--informal-preview-spqr_protocol_correctness--statement)
 *
-  * [`BraidModel`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/d6464b8d3035d9944719e6eb50c2ef8cb463eb2c/Spqr/Specs/Braid/StateMachine/Model.lean#L30) related to [`SPQR.Chunked`](https://github.com/Beneficial-AI-Foundation/secure-messaging/blob/5cc3869e0126c69c4816b3c9fe97eaa3f68b3fa0/SecureMessaging/SCKA/SPQR/Chunked.lean#L100)
+  * [`BraidModel`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/d9b15d0cf912f5b98ce758bbe9eca23b0acb6b0c/Spqr/Specs/Braid/StateMachine/Model.lean#L30) related to [`SPQR.Chunked`](https://github.com/Beneficial-AI-Foundation/secure-messaging/blob/439f20daec64a088861aaa1ea4578b52d62d294e/SecureMessaging/SCKA/SPQR/Chunked.lean#L100)
   * This repository
   * {ref "step-theorems"}[Proved], every arm
 *
@@ -46,7 +46,7 @@ tag := "open-work"
   * This repository
   * {bpref "bridge_budgeted_transfer"}[Proved], for $`q + 2 < 2^{64}`
 *
-  * The extracted [`send`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/d6464b8d3035d9944719e6eb50c2ef8cb463eb2c/SrcTranslated/Funs.lean#L10501) with a generator
+  * The extracted [`send`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/d9b15d0cf912f5b98ce758bbe9eca23b0acb6b0c/SrcTranslated/Funs.lean#L10501) with a generator
   * This repository
   * {bpref "bridge_send_bridge"}[Proved], under {bpref "bridge_ideal_rng"}[$`\mathsf{IdealRng}`]
 *
@@ -70,13 +70,13 @@ tag := "coefficient-failure-bound"
 
 {bpref "bridge_fips203_correctness"}[] gives $`q \cdot 2^{-164.8}` under
 $`\mathsf{CoefficientFailureBound}(\textsf{ML-KEM-768}, \mathsf{concreteNTTRingOps}, \mathsf{specPrims})`. Here
-[$`\mathsf{concreteNTTRingOps}`](https://github.com/Verified-zkEVM/VCVio/blob/8781becff83faa559bfd1f1abf376d6e3ecd8f2d/LatticeCrypto/MLKEM/Concrete/NTT.lean#L560) is the NTT arithmetic of the ML-KEM of VCVio.
+[$`\mathsf{concreteNTTRingOps}`](https://github.com/Verified-zkEVM/VCVio/blob/72d5a06854a24492ca40b65f7c91b65c7023057a/LatticeCrypto/MLKEM/Concrete/NTT.lean#L560) is the NTT arithmetic of the ML-KEM of VCVio.
 This premise compares the distribution of the decryption noise in the honest run with the independent-coefficient model of
 FIPS 203. {bpref "bridge_fips203_correctness"}[$`\mathsf{specPrims}`] derives the matrix, the secret and the noise from SHA3 and SHAKE, which are
 opaque. Therefore, a proof needs a model of these functions, for example as random oracles. secure-messaging has the same open premise for its own
 ML-KEM-768.
 
-The specification of [`SampleNTT`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/d6464b8d3035d9944719e6eb50c2ef8cb463eb2c/Spqr/Crypto/Fips203/Sampling/SampleNTT.lean#L159) stops after 1024 byte triples
+The specification of [`SampleNTT`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/d9b15d0cf912f5b98ce758bbe9eca23b0acb6b0c/Spqr/Crypto/Fips203/Sampling/SampleNTT.lean#L159) stops after 1024 byte triples
 ([#799](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/issues/799)).
 $`\mathsf{specPrims}` uses the same specification. Therefore, the bound needs no extra term for it. Whether libcrux behaves
 the same on such seeds is a question about the specification, not about the proof.
@@ -100,7 +100,7 @@ with $`\varepsilon` as a parameter. None of this exists yet.
 tag := "transfer-of-other-properties"
 %%%
 
-The method transfers a bound proved by the {ref "sm-inputs"}[potential method] ([`correctness_error_le_of_potential`](https://github.com/Beneficial-AI-Foundation/secure-messaging/blob/5cc3869e0126c69c4816b3c9fe97eaa3f68b3fa0/SecureMessaging/SCKA/Correctness.lean#L563)). Key secrecy,
+The method transfers a bound proved by the {ref "sm-inputs"}[potential method] ([`correctness_error_le_of_potential`](https://github.com/Beneficial-AI-Foundation/secure-messaging/blob/439f20daec64a088861aaa1ea4578b52d62d294e/SecureMessaging/SCKA/Correctness.lean#L684)). Key secrecy,
 authentication or security against injected messages need more.
 
 A transfer of another property can reuse the relations {bpref "bridge_chunked_rel"}[$`\mathsf{ChunkedRel}`], {bpref "bridge_ra"}[$`R_A`] and {bpref "bridge_rm"}[$`R_M`], the facts

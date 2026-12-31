@@ -28,13 +28,13 @@ tag := "erasure-code"
 %%%
 
 This section states that the decoder of the Rust code is sound, and describes the definitions that
-the statement uses. The decoder is [`PolyDecoder`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/d6464b8d3035d9944719e6eb50c2ef8cb463eb2c/src/encoding/polynomial.rs#L766) of
+the statement uses. The decoder is [`PolyDecoder`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/d9b15d0cf912f5b98ce758bbe9eca23b0acb6b0c/src/encoding/polynomial.rs#L766) of
 `src/encoding/polynomial.rs`, which Aeneas extracts to
-[Lean](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/d6464b8d3035d9944719e6eb50c2ef8cb463eb2c/SrcTranslated/Types.lean#L739) in the spqr project. SpqrBridge wraps it as a
-[stream decoder](https://github.com/Beneficial-AI-Foundation/secure-messaging/blob/5cc3869e0126c69c4816b3c9fe97eaa3f68b3fa0/SecureMessaging/ErasureCode/Streaming.lean#L83) of secure-messaging,
+[Lean](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/d9b15d0cf912f5b98ce758bbe9eca23b0acb6b0c/SrcTranslated/Types.lean#L739) in the spqr project. SpqrBridge wraps it as a
+[stream decoder](https://github.com/Beneficial-AI-Foundation/secure-messaging/blob/439f20daec64a088861aaa1ea4578b52d62d294e/SecureMessaging/ErasureCode/Streaming.lean#L83) of secure-messaging,
 and defines the erasure code whose chunks it decodes.
 
-[`SPQR.Chunked`](https://github.com/Beneficial-AI-Foundation/secure-messaging/blob/5cc3869e0126c69c4816b3c9fe97eaa3f68b3fa0/SecureMessaging/SCKA/SPQR/Chunked.lean#L100) sends long values in chunks, with an erasure code and a stream decoder for
+[`SPQR.Chunked`](https://github.com/Beneficial-AI-Foundation/secure-messaging/blob/439f20daec64a088861aaa1ea4578b52d62d294e/SecureMessaging/SCKA/SPQR/Chunked.lean#L100) sends long values in chunks, with an erasure code and a stream decoder for
 each of four streams: the header, the encapsulation key and the two parts of the ciphertext. It is
 generic in these. The parameters {bpref "bridge_code_params"}[$`\mathsf{codeParams}`] of
 {ref "relation"}[section 3.5] use [$`\mathsf{ecp}`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/3454fe5447e44ad054fe8a2cd1268943e20c15e8/SpqrBridge/ErasureCode/PolyCodec.lean#L160) and [$`\mathsf{polyStreamDecoder}`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/3454fe5447e44ad054fe8a2cd1268943e20c15e8/SpqrBridge/ErasureCode/PolyCodec.lean#L224) of this section.
@@ -69,13 +69,13 @@ chunks. Its set-based decoder is not
 used, so it is the constant `none`. The encoder of $`\mathsf{ecp}` is a definition by
 interpolation, not Rust code. For $`K \in \{1, 3, 5, 30, 34, 36\}`, an encoder that holds the serialized payload and a counter below
 $`2^{16}`, [`next_chunk_eq_encode`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/3454fe5447e44ad054fe8a2cd1268943e20c15e8/SpqrBridge/ErasureCode/PolyEncoderChunk.lean#L274) in SpqrBridge shows
-that a successful call of the Rust encoder [`next_chunk`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/d6464b8d3035d9944719e6eb50c2ef8cb463eb2c/SrcTranslated/Funs.lean#L8185) emits the chunk of $`\mathsf{ecp}`.
+that a successful call of the Rust encoder [`next_chunk`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/d9b15d0cf912f5b98ce758bbe9eca23b0acb6b0c/SrcTranslated/Funs.lean#L8185) emits the chunk of $`\mathsf{ecp}`.
 For the four stream sizes, [`next_chunk_wrap`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/3454fe5447e44ad054fe8a2cd1268943e20c15e8/SpqrBridge/ErasureCode/NextChunkWrap.lean#L121) shows that `next_chunk` succeeds and
 emits the chunk of $`\mathsf{ecp}` for every counter, which the encoder stores modulo $`2^{32}`.
 
 $`\mathsf{polyStreamDecoder}\ K\ \mathit{codec}` wraps the extracted $`\mathsf{PolyDecoder}` as a stream decoder.
-SpqrBridge chooses that a failure of [`add_chunk`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/d6464b8d3035d9944719e6eb50c2ef8cb463eb2c/SrcTranslated/Funs.lean#L8931) leaves the state unchanged, and that a failure of
-[`decoded_message`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/d6464b8d3035d9944719e6eb50c2ef8cb463eb2c/SrcTranslated/Funs.lean#L8823) gives `none`.
+SpqrBridge chooses that a failure of [`add_chunk`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/d9b15d0cf912f5b98ce758bbe9eca23b0acb6b0c/SrcTranslated/Funs.lean#L8931) leaves the state unchanged, and that a failure of
+[`decoded_message`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/d9b15d0cf912f5b98ce758bbe9eca23b0acb6b0c/SrcTranslated/Funs.lean#L8823) gives `none`.
 ::::
 
 The figure shows what soundness says. The chunks of a payload $`p` arrive in any order and with
@@ -89,7 +89,7 @@ repeats, and the decoder gives nothing or $`p`, never another value.
 
 ::::theorem "bridge_decoder_sound" (parent := "bridge_erasure_code") (lean := "SpqrBridge.L2.polyStreamDecoder_sound") (uses := "bridge_decoder_def")
 Let $`0 < K \le 2^{16}`, and let $`\mathit{codec} : \mathsf{Codec}\ M\ K` be a codec. Then $`\mathsf{polyStreamDecoder}\ K\ \mathit{codec}` is
-[sound](https://github.com/Beneficial-AI-Foundation/secure-messaging/blob/5cc3869e0126c69c4816b3c9fe97eaa3f68b3fa0/SecureMessaging/ErasureCode/Streaming.lean#L107)
+[sound](https://github.com/Beneficial-AI-Foundation/secure-messaging/blob/439f20daec64a088861aaa1ea4578b52d62d294e/SecureMessaging/ErasureCode/Streaming.lean#L107)
 for $`\mathsf{ecp}\ K\ \mathit{codec}`: on chunks of a payload $`p`, it decodes nothing or $`p`.
 
 :::leanPillCaption "soundness of the Rust decoder"

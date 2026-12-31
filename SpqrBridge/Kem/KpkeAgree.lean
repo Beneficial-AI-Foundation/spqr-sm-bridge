@@ -375,11 +375,11 @@ theorem kpkeDecryptRepresentative_eq_honestW (d z : Seed32) (m : Message) :
     ← toRq_sub]
   rfl
 
-/-- If VCVio's K-PKE decryption with `specPrims` returns `m` in the honest run on `d`, `z` and `m`,
+/-- If VCVio's K-PKE decryption returns `m` in the honest run with `specPrims` on `d`, `z` and `m`,
 then spqr-verify's `kpkeDecrypt` on its own key and ciphertext for `d`, `m` and the same coins
 returns `m`. -/
 theorem kpkeDecrypt_of_decrypt_eq (d z : Seed32) (m : Message)
-    (h : KPKE.decrypt concreteNTTRingOps enc768 specPrims
+    (h : KPKE.decrypt concreteNTTRingOps enc768
       (keygenInternal concreteNTTRingOps enc768 specPrims d z).2.dkPKE
       (encapsInternal concreteNTTRingOps enc768 specPrims
         (keygenInternal concreteNTTRingOps enc768 specPrims d z).1 m).2 = m) :
@@ -390,7 +390,7 @@ theorem kpkeDecrypt_of_decrypt_eq (d z : Seed32) (m : Message)
   refine recoverMsg_of_compress1 _ m ?_
   have hlaw := (fips203EncodingLaws .MLKEM768).laws.byteDecode1_byteEncode1_compress1
     (kpkeDecryptRepresentative concreteNTTRingOps enc768 specPrims d z m)
-  change enc768.byteDecode1 (KPKE.decrypt concreteNTTRingOps enc768 specPrims
+  change enc768.byteDecode1 (KPKE.decrypt concreteNTTRingOps enc768
       (keygenInternal concreteNTTRingOps enc768 specPrims d z).2.dkPKE
       (encapsInternal concreteNTTRingOps enc768 specPrims
         (keygenInternal concreteNTTRingOps enc768 specPrims d z).1 m).2) = _ at hlaw

@@ -46,9 +46,9 @@ it.
 
 The map has a second scheme next to $`\mathsf{codeScheme}`:
 {bpref "bridge_code_params"}[$`\mathsf{smScheme}`]. This repository defines it as the scheme
-[`SPQR.scheme`](https://github.com/Beneficial-AI-Foundation/secure-messaging/blob/5cc3869e0126c69c4816b3c9fe97eaa3f68b3fa0/SecureMessaging/SCKA/SPQR/Construction.lean#L128) of secure-messaging with the parameters of the code: the KEM $`\mathsf{codeKem}`,
+[`SPQR.scheme`](https://github.com/Beneficial-AI-Foundation/secure-messaging/blob/439f20daec64a088861aaa1ea4578b52d62d294e/SecureMessaging/SCKA/SPQR/Construction.lean#L128) of secure-messaging with the parameters of the code: the KEM $`\mathsf{codeKem}`,
 the erasure codes and decoders of the code, its KDF and its MACs ({ref "relation"}[section 3.5]).
-So $`\mathsf{smScheme}` runs the hand-written model [`SPQR.Chunked`](https://github.com/Beneficial-AI-Foundation/secure-messaging/blob/5cc3869e0126c69c4816b3c9fe97eaa3f68b3fa0/SecureMessaging/SCKA/SPQR/Chunked.lean#L100) with the primitives of the code.
+So $`\mathsf{smScheme}` runs the hand-written model [`SPQR.Chunked`](https://github.com/Beneficial-AI-Foundation/secure-messaging/blob/439f20daec64a088861aaa1ea4578b52d62d294e/SecureMessaging/SCKA/SPQR/Chunked.lean#L100) with the primitives of the code.
 
 {bpref "bridge_code_correctness"}[] does not mention $`\mathsf{smScheme}`, but the proof needs it.
 The potential method needs an invariant and a potential on game states. It also needs lemmas that
@@ -68,7 +68,7 @@ The proof has three steps.
    sound ({ref "erasure-code"}[section 3.3]).
 2. *Relate the two games.* SparsePostQuantumRatchet-verify proves that the code
    [refines](https://beneficial-ai-foundation.github.io/spqr-blueprint/The-code-refines-a-model-of-the-spec/#--informal-preview-main_theorem--statement)
-   [`BraidModel`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/d6464b8d3035d9944719e6eb50c2ef8cb463eb2c/Spqr/Specs/Braid/StateMachine/Model.lean#L30), and {ref "relation"}[section 3.5] relates `BraidModel` to `SPQR.Chunked` by
+   [`BraidModel`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/d9b15d0cf912f5b98ce758bbe9eca23b0acb6b0c/Spqr/Specs/Braid/StateMachine/Model.lean#L30), and {ref "relation"}[section 3.5] relates `BraidModel` to `SPQR.Chunked` by
    [`ChunkedRel`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/3454fe5447e44ad054fe8a2cd1268943e20c15e8/SpqrBridge/Relation/ChunkedRel.lean#L93). The composition of the two relations is the relation
    {bpref "bridge_ra"}[$`R_A`] of party states, and {bpref "bridge_rm"}[$`R_M`] relates the
    messages. `BraidModel` has no scheme. It occurs only inside $`R_A`. Assume

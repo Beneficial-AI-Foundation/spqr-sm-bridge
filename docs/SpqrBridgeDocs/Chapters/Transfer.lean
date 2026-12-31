@@ -187,7 +187,7 @@ and under it the party epochs are at most $`n_A + n_B + 1` and the message epoch
 $`n_A + n_B`.
 ::::
 
-*Remark.* The code's `u64` epochs and the natural-number epochs of [`SPQR.Chunked`](https://github.com/Beneficial-AI-Foundation/secure-messaging/blob/5cc3869e0126c69c4816b3c9fe97eaa3f68b3fa0/SecureMessaging/SCKA/SPQR/Chunked.lean#L100) differ only at
+*Remark.* The code's `u64` epochs and the natural-number epochs of [`SPQR.Chunked`](https://github.com/Beneficial-AI-Foundation/secure-messaging/blob/439f20daec64a088861aaa1ea4578b52d62d294e/SecureMessaging/SCKA/SPQR/Chunked.lean#L100) differ only at
 $`2^{64} - 1`. By the theorem above, the transfer needs the step obligations only while at most
 $`2^{64} - 2` sends happened, which $`q + 2 < 2^{64}` ensures.
 
@@ -304,7 +304,7 @@ true but weak bound. For example, for $`q \ge 1`, $`\varepsilon = \infty` gives 
 
 For {bpref "bridge_code_correctness"}[], $`\varepsilon` is the correctness error of
 {bpref "bridge_code_kem"}[$`\mathsf{codeKem}`]. The lemmas of secure-messaging prove premise 4 for
-this $`\varepsilon` and [$`\mathsf{smScheme}`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/3454fe5447e44ad054fe8a2cd1268943e20c15e8/SpqrBridge/Code/CodeParams.lean#L219), with the potential [$`\mathsf{failurePotential}`](https://github.com/Beneficial-AI-Foundation/secure-messaging/blob/5cc3869e0126c69c4816b3c9fe97eaa3f68b3fa0/SecureMessaging/SCKA/MLKEMBraid/Correctness/Risk.lean#L84)
+this $`\varepsilon` and [$`\mathsf{smScheme}`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/3454fe5447e44ad054fe8a2cd1268943e20c15e8/SpqrBridge/Code/CodeParams.lean#L219), with the potential [$`\mathsf{failurePotential}`](https://github.com/Beneficial-AI-Foundation/secure-messaging/blob/439f20daec64a088861aaa1ea4578b52d62d294e/SecureMessaging/SCKA/MLKEMBraid/Correctness/Risk.lean#L84)
 ({ref "sm-inputs"}[section 3.2]). {bpref "bridge_code_obligations"}[] proves
 premise 5 for $`\mathsf{codeScheme}`, with $`\mathit{budget} = 2^{64} - 2`. The conclusion is then
 the statement of {bpref "bridge_code_correctness"}[]. Under the hypothesis
@@ -317,7 +317,7 @@ $`\varepsilon` by $`2^{-164.8}`.
 ::::theorem "bridge_code_obligations" (parent := "bridge_transfer") (lean := "SpqrBridge.codeBudgetedObligations") (uses := "bridge_budgeted_obligations, bridge_reach, bridge_code_game_inv, bridge_epoch_bound, bridge_init_rel, bridge_send_chunked, bridge_receive_chunked, bridge_obligations")
 Let $`\mathsf{sampleInitKey}` be a distribution on {bpref "bridge_code_scheme"}[$`\mathsf{InitKey}`]. Then $`\mathsf{codeScheme}\ \mathsf{sampleInitKey}` meets
 $`\mathsf{BudgetedTransferObligations}` against $`\mathsf{smScheme}\ \mathsf{sampleInitKey}`,
-with the invariant of [`SPQR.correctness_error_le`](https://github.com/Beneficial-AI-Foundation/secure-messaging/blob/5cc3869e0126c69c4816b3c9fe97eaa3f68b3fa0/SecureMessaging/SCKA/SPQR/Correctness.lean#L197), the code invariant {bpref "bridge_code_game_inv"}[$`\mathsf{CodeGameInv}`], the
+with the invariant of [`SPQR.correctness_error_le`](https://github.com/Beneficial-AI-Foundation/secure-messaging/blob/439f20daec64a088861aaa1ea4578b52d62d294e/SecureMessaging/SCKA/SPQR/Correctness.lean#L240), the code invariant {bpref "bridge_code_game_inv"}[$`\mathsf{CodeGameInv}`], the
 relation {bpref "bridge_ra"}[$`R_A`] for the states of both parties, the relation
 {bpref "bridge_rm"}[$`R_M`] of messages, and the budget $`2^{64} - 2`.
 ::::

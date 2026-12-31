@@ -47,7 +47,7 @@ If `adv` makes at most `q` send queries and `q + 2 < 2⁶⁴`, then
 ## References
 
 The code is the Lean extraction of Signal's SparsePostQuantumRatchet at release v1.6.0, in
-SparsePostQuantumRatchet-verify at commit `d6464b8`. The correctness game follows Definition 3.1
+SparsePostQuantumRatchet-verify at commit `d9b15d0`. The correctness game follows Definition 3.1
 of:
 
 - [SCKA] Auerbach, Dodis, Jost, Katsumata, Schmidt.

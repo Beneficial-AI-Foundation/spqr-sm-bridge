@@ -17,7 +17,5 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
-lake build SpqrBridgeDocs.Render SpqrBridgeDocs.Contents
-# `lake lean` loads the native code of the dependencies, which the renderer calls (MD4Lean).
-renderer=docs/SpqrBridgeDocs/Renderers/ContentsMain.lean
-lake lean "$renderer" -- --run "$renderer" --output "$output_root"
+# `vbp build` finds `SpqrBridgeDocs.Site` and renders the manual through `SpqrBridgeDocs.site`.
+lake exe vbp build --output "$output_root"

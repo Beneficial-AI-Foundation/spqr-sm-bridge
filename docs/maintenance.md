@@ -4,11 +4,9 @@ This file is for people who change the proof or the manual.
 
 ## Dependencies
 
-`lakefile.toml` pins `Spqr` at `d6464b8` on `main` of SparsePostQuantumRatchet-verify. That
-commit includes
-[#855](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/pull/855),
-which moves to Lean `v4.36.0` and Aeneas `nightly-2026.12.17-ab0f217`. It includes the theorems
-that prove `BridgeObligations`:
+`lakefile.toml` pins `Spqr` at `d9b15d0` on the branch `la/aeneas-lean-4-37` of
+SparsePostQuantumRatchet-verify. That commit moves to Lean `v4.37.1` and Aeneas `5a1b6eb`. It
+includes the theorems that prove `BridgeObligations`:
 
 - the refinement with the bytes that `fill_bytes` returned
   ([#830](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/pull/830)),
@@ -51,6 +49,9 @@ lake comparator --config comparator.json
 The manual is in `docs/SpqrBridgeDocs`. A blueprint node quotes Lean statements from the source,
 between `-- ANCHOR:` and `-- ANCHOR_END:` markers. If a quote differs from the source, the build
 fails. `scripts/render-docs.sh` builds the manual and renders it to `_out/site/html-multi`.
+It runs `lake exe vbp build`, which finds `SpqrBridgeDocs.Site`. The build replaces only an output
+directory that it made itself. If `_out/site/html-multi` comes from a build before Lean `v4.37.1`,
+delete it once before you run the script.
 
 The figures are SVG files in `docs/SpqrBridgeDocs/Visuals/figures`, made from the TikZ sources in
 `docs/SpqrBridgeDocs/Visuals/tikz`. If you change a source, regenerate the figures with

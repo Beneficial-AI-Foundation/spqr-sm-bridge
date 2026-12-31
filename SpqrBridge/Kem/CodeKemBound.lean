@@ -129,10 +129,10 @@ theorem codeExp_eq :
   simp only [fit_val] at h
   exact h
 
-/-- Whether VCVio's K-PKE decryption with `specPrims` recovers `m` in the honest run on the seeds
+/-- Whether VCVio's K-PKE decryption recovers `m` in the honest run with `specPrims` on the seeds
 `d` and `z`. -/
 noncomputable def specOk (d z m : MLKEM.Seed32) : Bool :=
-  decide (MLKEM.KPKE.decrypt R3 enc768 specPrims
+  decide (MLKEM.KPKE.decrypt R3 enc768
       (MLKEM.keygenInternal R3 enc768 specPrims d z).2.dkPKE
       (MLKEM.encapsInternal R3 enc768 specPrims
         (MLKEM.keygenInternal R3 enc768 specPrims d z).1 m).2 = m)

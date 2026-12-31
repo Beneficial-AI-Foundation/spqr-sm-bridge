@@ -28,7 +28,7 @@ tag := "relation"
 htmlSplit := .never
 %%%
 
-This section relates the code to [`SPQR.Chunked`](https://github.com/Beneficial-AI-Foundation/secure-messaging/blob/5cc3869e0126c69c4816b3c9fe97eaa3f68b3fa0/SecureMessaging/SCKA/SPQR/Chunked.lean#L100), the model of secure-messaging. Its main results
+This section relates the code to [`SPQR.Chunked`](https://github.com/Beneficial-AI-Foundation/secure-messaging/blob/439f20daec64a088861aaa1ea4578b52d62d294e/SecureMessaging/SCKA/SPQR/Chunked.lean#L100), the model of secure-messaging. Its main results
 are the step theorems. On states that a run of the code reaches,
 {bpref "bridge_code_scheme"}[$`\mathsf{codeScheme}`] and [$`\mathsf{smScheme}`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/3454fe5447e44ad054fe8a2cd1268943e20c15e8/SpqrBridge/Code/CodeParams.lean#L219) take the same steps: the initial
 states are related, the sends agree, and the code accepts every message that `SPQR.Chunked`
@@ -60,7 +60,7 @@ The relation between the code and `SPQR.Chunked`, and the step theorems.
 number := false
 %%%
 
-SpqrBridge builds the parameter record of [`SPQR.Chunked`](https://github.com/Beneficial-AI-Foundation/secure-messaging/blob/5cc3869e0126c69c4816b3c9fe97eaa3f68b3fa0/SecureMessaging/SCKA/SPQR/Chunked.lean#L100) from the primitives of the code, so that
+SpqrBridge builds the parameter record of [`SPQR.Chunked`](https://github.com/Beneficial-AI-Foundation/secure-messaging/blob/439f20daec64a088861aaa1ea4578b52d62d294e/SecureMessaging/SCKA/SPQR/Chunked.lean#L100) from the primitives of the code, so that
 the code and `SPQR.Chunked` compute with the same functions. The record contains the KEM
 {bpref "bridge_code_kem"}[$`\mathsf{codeKem}`] of {ref "code-scheme"}[section 2.1], which the statement of
 {bpref "bridge_code_correctness"}[] needs. The proof needs the whole record.
@@ -110,7 +110,7 @@ $`\mathsf{headerReceived}` and no bytes in the other states, as the code does
 number := false
 %%%
 
-$`R_A` relates a code state to an [`SPQR.Chunked`](https://github.com/Beneficial-AI-Foundation/secure-messaging/blob/5cc3869e0126c69c4816b3c9fe97eaa3f68b3fa0/SecureMessaging/SCKA/SPQR/Chunked.lean#L100) state through a [`BraidModel`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/d6464b8d3035d9944719e6eb50c2ef8cb463eb2c/Spqr/Specs/Braid/StateMachine/Model.lean#L30) state, and $`R_M`
+$`R_A` relates a code state to an [`SPQR.Chunked`](https://github.com/Beneficial-AI-Foundation/secure-messaging/blob/439f20daec64a088861aaa1ea4578b52d62d294e/SecureMessaging/SCKA/SPQR/Chunked.lean#L100) state through a [`BraidModel`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/d9b15d0cf912f5b98ce758bbe9eca23b0acb6b0c/Spqr/Specs/Braid/StateMachine/Model.lean#L30) state, and $`R_M`
 relates the messages of the two.
 
 ::: bridgeRelationsFigure
@@ -147,7 +147,7 @@ def ChunkedRel (σ : BState) (st : SMState) : Prop :=
 $`R_A\ s\ \mathit{st}` holds if some `BraidModel` state $`\sigma` links the code state $`s` and the
 `SPQR.Chunked` state $`\mathit{st}`:
 $$`R_A\;s\;\mathit{st} \iff \exists \sigma,\ \mathsf{Refines}\ s\ \sigma \wedge \mathsf{ChunkedRel}\ \sigma\ \mathit{st}.`
-Here [$`\mathsf{Refines}`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/d6464b8d3035d9944719e6eb50c2ef8cb463eb2c/Spqr/Specs/Braid/StateMachine/Relation.lean#L133) is the
+Here [$`\mathsf{Refines}`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/d9b15d0cf912f5b98ce758bbe9eca23b0acb6b0c/Spqr/Specs/Braid/StateMachine/Relation.lean#L133) is the
 [refinement relation](https://beneficial-ai-foundation.github.io/spqr-blueprint/The-code-refines-a-model-of-the-spec/#--informal-preview-refines--statement)
 of SparsePostQuantumRatchet-verify.
 
@@ -212,7 +212,7 @@ tag := "step-theorems"
 number := false
 %%%
 
-The step theorems relate one step of the code to the same step of [`SPQR.Chunked`](https://github.com/Beneficial-AI-Foundation/secure-messaging/blob/5cc3869e0126c69c4816b3c9fe97eaa3f68b3fa0/SecureMessaging/SCKA/SPQR/Chunked.lean#L100), on the states of a
+The step theorems relate one step of the code to the same step of [`SPQR.Chunked`](https://github.com/Beneficial-AI-Foundation/secure-messaging/blob/439f20daec64a088861aaa1ea4578b52d62d294e/SecureMessaging/SCKA/SPQR/Chunked.lean#L100), on the states of a
 {bpref "bridge_reach"}[reachable run] of the code. On other states the relation can fail. For example, at the epoch
 $`2^{64} - 1` the code can refuse a step that `SPQR.Chunked` takes.
 
@@ -272,7 +272,7 @@ Let $`\mathsf{ReachRecv}\ s\ \mathit{msg}\ n`, $`R_A\ s\ \mathit{st}` and $`R_M\
 {bpref "bridge_obligations"}[$`\mathsf{BridgeObligations}`] holds and that the epoch of $`\mathit{msg}` plus one is less than $`2^{64}`. Then
 $$`\mathsf{RecvRel}\ R_A\ (\mathsf{recvStep}\ s\ \mathit{msg})\ (\mathsf{SPQR.recvSCKA}\ \mathsf{codeParams}\ \mathsf{codeAuth}\ \mathit{st}\ \mathit{msg}').`
 That is, the results of the receive {bpref "bridge_code_scheme"}[$`\mathsf{recvStep}`] of the code and the
-[receive](https://github.com/Beneficial-AI-Foundation/secure-messaging/blob/5cc3869e0126c69c4816b3c9fe97eaa3f68b3fa0/SecureMessaging/SCKA/SPQR/Construction.lean#L117)
+[receive](https://github.com/Beneficial-AI-Foundation/secure-messaging/blob/439f20daec64a088861aaa1ea4578b52d62d294e/SecureMessaging/SCKA/SPQR/Construction.lean#L117)
 of `SPQR.Chunked` satisfy {bpref "bridge_step_rels"}[$`\mathsf{RecvRel}\ R_A`]: if `SPQR.Chunked` accepts
 $`\mathit{msg}'`, then the code accepts $`\mathit{msg}` with the same key and epoch and a related next state.
 

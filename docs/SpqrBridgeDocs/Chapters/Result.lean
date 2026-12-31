@@ -69,7 +69,7 @@ theorem code_correctness_error_le (sampleInitKey : ProbComp InitKey)
 ```
 ::::
 
-In {bpref "bridge_code_scheme"}[$`\mathsf{codeScheme}`], the game answers each call of [`fill_bytes`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/d6464b8d3035d9944719e6eb50c2ef8cb463eb2c/SrcTranslated/Types.lean#L175) with uniform bytes. A send calls it
+In {bpref "bridge_code_scheme"}[$`\mathsf{codeScheme}`], the game answers each call of [`fill_bytes`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/d9b15d0cf912f5b98ce758bbe9eca23b0acb6b0c/SrcTranslated/Types.lean#L175) with uniform bytes. A send calls it
 once for 64 bytes (key generation), once for 32 bytes (the first encapsulation stage), or not at
 all. {bpref "bridge_rng_correctness"}[] carries the bound to a generator that
 meets the assumption {bpref "bridge_ideal_rng"}[$`\mathsf{IdealRng}`]. This assumption is exact, and
@@ -77,25 +77,25 @@ meets the assumption {bpref "bridge_ideal_rng"}[$`\mathsf{IdealRng}`]. This assu
 
 The bound holds for every $`\mathsf{sampleInitKey}`, for example a constant. The proof needs no entropy in
 the initial key.
-[$`\mathsf{SendQueryBound}`](https://github.com/Beneficial-AI-Foundation/secure-messaging/blob/5cc3869e0126c69c4816b3c9fe97eaa3f68b3fa0/SecureMessaging/SCKA/Defs.lean#L782)
+[$`\mathsf{SendQueryBound}`](https://github.com/Beneficial-AI-Foundation/secure-messaging/blob/439f20daec64a088861aaa1ea4578b52d62d294e/SecureMessaging/SCKA/Defs.lean#L791)
 $`(\adv, q)` counts send queries on every path of $`\adv`. It does not count receives and replays.
 
 The correctness error $`\varepsilon` of {bpref "bridge_code_kem"}[$`\mathsf{codeKem}`] is at most the
 probability that K-PKE decryption fails to recover the message, in an honest run on uniform seeds
 $`d`, $`z` and a uniform message $`m`. secure-messaging bounds this probability by the FIPS 203
 Table 1 rate $`2^{-164.8}` of ML-KEM-768
-([`underlyingCorrectnessError_le_fips203`](https://github.com/Beneficial-AI-Foundation/secure-messaging/blob/5cc3869e0126c69c4816b3c9fe97eaa3f68b3fa0/SecureMessaging/KEM/MLKEM/Correctness/NoiseModel.lean#L303)),
+([`underlyingCorrectnessError_le_fips203`](https://github.com/Beneficial-AI-Foundation/secure-messaging/blob/439f20daec64a088861aaa1ea4578b52d62d294e/SecureMessaging/KEM/MLKEM/Correctness/NoiseModel.lean#L303)),
 under the hypothesis
-[$`\mathsf{CoefficientFailureBound}`](https://github.com/Beneficial-AI-Foundation/secure-messaging/blob/5cc3869e0126c69c4816b3c9fe97eaa3f68b3fa0/SecureMessaging/KEM/MLKEM/Correctness/NoiseModel.lean#L206).
+[$`\mathsf{CoefficientFailureBound}`](https://github.com/Beneficial-AI-Foundation/secure-messaging/blob/439f20daec64a088861aaa1ea4578b52d62d294e/SecureMessaging/KEM/MLKEM/Correctness/NoiseModel.lean#L206).
 No proof of this hypothesis exists yet ({ref "coefficient-failure-bound"}[Open work]).
 
 secure-messaging uses the ML-KEM of VCVio. The ML-KEM of VCVio takes the hash functions and samplers as a
 parameter $`\mathsf{prims}` of type
-[`MLKEM.Primitives`](https://github.com/Verified-zkEVM/VCVio/blob/8781becff83faa559bfd1f1abf376d6e3ecd8f2d/LatticeCrypto/MLKEM/Primitives.lean#L24).
-Its NTT arithmetic is [$`\mathsf{concreteNTTRingOps}`](https://github.com/Verified-zkEVM/VCVio/blob/8781becff83faa559bfd1f1abf376d6e3ecd8f2d/LatticeCrypto/MLKEM/Concrete/NTT.lean#L560), which the hypothesis also names.
+[`MLKEM.Primitives`](https://github.com/Verified-zkEVM/VCVio/blob/72d5a06854a24492ca40b65f7c91b65c7023057a/LatticeCrypto/MLKEM/Primitives.lean#L24).
+Its NTT arithmetic is [$`\mathsf{concreteNTTRingOps}`](https://github.com/Verified-zkEVM/VCVio/blob/72d5a06854a24492ca40b65f7c91b65c7023057a/LatticeCrypto/MLKEM/Concrete/NTT.lean#L560), which the hypothesis also names.
 [$`\mathsf{specPrims}`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/3454fe5447e44ad054fe8a2cd1268943e20c15e8/SpqrBridge/Kem/SpecPrims.lean#L94)
 fills this parameter with the
-[FIPS 203 specifications](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/tree/d6464b8d3035d9944719e6eb50c2ef8cb463eb2c/Spqr/Crypto/Fips203)
+[FIPS 203 specifications](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/tree/d9b15d0cf912f5b98ce758bbe9eca23b0acb6b0c/Spqr/Crypto/Fips203)
 of SparsePostQuantumRatchet-verify, which are the functions that the code calls. The one
 exception is the rejection function $`J`, which $`\mathsf{specPrims}` sets to the zero string. The
 K-PKE recovery experiment does not read it.
