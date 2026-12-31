@@ -195,7 +195,7 @@ theorem new_eq_emptyDecoder (K : ℕ) (hK : 16 * K ≤ Usize.max) (h32 : 32 * K 
         simp only [Usize.max, UScalarTy.numBits, Usize.numBits] at *; omega)))
   rw [hr]
   simp only [UScalar.ofNatCore_val_eq] at hp
-  rw [if_pos (by omega)] at hp
+  rw [ite_eq_left (by omega)] at hp
   rcases r with pd | e
   · obtain ⟨h1, h2, h3⟩ := hp
     congr 2

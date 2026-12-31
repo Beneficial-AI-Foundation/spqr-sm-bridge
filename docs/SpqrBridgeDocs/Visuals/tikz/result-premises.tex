@@ -1,5 +1,5 @@
 % directive: bridgeResultPremisesFigure
-% aria-label: Theorem 2.2.1 as the budgeted transfer of section 3.6 with its arguments. The budgeted transfer is a frame with four boxes, the code side on the left and the secure-messaging side on the right. S_1 is codeScheme from section 2.1. Premise 5, the obligations, is bridge_code_obligations from section 3.6, with Inv_1 = CodeGameInv, the relations R_A and R_M and the budget = 2^64 - 2. It combines the step theorems of section 3.5, the facts BridgeObligations of section 3.4 and the epoch bound of section 3.6. S_2 is smScheme from section 3.5, which is SPQR.scheme of secure-messaging over codeParams. Premises 1 to 4 hold for the invariant Inv_2 and the potential V_2 of secure-messaging from section 3.2, with epsilon the correctness error of codeKem. Premises 1 and 2 are lemmas of this repository. Premises 3 and 4 are lemmas of secure-messaging, and they need the sound decoders of section 3.3. For q + 2 < 2^64, the conclusion of the frame is Theorem 2.2.1.
+% aria-label: Theorem 2.2.1 as the budgeted transfer of secure-messaging, stated in section 3.2, with its arguments. The budgeted transfer is a frame with four boxes, the code side on the left and the secure-messaging side on the right. S_1 is codeScheme from section 2.1. The obligations are bridge_code_obligations from section 3.5, with the relations R_A and R_M and the budget = 2^64 - 2. They combine the step theorems of section 3.5, the facts BridgeObligations of section 3.4, and the game invariant and the epoch bound of section 3.5. Pi is smScheme from section 3.5, which is SPQR.scheme of secure-messaging over codeParams, with epsilon the correctness error of codeKem. The four decoders of codeParams are sound by section 3.3. For q + 2 < 2^64, the conclusion of the frame is Theorem 2.2.1.
 \documentclass[tikz,border=6pt]{standalone}
 \input{preamble}
 \begin{document}
@@ -14,26 +14,23 @@
   % The arguments of the budgeted transfer, each with the piece that supplies it.
   \node[impl, arg] (s1) at (\xa, 0) {$S_1 = {}$\code{codeScheme}\\(§2.1)};
   \node[proof, arg] (ob) at (\xb, 0)
-    {premise 5: obligations\\[2pt]\code{bridge\_code\_obligations}\\(§3.6)\\$\mathit{Inv}_1 = {}$\code{CodeGameInv},\\$R_A$, $R_M$, $\mathit{budget} = 2^{64} - 2$};
-  \node[spec, arg] (s2) at (\xc, 0) {$S_2 = {}$\code{smScheme}\\over \code{codeParams}\\(§3.5)\src{SPQR.scheme from secure-messaging}};
-  \node[proof, arg] (pot) at (\xd, 0)
-    {premises 1 to 4\\[2pt]$\mathit{Inv}_2$, $V_2$ (§3.2)\\$\varepsilon$ of \code{codeKem}\src{premises 3 and 4: secure-messaging}};
+    {obligations\\[2pt]\code{bridge\_code\_obligations}\\(§3.5)\\$R_A$, $R_M$, $\mathit{budget} = 2^{64} - 2$};
+  \node[spec, arg] (s2) at (\xc, 0) {$\Pi = {}$\code{smScheme}\\over \code{codeParams}\\(§3.5)\\$\varepsilon$ of \code{codeKem}\src{SPQR.scheme from secure-messaging}};
+  \node[proof, arg] (dec) at (\xd, 0) {sound decoders\\(§3.3)};
 
-  % The frame: the budgeted transfer of section 3.6.
+  % The frame: the budgeted transfer of secure-messaging, stated in section 3.2.
   \begin{scope}[on background layer]
     \node[draw=proofc, very thick, rounded corners=6pt, fill=proofc!4, inner sep=10pt,
-      fit=(s1) (s2) (pot) (ob)] (frame) {};
+      fit=(s1) (s2) (dec) (ob)] (frame) {};
   \end{scope}
   \node[lab, text=proofc, anchor=south west] at (frame.north west)
-    {\textbf{budgeted transfer} (§3.6)};
+    {\textbf{budgeted transfer} (§3.2, from secure-messaging)};
 
-  % The pieces from which two arguments are built.
+  % The pieces from which the obligations are built.
   \node[proof] (step) at (\xb - 3.4, 3.1) {step theorems\\(§3.5)};
   \node[proof] (bo) at (\xb, 3.1) {\code{BridgeObligations}\\(§3.4)};
-  \node[proof] (ep) at (\xb + 3.4, 3.1) {epoch bound\\(§3.6)};
-  \node[proof] (dec) at (\xd, 3.1) {sound decoders\\(§3.3)};
+  \node[proof] (ep) at (\xb + 3.4, 3.1) {invariant and\\epoch bound (§3.5)};
   \foreach \n in {step, bo, ep} \draw[flow] (\n) -- (ob);
-  \draw[flow] (dec) -- (pot);
 
   % The conclusion of the frame.
   \node[proof, minimum width=5cm] (t) at ($(frame.south)+(0,-1.6)$)

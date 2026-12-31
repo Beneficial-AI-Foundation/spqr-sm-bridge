@@ -1,6 +1,3 @@
-import SpqrBridge.Transfer.PotentialTransfer
-import SpqrBridge.Transfer.PotentialTransferSPQR
-import SpqrBridge.Transfer.BudgetedPotential
 import SpqrBridge.Code.Adapter
 import SpqrBridge.Code.SampleBytes
 import SpqrBridge.Code.EpochBound

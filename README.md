@@ -61,10 +61,10 @@ to build the manual, `lake comparator`, the figures and the source files.
 
 | Package | Repository | Branch | Commit |
 |---|---|---|---|
-| `Spqr` | SparsePostQuantumRatchet-verify | `main` | `d6464b8` |
-| `SecureMessaging` | secure-messaging | `main` | `5cc3869` |
+| `Spqr` | SparsePostQuantumRatchet-verify | `la/aeneas-lean-4-37` | `d9b15d0` |
+| `SecureMessaging` | secure-messaging | `main` | `439f20d` |
 
-Both packages use Lean `v4.36.0` and Mathlib `fc4f59e5`. `lakefile.toml` pins both commits.
+Both packages use Lean `v4.37.1` and Mathlib `58f6e1ab`. `lakefile.toml` pins both commits.
 Install Lean through [elan](https://github.com/leanprover/elan). Then, from the repository root,
 run:
 

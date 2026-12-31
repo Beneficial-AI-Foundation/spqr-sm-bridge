@@ -6,7 +6,7 @@ Authors: Beneficial AI Foundation
 import SpqrBridge.Code.KeyLength
 import SpqrBridge.Obligations.CodeBound
 import SpqrBridge.Relation.ChunkedFacts
-import SpqrBridge.Transfer.PotentialTransfer
+import SecureMessaging.SCKA.Correctness.Transfer
 
 /-!
 # The receive arms of the relation
@@ -28,6 +28,7 @@ namespace SpqrBridge
 
 open Aeneas Aeneas.Std Result spqr spqr.v1.chunked.states BraidModel
 open ErasureCodePayload.Streaming
+open SCKAScheme (RecvRel)
 
 /-- Let `s` be a code state and `σ` a `BraidModel` state. Assume:
 

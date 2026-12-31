@@ -15,10 +15,8 @@ which A sent the messages `mA` and B sent `mB`.
 
 ## Main results
 
-* `epoch_bound_strong`: both state epochs are at most `n + 1`, and the epoch of every message in
-  `mA ++ mB` is at most `n`;
-* `epoch_bound`: the same with the bound `n + 1` for the messages;
-* `epoch_budget`: if `n ≤ q` and `q + 2 < 2⁶⁴`, each of these epochs plus one is below `2⁶⁴`.
+* `epoch_bound`: both state epochs are at most `n + 1`, and the epoch of every message in
+  `mA ++ mB` is at most `n`.
 
 ## Proof
 
@@ -134,7 +132,7 @@ theorem initBState_epoch (k : InitKey) : (initBState k).epochOf.val ≤ 1 := by
 
 /-- If `CodeReach sA sB mA mB n`, then both state epochs are at most `n + 1` and the epoch of
 every message in `mA ++ mB` is at most `n`. -/
-theorem epoch_bound_strong {sA sB : States} {mA mB : List Message} {n : ℕ}
+theorem epoch_bound {sA sB : States} {mA mB : List Message} {n : ℕ}
     (h : CodeReach sA sB mA mB n) :
     sA.epochOf.val ≤ n + 1 ∧ sB.epochOf.val ≤ n + 1 ∧
       ∀ m ∈ mA ++ mB, m.epoch.val ≤ n := by
@@ -171,29 +169,5 @@ theorem epoch_bound_strong {sA sB : States} {mA mB : List Message} {n : ℕ}
     have hle := recv_epoch_le _ _ _ (codeRecv_some hr)
     have := hm m (List.mem_append_left _ hmem)
     exact ⟨hA, by omega, hm⟩
-
-/-- If `CodeReach sA sB mA mB n`, then both state epochs and the epoch of every message in
-`mA ++ mB` are at most `n + 1`. -/
--- ANCHOR: epoch_bound
-theorem epoch_bound {sA sB : States} {mA mB : List Message} {n : ℕ}
-    (h : CodeReach sA sB mA mB n) :
-    sA.epochOf.val ≤ n + 1 ∧ sB.epochOf.val ≤ n + 1 ∧
-      ∀ m ∈ mA ++ mB, m.epoch.val ≤ n + 1
--- ANCHOR_END: epoch_bound
-    := by
-  obtain ⟨hA, hB, hm⟩ := epoch_bound_strong h
-  exact ⟨hA, hB, fun m hmem => Nat.le_succ_of_le (hm m hmem)⟩
-
-/-- If `CodeReach sA sB mA mB n`, `n ≤ q` and `q + 2 < 2⁶⁴`, then `e + 1 < 2⁶⁴` for both state
-epochs `e` and the epoch `e` of every message in `mA ++ mB`. -/
--- ANCHOR: epoch_budget
-theorem epoch_budget {sA sB : States} {mA mB : List Message} {n q : ℕ}
-    (h : CodeReach sA sB mA mB n) (hn : n ≤ q) (hq64 : q + 2 < 2 ^ 64) :
-    sA.epochOf.val + 1 < 2 ^ 64 ∧ sB.epochOf.val + 1 < 2 ^ 64 ∧
-      ∀ m ∈ mA ++ mB, m.epoch.val + 1 < 2 ^ 64
--- ANCHOR_END: epoch_budget
-    := by
-  obtain ⟨hA, hB, hm⟩ := epoch_bound h
-  exact ⟨by omega, by omega, fun m hmem => by have := hm m hmem; omega⟩
 
 end SpqrBridge

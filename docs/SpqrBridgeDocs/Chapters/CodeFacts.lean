@@ -32,7 +32,7 @@ Reachable runs of the code, and the steps of BraidModel that the code takes on t
 :::
 
 The refinement theorems of SparsePostQuantumRatchet-verify map a successful step of the code, from
-states related by [`Refines`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/d6464b8d3035d9944719e6eb50c2ef8cb463eb2c/Spqr/Specs/Braid/StateMachine/Relation.lean#L133), to a [`BraidModel`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/d6464b8d3035d9944719e6eb50c2ef8cb463eb2c/Spqr/Specs/Braid/StateMachine/Model.lean#L30) step. This section states the
+states related by [`Refines`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/d9b15d0cf912f5b98ce758bbe9eca23b0acb6b0c/Spqr/Specs/Braid/StateMachine/Relation.lean#L133), to a [`BraidModel`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/d9b15d0cf912f5b98ce758bbe9eca23b0acb6b0c/Spqr/Specs/Braid/StateMachine/Model.lean#L30) step. This section states the
 converse on reachable runs: where `BraidModel` takes a step, the code takes the same step. The
 section defines the reachable runs of the code and states $`\mathsf{BridgeObligations}`, the facts
 about the code that the transfer needs besides `Refines` (top row of the {ref "proof"}[map]). Both
@@ -94,7 +94,7 @@ inductive CodeReach : States → States → List Message → List Message → �
 
 {bpref "bridge_obligations"}[$`\mathsf{BridgeObligations}`] below states its facts on reachable
 states. The step theorems of {ref "relation"}[section 3.5] hold on reachable states, and
-{ref "transfer"}[section 3.6] uses $`\mathsf{CodeReach}` in the invariant
+{ref "code-obligations"}[its last subsection] uses $`\mathsf{CodeReach}` in the invariant
 {bpref "bridge_code_game_inv"}[$`\mathsf{CodeGameInv}`] and in the {bpref "bridge_epoch_bound"}[epoch bound],
 which gives the epoch premise of the step theorems.
 

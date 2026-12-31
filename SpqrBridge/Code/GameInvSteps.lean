@@ -245,7 +245,7 @@ theorem codeGameInv_epochs (s : GameState States States (B 32) Message) (h : Cod
 -- ANCHOR_END: codeGameInv_epochs
     := by
   obtain ⟨mA, mB, hR, hA, hB⟩ := h
-  obtain ⟨hsA, hsB, hm⟩ := epoch_bound_strong hR
+  obtain ⟨hsA, hsB, hm⟩ := epoch_bound hR
   refine ⟨hsA, hsB, fun n m t hn => ?_⟩
   rcases hn with hn | hn
   · exact hm m (List.mem_append_left _ (mem_of_recorded hA hn))

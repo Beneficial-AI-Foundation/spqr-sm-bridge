@@ -7,7 +7,7 @@ import SpqrBridge.Code.GameInvSteps
 import SpqrBridge.Obligations.Obligations
 import SpqrBridge.Relation.ChunkedRecvAll
 import SpqrBridge.Relation.ChunkedSendAll
-import SpqrBridge.Transfer.PotentialTransferSPQR
+import SecureMessaging.SCKA.SPQR.Correctness.Transfer
 
 /-!
 # Correctness of the extracted SPQR code
@@ -32,22 +32,19 @@ If `adv` makes at most `q` send queries and `q + 2 < 2⁶⁴`, then
 
 ## Proof
 
-`correctness_error_le_of_budgeted_transfer` applies with `S₁ = codeScheme sampleInitKey` and
-`S₂ = smScheme sampleInitKey`, the SPQR scheme of secure-messaging over `codeParams`:
-
-* `S₂` meets the premises of the potential method with the invariant `smInv` and the potential
-  of `SPQR.correctness_error_le`, by `spqr_potential_ge_one`, `spqr_potential_init` and
-  `L2.polyStreamDecoder_sound` for the four decoders;
-* `codeBudgetedObligations`: the two schemes meet `BudgetedTransferObligations` with the code
-  invariant `CodeGameInv`, the relations `RA` and `RM`, and the budget `2⁶⁴ - 2`. The sends and
-  receives follow from `send_chunked` and `receive_chunked` with `bridgeObligations`, and
-  `CodeGameInv` gives their reachability and epoch premises (`reachParty_of_codeGameInv`,
-  `reachRecv_of_codeGameInv`, `codeGameInv_epochs`).
+`SPQR.correctness_error_le_of_budgeted_transfer` of secure-messaging applies with
+`S₁ = codeScheme sampleInitKey` and `smScheme sampleInitKey = SPQR.scheme codeParams codeAuth
+sampleInitKey`. It needs soundness of the four stream decoders, from `L2.polyStreamDecoder_sound`,
+and `codeBudgetedObligations`: the two schemes meet `BudgetedTransferObligations` with the
+relations `RA` and `RM` and the budget `2⁶⁴ - 2`. The sends and receives follow from
+`send_chunked` and `receive_chunked` with `bridgeObligations`. Every reachable game state of the
+code satisfies `CodeGameInv` (`codeGameInv_of_reachable`), which gives their reachability and
+epoch premises (`reachParty_of_codeGameInv`, `reachRecv_of_codeGameInv`, `codeGameInv_epochs`).
 
 ## References
 
 The code is the Lean extraction of Signal's SparsePostQuantumRatchet at release v1.6.0, in
-SparsePostQuantumRatchet-verify at commit `d6464b8`. The correctness game follows Definition 3.1
+SparsePostQuantumRatchet-verify at commit `d9b15d0`. The correctness game follows Definition 3.1
 of:
 
 - [SCKA] Auerbach, Dodis, Jost, Katsumata, Schmidt.
@@ -61,12 +58,6 @@ open Aeneas Aeneas.Std Result spqr spqr.v1.chunked.states BraidModel
 open OracleSpec OracleComp ENNReal
 open OracleComp.ProgramLogic OracleComp.ProgramLogic.Relational
 open SCKAScheme
-
-/-- The Braid correctness invariant for `ik` on the translated game state, and the SPQR invariant
-`SPQR.Ct1AckInv` on `ct1Ack` messages. -/
-abbrev smInv (ik : InitKey) (s : GameState SMState SMState (B 32) (SPQR.Chunked.Message L2.Sym)) :
-    Prop :=
-  Braid.CorrectnessInv codeAuth ik (SPQR.GameState.toBraid s) ∧ SPQR.Ct1AckInv s
 
 /-- If `CodeGameInv s`, then both party states satisfy `ReachParty` with `s.nA + s.nB` sends. -/
 theorem reachParty_of_codeGameInv {s : GameState States States (B 32) Message}
@@ -84,34 +75,47 @@ theorem reachRecv_of_codeGameInv {s : GameState States States (B 32) Message}
   exact ⟨fun hm => ⟨_, _, mA, mB, hr, .inl ⟨rfl, mem_of_recorded hB hm⟩⟩,
     fun hm => ⟨_, _, mA, mB, hr, .inr ⟨rfl, mem_of_recorded hA hm⟩⟩⟩
 
+/-- Every game state of `codeScheme sampleInitKey` that the correctness game can reach satisfies
+`CodeGameInv`. -/
+theorem codeGameInv_of_reachable {sampleInitKey : ProbComp InitKey}
+    {s : GameState States States (B 32) Message} (hs : Reachable (codeScheme sampleInitKey) s) :
+    CodeGameInv s := by
+  refine hs.invariant (fun u hu => ?_) (codeGameInv_pres sampleInitKey)
+  obtain ⟨ik, -, a, ha, b, hb, rfl⟩ := (mem_support_initDist _).1 hu
+  simp only [codeScheme, mem_support_pure_iff] at ha hb
+  subst ha hb
+  exact codeGameInv_init ik
+
 /-- `codeScheme sampleInitKey` and `smScheme sampleInitKey` meet `BudgetedTransferObligations`
-with the invariants `smInv` and `CodeGameInv`, the relations `RA` and `RM`, and the budget
-`2⁶⁴ - 2`. -/
+with the relations `RA` and `RM` and the budget `2⁶⁴ - 2`. -/
 theorem codeBudgetedObligations (sampleInitKey : ProbComp InitKey) :
-    BudgetedTransferObligations (codeScheme sampleInitKey) (smScheme sampleInitKey) smInv
-      CodeGameInv RA RA RM (2 ^ 64 - 2) where
+    BudgetedTransferObligations (codeScheme sampleInitKey) (smScheme sampleInitKey)
+      RA RA RM (2 ^ 64 - 2) where
   init ik hik stA hA stB hB' := by
     simp only [codeScheme, mem_support_pure_iff] at hA hB'
     subst hA hB'
-    exact ⟨codeGameInv_init ik, ik, hik, _, (mem_support_pure_iff _ _).mpr rfl, _,
+    exact ⟨ik, hik, _, (mem_support_pure_iff _ _).mpr rfl, _,
       (mem_support_pure_iff _ _).mpr rfl, ra_initA ik, ra_initB ik⟩
-  pres := codeGameInv_pres sampleInitKey
-  sendA _ s₁ s₂ _ hinv hbud hrel _ := by
+  sendA s₁ s₂ _ hreach hbud hrel _ := by
+    have hinv := codeGameInv_of_reachable hreach
     have he := (codeGameInv_epochs s₁ hinv).1
-    exact send_chunked bridgeObligations sampleInitKey s₁.stA _ s₂.stA (reachParty_of_codeGameInv hinv).1
-      (by omega) hrel.stA
-  sendB _ s₁ s₂ _ hinv hbud hrel _ := by
+    exact send_chunked bridgeObligations sampleInitKey s₁.stA _ s₂.stA
+      (reachParty_of_codeGameInv hinv).1 (by omega) hrel.stA
+  sendB s₁ s₂ _ hreach hbud hrel _ := by
+    have hinv := codeGameInv_of_reachable hreach
     have he := (codeGameInv_epochs s₁ hinv).2.1
-    exact send_chunked bridgeObligations sampleInitKey s₁.stB _ s₂.stB (reachParty_of_codeGameInv hinv).2
-      (by omega) hrel.stB
-  recvA _ s₁ s₂ n tsnd ρ₁ ρ₂ _ hinv hbud hrel _ h₁ _ hρ := by
+    exact send_chunked bridgeObligations sampleInitKey s₁.stB _ s₂.stB
+      (reachParty_of_codeGameInv hinv).2 (by omega) hrel.stB
+  recvA s₁ s₂ n tsnd ρ₁ ρ₂ _ hreach hbud hrel _ h₁ _ hρ := by
+    have hinv := codeGameInv_of_reachable hreach
     have he := (codeGameInv_epochs s₁ hinv).2.2 n ρ₁ tsnd (Or.inr h₁)
-    exact receive_chunked bridgeObligations s₁.stA _ s₂.stA ρ₁ ρ₂ ((reachRecv_of_codeGameInv hinv).1 h₁)
-      (by omega) hrel.stA hρ
-  recvB _ s₁ s₂ n tsnd ρ₁ ρ₂ _ hinv hbud hrel _ h₁ _ hρ := by
+    exact receive_chunked bridgeObligations s₁.stA _ s₂.stA ρ₁ ρ₂
+      ((reachRecv_of_codeGameInv hinv).1 h₁) (by omega) hrel.stA hρ
+  recvB s₁ s₂ n tsnd ρ₁ ρ₂ _ hreach hbud hrel _ h₁ _ hρ := by
+    have hinv := codeGameInv_of_reachable hreach
     have he := (codeGameInv_epochs s₁ hinv).2.2 n ρ₁ tsnd (Or.inl h₁)
-    exact receive_chunked bridgeObligations s₁.stB _ s₂.stB ρ₁ ρ₂ ((reachRecv_of_codeGameInv hinv).2 h₁)
-      (by omega) hrel.stB hρ
+    exact receive_chunked bridgeObligations s₁.stB _ s₂.stB ρ₁ ρ₂
+      ((reachRecv_of_codeGameInv hinv).2 h₁) (by omega) hrel.stB hρ
 
 /-- If `adv` makes at most `q` send queries and `q + 2 < 2⁶⁴`, then
 `1 - Pr[correctnessExp (codeScheme sampleInitKey) adv = true] ≤ q · ε`, with `ε` the correctness
@@ -123,21 +127,14 @@ theorem code_correctness_error_le (sampleInitKey : ProbComp InitKey)
     1 - Pr{let x ← correctnessExp (codeScheme sampleInitKey) adv}[x = true] ≤
       (q : ℝ≥0∞) * codeKem.correctnessError ProbCompRuntime.probComp
 -- ANCHOR_END: code_correctness_error_le
-    := by
-  have hHdr := L2.polyStreamDecoder_sound 3 (by decide) (by decide) hdrCodec
-  have hEk := L2.polyStreamDecoder_sound 36 (by decide) (by decide) ekCodec
-  have hCt1 := L2.polyStreamDecoder_sound 30 (by decide) (by decide) ct1Codec
-  have hCt2 := L2.polyStreamDecoder_sound 5 (by decide) (by decide) ct2Codec
-  refine correctness_error_le_of_budgeted_transfer (codeScheme sampleInitKey)
-    (smScheme sampleInitKey) smInv
-    (fun s => Braid.failurePotential (SPQR.GameState.toBraid s)) _
-    (spqr_potential_ge_one codeParams) (spqr_potential_init codeParams codeAuth sampleInitKey)
-    (SPQR.correctnessImpl_preserves_correctnessInv (P := codeParams) codeAuth
-      sampleInitKey hHdr hEk hCt1 hCt2)
-    (fun ik t s hs => SPQR.wp_failurePotential_query_le (P := codeParams) codeAuth
-      sampleInitKey hHdr hEk hCt1 hCt2 ik t s hs.1 hs.2)
-    CodeGameInv RA RA RM (2 ^ 64 - 2) (codeBudgetedObligations sampleInitKey) adv q hq
-    (by omega)
+    :=
+  SPQR.correctness_error_le_of_budgeted_transfer codeParams codeAuth sampleInitKey
+    (L2.polyStreamDecoder_sound 3 (by decide) (by decide) hdrCodec)
+    (L2.polyStreamDecoder_sound 36 (by decide) (by decide) ekCodec)
+    (L2.polyStreamDecoder_sound 30 (by decide) (by decide) ct1Codec)
+    (L2.polyStreamDecoder_sound 5 (by decide) (by decide) ct2Codec)
+    (codeScheme sampleInitKey) RA RA RM (2 ^ 64 - 2) (codeBudgetedObligations sampleInitKey)
+    adv q hq (by omega)
 
 #print axioms code_correctness_error_le
 

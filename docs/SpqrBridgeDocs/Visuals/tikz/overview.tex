@@ -1,5 +1,5 @@
 % directive: bridgeOverviewFigure
-% aria-label: The map of the proof, in three rows. Machines: the extracted code States refines the abstract machine BraidModel (Refines, from SparsePostQuantumRatchet-verify, with the facts BridgeObligations of section 3.4), and ChunkedRel (section 3.5) relates BraidModel to the secure-messaging model SPQR.Chunked. The composition is the relation R_A of party states, and R_M relates messages (section 3.5). Schemes: codeScheme (section 2.1) is the code as an SCKA scheme with uniform random bytes, and smScheme (section 3.5) is SPQR.scheme of secure-messaging over the code's parameters, that is SPQR.Chunked as an SCKA scheme. BraidModel has no scheme. GameRel (section 3.6) lifts R_A and R_M to the games of the two schemes. Bounds: secure-messaging proves the bound q epsilon for smScheme, with an invariant and a potential (section 3.2). The budgeted transfer (section 3.6) carries this bound to codeScheme, which is Theorem 2.2.1.
+% aria-label: The map of the proof, in three rows. Machines: the extracted code States refines the abstract machine BraidModel (Refines, from SparsePostQuantumRatchet-verify, with the facts BridgeObligations of section 3.4), and ChunkedRel (section 3.5) relates BraidModel to the secure-messaging model SPQR.Chunked. The composition is the relation R_A of party states, and R_M relates messages (section 3.5). Schemes: codeScheme (section 2.1) is the code as an SCKA scheme with uniform random bytes, and smScheme (section 3.5) is SPQR.scheme of secure-messaging over the code's parameters, that is SPQR.Chunked as an SCKA scheme. BraidModel has no scheme. GameRel (section 3.2) lifts R_A and R_M to the games of the two schemes. Bounds: secure-messaging proves the bound q epsilon for smScheme with a potential (section 3.2). The budgeted transfer of secure-messaging (section 3.2) reuses this potential argument and, with the obligations of the code (section 3.5), gives the bound to codeScheme, which is Theorem 2.2.1.
 \documentclass[tikz,border=6pt]{standalone}
 \input{preamble}
 \begin{document}
@@ -34,16 +34,16 @@
   \draw[flow] (c) -- node[left, lab] {§2.1} (cs);
   \draw[flow] (k) -- node[left, lab] {§3.5} (ss);
   \draw[rel] (cs) -- node[above, lab, text=proofc]
-    {\code{GameRel} (§3.6)\\game states related by $R_A$, $R_M$} (ss);
+    {\code{GameRel} (§3.2)\\game states related by $R_A$, $R_M$} (ss);
 
   % Bounds.
   \node[proof, minimum width=3.2cm] (t) at (\xl, \yb)
     {\textbf{Theorem 2.2.1}\\$1 - \Pr[\text{ok}] \le q\varepsilon$};
   \node[proof, minimum width=3.2cm] (sm) at (\xr, \yb)
-    {bound for \code{SPQR.scheme}\\$1 - \Pr[\text{ok}] \le q\varepsilon$\src{secure-messaging}};
+    {correctness proof\\for \code{SPQR.scheme}\\$1 - \Pr[\text{ok}] \le q\varepsilon$\src{secure-messaging}};
   \draw[trustc, thick] (cs) -- (t);
-  \draw[trustc, thick] (ss) -- node[left, lab, text=ink] {invariant,\\potential (§3.2)} (sm);
+  \draw[trustc, thick] (ss) -- node[left, lab, text=ink] {§3.2} (sm);
   \draw[flow, proofc, very thick] (sm) -- node[above, lab, text=proofc]
-    {budgeted transfer (§3.6)} node[below, lab, text=proofc] {for $q + 2 < 2^{64}$} (t);
+    {budgeted transfer (§3.2, §3.5)} node[below, lab, text=proofc] {for $q + 2 < 2^{64}$} (t);
 \end{tikzpicture}
 \end{document}

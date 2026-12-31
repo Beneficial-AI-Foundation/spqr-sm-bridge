@@ -4,11 +4,9 @@ This file is for people who change the proof or the manual.
 
 ## Dependencies
 
-`lakefile.toml` pins `Spqr` at `d6464b8` on `main` of SparsePostQuantumRatchet-verify. That
-commit includes
-[#855](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/pull/855),
-which moves to Lean `v4.36.0` and Aeneas `nightly-2026.12.17-ab0f217`. It includes the theorems
-that prove `BridgeObligations`:
+`lakefile.toml` pins `Spqr` at `d9b15d0` on the branch `la/aeneas-lean-4-37` of
+SparsePostQuantumRatchet-verify. That commit moves to Lean `v4.37.1` and Aeneas `5a1b6eb`. It
+includes the theorems that prove `BridgeObligations`:
 
 - the refinement with the bytes that `fill_bytes` returned
   ([#830](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/pull/830)),
@@ -16,6 +14,11 @@ that prove `BridgeObligations`:
   ([#831](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/pull/831)),
 - `send_ok` and `recv_ok`
   ([#847](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/pull/847)).
+
+`lakefile.toml` pins `SecureMessaging` at `439f20d` on `main` of secure-messaging. That commit
+includes the correctness transfer
+([#450](https://github.com/Beneficial-AI-Foundation/secure-messaging/pull/450)), which this
+repository applies in `CodeCorrectness.lean`.
 
 `lake exe cache get` fetches the build cache of Mathlib and its dependencies, not of `Spqr`,
 `SecureMessaging` or this repository.
@@ -51,6 +54,9 @@ lake comparator --config comparator.json
 The manual is in `docs/SpqrBridgeDocs`. A blueprint node quotes Lean statements from the source,
 between `-- ANCHOR:` and `-- ANCHOR_END:` markers. If a quote differs from the source, the build
 fails. `scripts/render-docs.sh` builds the manual and renders it to `_out/site/html-multi`.
+It runs `lake exe vbp build`, which finds `SpqrBridgeDocs.Site`. The build replaces only an output
+directory that it made itself. If `_out/site/html-multi` comes from a build before Lean `v4.37.1`,
+delete it once before you run the script.
 
 The figures are SVG files in `docs/SpqrBridgeDocs/Visuals/figures`, made from the TikZ sources in
 `docs/SpqrBridgeDocs/Visuals/tikz`. If you change a source, regenerate the figures with
@@ -81,7 +87,6 @@ All files are in `SpqrBridge/`. The subfolders group the files by topic, close t
 | `ErasureCode/Interpolation.lean` | the Lagrange interpolation facts that the decoder and the encoder proofs share |
 | `ErasureCode/PolyDecoderSound.lean`, `ErasureCode/PolyEncoderChunk.lean`, `ErasureCode/NextChunkWrap.lean` | the Rust erasure code against the interface of secure-messaging |
 | `Kem/*.lean` | the KEM of the code against the ML-KEM of VCVio, and the correctness error of the KEM |
-| `Transfer/PotentialTransfer.lean`, `Transfer/PotentialTransferSPQR.lean`, `Transfer/BudgetedPotential.lean` | the transfer of the bound |
 
 ## Imports
 

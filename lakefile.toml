@@ -12,12 +12,12 @@ weak.verso.blueprint.project = "SpqrBridge"
 [[require]]
 name = "Spqr"
 git = "https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify.git"
-rev = "d6464b8d3035d9944719e6eb50c2ef8cb463eb2c"
+rev = "d9b15d0cf912f5b98ce758bbe9eca23b0acb6b0c"
 
 [[require]]
 name = "SecureMessaging"
 git = "https://github.com/Beneficial-AI-Foundation/secure-messaging.git"
-rev = "5cc3869e0126c69c4816b3c9fe97eaa3f68b3fa0"
+rev = "439f20daec64a088861aaa1ea4578b52d62d294e"
 
 [[lean_lib]]
 name = "SpqrBridge"

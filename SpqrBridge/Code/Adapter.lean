@@ -100,16 +100,17 @@ abbrev fillSpec : OracleSpec (Slice Std.U8) := Slice Std.U8 →ₒ Slice Std.U8
 
 /-- Answer a query `s` with the buffer that `fill_bytes` of the RNG `i` returns on `s`, and update
 the RNG state. -/
-def fillImpl {R : Type} (i : rand_1.rng.Rng R) : QueryImpl fillSpec (StateT R Result) :=
-  fun s rng => do
-    let (rng1, s1) ← i.rand_core_1RngCoreInst.fill_bytes rng s
-    ok (s1, rng1)
+def fillImpl {R : Type} (i : rand_1.rng.Rng R) : QueryImpl fillSpec (StateT R Result) where
+  toFun s rng := do
+      let (rng1, s1) ← i.rand_core_1RngCoreInst.fill_bytes rng s
+      ok (s1, rng1)
 
 /-- Answer a query `s` with `s.length` uniform bytes. -/
 -- ANCHOR: unifImpl
-def unifImpl : QueryImpl fillSpec ProbComp := fun s => do
-  let t ← sampleB s.length
-  return sliceOf t s.property
+def unifImpl : QueryImpl fillSpec ProbComp where
+  toFun s := do
+    let t ← sampleB s.length
+    return sliceOf t s.property
 -- ANCHOR_END: unifImpl
 
 /-! ## One send as a program over the oracle
