@@ -194,7 +194,8 @@ theorem recv_keysSampled_ct1 (σ : BState) (ep : ℕ) (a : Auth) (pk : PK)
     BraidModel.receiveEq]
   rw [codePrims_ct1Size, show 960 = 32 * 30 from rfl, codePrims_decoderNew 30 (by decide) ct1Codec, hca]
   have henc := codePrims_encode (bytesForm 36) (by decide) pk.1.2
-  exact ⟨_, rfl, ⟨hmk, rfl, rfl, rfl, hsa.symm, hwf', rfl, henc.1, henc.2⟩, trivial⟩
+  exact ⟨_, rfl, ⟨hmk, rfl, rfl, rfl, hsa.symm, hwf', rfl, henc.1, henc.2,
+    codePrims_encode_canon (bytesForm 36) _ pk.1.2⟩, trivial⟩
 
 /-- If `σ` is related to a `headerSent` state, the related messages carry a `ct1` chunk at the
 state's epoch and `Chunked.recv` returns `.ok r`, then `σ` accepts `r`. This covers transition
@@ -369,8 +370,12 @@ theorem completeCt2_rel (ep : ℕ) (a : Auth) (hdr : B 64) (es : B 2080) (c1 : B
         fit 32 (Auth.macCt codePrims a ep (c1.1 ++ (fit 128 (codePrims.encaps2 es.1 hdr.1 vec.1)).1)))).1 =
       ct2Encoder codePrims ep a es.1 c1.1 hdr.1 vec.1 := by
     simp only [pairForm, ct2Encoder, fit_of_length hX, fit_of_length hM]
-  rw [e1] at henc
-  exact ⟨hmk, rfl, rfl, rfl, henc.1, henc.2⟩
+  have hcan := codePrims_encode_canon (pairForm 128 32 5 rfl) (L2.ecp 5 (by decide) (by decide)
+    (codecOf (pairForm 128 32 5 rfl)))
+    (fit 128 (codePrims.encaps2 es.1 hdr.1 vec.1),
+      fit 32 (Auth.macCt codePrims a ep (c1.1 ++ (fit 128 (codePrims.encaps2 es.1 hdr.1 vec.1)).1)))
+  rw [e1] at henc hcan
+  exact ⟨hmk, rfl, rfl, rfl, henc.1, henc.2, hcan⟩
 
 /-- `CtSender.recvEk` over `codeParams` accepts `vec` if `codePrims.ekMatches hdr.1 vec.1`, and
 otherwise returns `none`. -/

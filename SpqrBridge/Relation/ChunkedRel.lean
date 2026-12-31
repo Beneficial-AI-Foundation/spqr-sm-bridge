@@ -37,12 +37,24 @@ has strictly increasing abscissae. -/
 def DecWF (K : ℕ) (d : encoding.polynomial.PolyDecoder) : Prop :=
   d.pts_needed.val = 16 * K ∧ encoding.polynomial.PolyDecoder.PointsValid d.pts
 
+/-- The code encoder of the encoder state `es`: `codePrims.encode` of the bytes of
+`codec.ser es.payload`, followed by `es.nextIndex` calls of `codePrims.nextChunk`. It fixes the
+representation of the encoder, `Points` or `Polys`, and the coefficients of its polynomials. -/
+noncomputable def canonEnc {M : Type} {K : ℕ} (codec : L2.Codec M K)
+    (es : EncoderState M L2.Sym) : encoding.polynomial.PolyEncoder :=
+  (fun e => (codePrims.nextChunk e).2)^[es.nextIndex]
+    (codePrims.encode (L2.flatten (codec.ser es.payload)))
+
 /-- For `0 < K ≤ 2¹⁶`, whether the encoder `es` has the payload scheme `L2.ecp K codec`, the code
-encoder `enc` holds `codec.ser es.payload`, and the counter of `enc` is `es.nextIndex mod 2³²`. -/
+encoder `enc` holds `codec.ser es.payload`, the counter of `enc` is `es.nextIndex mod 2³²`, and
+`enc` is `canonEnc codec es`. For `K > 2¹⁵`, `encode_bytes` rejects the `32 · K` payload bytes
+and `codePrims.encode` returns a fixed fallback encoder, so `canonEnc codec es` does not depend on
+the payload when `es.nextIndex = 0`. Then, of two encoder states with different payloads and
+`nextIndex = 0`, at most one is related to its canonical encoder. -/
 def EncRel {M : Type} (K : ℕ) (hK : 0 < K) (hKN : K ≤ 2 ^ 16) (codec : L2.Codec M K)
     (enc : encoding.polynomial.PolyEncoder) (es : EncoderState M L2.Sym) : Prop :=
   es.ecp = L2.ecp K hK hKN codec ∧ L2.EncInv (codec.ser es.payload) enc ∧
-    enc.idx.val = es.nextIndex % 2 ^ 32
+    enc.idx.val = es.nextIndex % 2 ^ 32 ∧ enc = canonEnc codec es
 
 /-- The authenticator that every `Braid` state holds. -/
 def authOf : BState → Auth
