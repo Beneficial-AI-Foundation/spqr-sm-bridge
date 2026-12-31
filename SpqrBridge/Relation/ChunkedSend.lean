@@ -7,7 +7,7 @@ import SpqrBridge.Code.KeyLength
 import SpqrBridge.ErasureCode.NextChunkWrap
 import SpqrBridge.Obligations.CodeBound
 import SpqrBridge.Relation.ChunkedFacts
-import SpqrBridge.Transfer.PotentialTransfer
+import SecureMessaging.SCKA.Correctness.Transfer
 
 /-!
 # The send arms of the relation
@@ -27,6 +27,7 @@ namespace SpqrBridge
 
 open Aeneas Aeneas.Std Result spqr spqr.v1.chunked.states BraidModel
 open ErasureCodePayload.Streaming
+open SCKAScheme (SendRel)
 
 /-- Whether the `BraidModel` and `SPQR.Chunked` payloads have corresponding constructors and, for
 chunk payloads, equal indices and data. -/

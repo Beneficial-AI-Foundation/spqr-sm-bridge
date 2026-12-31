@@ -94,7 +94,7 @@ inductive CodeReach : States → States → List Message → List Message → �
 
 {bpref "bridge_obligations"}[$`\mathsf{BridgeObligations}`] below states its facts on reachable
 states. The step theorems of {ref "relation"}[section 3.5] hold on reachable states, and
-{ref "transfer"}[section 3.6] uses $`\mathsf{CodeReach}` in the invariant
+{ref "code-obligations"}[its last subsection] uses $`\mathsf{CodeReach}` in the invariant
 {bpref "bridge_code_game_inv"}[$`\mathsf{CodeGameInv}`] and in the {bpref "bridge_epoch_bound"}[epoch bound],
 which gives the epoch premise of the step theorems.
 

@@ -43,8 +43,8 @@ tag := "open-work"
   * {bpref "bridge_decoder_sound"}[Proved]
 *
   * Transfer of the bound
-  * This repository
-  * {bpref "bridge_budgeted_transfer"}[Proved], for $`q + 2 < 2^{64}`
+  * secure-messaging #450, and this repository for the obligations of the code
+  * {bpref "bridge_code_correctness"}[Proved], for $`q + 2 < 2^{64}`
 *
   * The extracted [`send`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/d9b15d0cf912f5b98ce758bbe9eca23b0acb6b0c/SrcTranslated/Funs.lean#L10501) with a generator
   * This repository

@@ -15,6 +15,11 @@ includes the theorems that prove `BridgeObligations`:
 - `send_ok` and `recv_ok`
   ([#847](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/pull/847)).
 
+`lakefile.toml` pins `SecureMessaging` at `439f20d` on `main` of secure-messaging. That commit
+includes the correctness transfer
+([#450](https://github.com/Beneficial-AI-Foundation/secure-messaging/pull/450)), which this
+repository applies in `CodeCorrectness.lean`.
+
 `lake exe cache get` fetches the build cache of Mathlib and its dependencies, not of `Spqr`,
 `SecureMessaging` or this repository.
 
@@ -82,7 +87,6 @@ All files are in `SpqrBridge/`. The subfolders group the files by topic, close t
 | `ErasureCode/Interpolation.lean` | the Lagrange interpolation facts that the decoder and the encoder proofs share |
 | `ErasureCode/PolyDecoderSound.lean`, `ErasureCode/PolyEncoderChunk.lean`, `ErasureCode/NextChunkWrap.lean` | the Rust erasure code against the interface of secure-messaging |
 | `Kem/*.lean` | the KEM of the code against the ML-KEM of VCVio, and the correctness error of the KEM |
-| `Transfer/PotentialTransfer.lean`, `Transfer/PotentialTransferSPQR.lean`, `Transfer/BudgetedPotential.lean` | the transfer of the bound |
 
 ## Imports
 

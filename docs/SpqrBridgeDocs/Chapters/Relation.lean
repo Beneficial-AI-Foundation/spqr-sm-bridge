@@ -29,10 +29,11 @@ htmlSplit := .never
 %%%
 
 This section relates the code to [`SPQR.Chunked`](https://github.com/Beneficial-AI-Foundation/secure-messaging/blob/439f20daec64a088861aaa1ea4578b52d62d294e/SecureMessaging/SCKA/SPQR/Chunked.lean#L100), the model of secure-messaging. Its main results
-are the step theorems. On states that a run of the code reaches,
-{bpref "bridge_code_scheme"}[$`\mathsf{codeScheme}`] and [$`\mathsf{smScheme}`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/3454fe5447e44ad054fe8a2cd1268943e20c15e8/SpqrBridge/Code/CodeParams.lean#L219) take the same steps: the initial
-states are related, the sends agree, and the code accepts every message that `SPQR.Chunked`
-accepts.
+are the step theorems. They relate the steps of
+{bpref "bridge_code_scheme"}[$`\mathsf{codeScheme}`] and [$`\mathsf{smScheme}`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/3454fe5447e44ad054fe8a2cd1268943e20c15e8/SpqrBridge/Code/CodeParams.lean#L219) on related states that
+a run of the code reaches, while the epoch that a step increments can grow by one in `u64`: the initial states are related, the sends
+agree, and the code accepts each message of the other party whose counterpart under $`R_M`
+`SPQR.Chunked` accepts. If `SPQR.Chunked` refuses, the step theorems say nothing about the code.
 
 The step theorems need two pieces, and the section builds them in this order. First, `SPQR.Chunked`
 must run over the primitives of the code. The parameters [$`\mathsf{codeParams}`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/3454fe5447e44ad054fe8a2cd1268943e20c15e8/SpqrBridge/Code/CodeParams.lean#L179) give this scheme,
@@ -46,8 +47,8 @@ messages. The step theorems also need the reachable runs
 ::: bridgeRelationMapFigure
 :::
 
-{ref "transfer"}[Section 3.6] states the obligations of the code ({bpref "bridge_code_obligations"}[]), and
-their Lean proof uses the step theorems. On the
+The last subsection proves the obligations of the code ({bpref "bridge_code_obligations"}[]) from
+the step theorems. On the
 {ref "proof"}[map of the proof], this section supplies [`ChunkedRel`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/3454fe5447e44ad054fe8a2cd1268943e20c15e8/SpqrBridge/Relation/ChunkedRel.lean#L93), $`R_A`, $`R_M` and
 $`\mathsf{smScheme}`.
 
@@ -203,8 +204,9 @@ def PayloadRel : MessagePayload → SPQR.Chunked.Payload L2.Sym → Prop
 ```
 ::::
 
-The step theorems below use $`R_A` and $`R_M`. {ref "transfer"}[Section 3.6] lifts them to the relation
-{bpref "bridge_game_rel"}[$`\mathsf{GameRel}`] of game states, with $`R_A` for the states of both parties.
+The step theorems below use $`R_A` and $`R_M`. The relation
+{bpref "bridge_game_rel"}[$`\mathsf{GameRel}`] of {ref "sm-inputs"}[section 3.2] lifts them to game
+states, with $`R_A` for the states of both parties.
 
 # The step theorems
 %%%
@@ -287,5 +289,67 @@ theorem receive_chunked (hB : BridgeObligations) (s : States) (n : ℕ) (st : SM
 ```
 ::::
 
-{bpref "bridge_code_obligations"}[] of {ref "transfer"}[section 3.6] takes its fields *init*, *send* and
-*recv* from these three theorems.
+# The obligations of the code
+%%%
+tag := "code-obligations"
+number := false
+%%%
+
+This subsection proves the obligations of the {bpref "bridge_budgeted_transfer"}[budgeted transfer]
+of {ref "sm-inputs"}[section 3.2] for the code: {bpref "bridge_code_obligations"}[]. The step theorems above hold only on
+the states of a {bpref "bridge_reach"}[reachable run], and only while the epoch that a step
+increments can grow by one in `u64`. The obligations give reachable game states. An invariant
+turns them into reachable runs, and an epoch bound gives the room in `u64`.
+
+:::defTitle "bridge_code_game_inv" "The game invariant of the code"
+:::
+
+::::definition "bridge_code_game_inv" (parent := "bridge_relation") (lean := "SpqrBridge.RecordedAs, SpqrBridge.CodeGameInv, SpqrBridge.codeGameInv_init, SpqrBridge.codeGameInv_pres, SpqrBridge.codeGameInv_of_reachable") (uses := "bridge_reach")
+$`\mathsf{CodeGameInv}\ s` holds if the party states, the recorded messages and the send counters
+of the game state $`s` come from one run of {bpref "bridge_reach"}[$`\mathsf{CodeReach}`].
+
+Every reachable game state of $`\mathsf{codeScheme}` satisfies it. The initial game state
+satisfies it, because both message tables are empty and both counters are zero. Every query keeps
+it. Induction on reachability gives the claim.
+
+:::leanPillCaption "the game invariant of the code"
+:::
+
+```anchor CodeGameInv (project := ".") (module := SpqrBridge.Code.GameInvSteps)
+def CodeGameInv (s : GameState States States (B 32) Message) : Prop :=
+  ∃ mA mB, CodeReach s.stA s.stB mA mB (s.nA + s.nB) ∧
+    RecordedAs s.msgA s.nA mA ∧ RecordedAs s.msgB s.nB mB
+```
+::::
+
+:::defTitle "bridge_epoch_bound" "Epoch bounds within the send budget"
+:::
+
+::::theorem "bridge_epoch_bound" (parent := "bridge_relation") (lean := "SpqrBridge.epoch_bound_strong, SpqrBridge.codeGameInv_epochs") (uses := "bridge_reach, bridge_code_game_inv")
+Let $`n = n_A + n_B` be the number of sends in a game state that satisfies
+{bpref "bridge_code_game_inv"}[$`\mathsf{CodeGameInv}`]. Then each party epoch is at most $`n + 1`,
+and each recorded message epoch is at most $`n`.
+::::
+
+Let $`B = 2^{64} - 2`. Before a send, $`n < B`, so the party epoch plus one is less than $`2^{64}`.
+Before a receive, $`n \le B`, so the epoch of the received message plus one is less than $`2^{64}`.
+Therefore, the transfer allows receives at the budget, but not sends. The `u64` epochs of the code
+and the natural-number epochs of
+[`SPQR.Chunked`](https://github.com/Beneficial-AI-Foundation/secure-messaging/blob/439f20daec64a088861aaa1ea4578b52d62d294e/SecureMessaging/SCKA/SPQR/Chunked.lean#L100)
+differ only at $`2^{64} - 1`, so they agree on every step that the transfer needs.
+
+:::defTitle "bridge_code_obligations" "The code meets the budgeted obligations"
+:::
+
+::::theorem "bridge_code_obligations" (parent := "bridge_relation") (lean := "SpqrBridge.codeBudgetedObligations") (uses := "bridge_budgeted_obligations, bridge_reach, bridge_code_game_inv, bridge_epoch_bound, bridge_init_rel, bridge_send_chunked, bridge_receive_chunked, bridge_obligations")
+Let $`\mathsf{sampleInitKey}` be a distribution on {bpref "bridge_code_scheme"}[$`\mathsf{InitKey}`]. Then
+$`\mathsf{codeScheme}\ \mathsf{sampleInitKey}` meets $`\mathsf{BudgetedTransferObligations}`
+against $`\mathsf{smScheme}\ \mathsf{sampleInitKey}`, with the relation {bpref "bridge_ra"}[$`R_A`]
+for the states of both parties, the relation {bpref "bridge_rm"}[$`R_M`] of messages, and the budget
+$`2^{64} - 2`.
+::::
+
+The field *init* comes from {bpref "bridge_init_rel"}[], the two *send* fields from
+{bpref "bridge_send_chunked"}[] and the two *recv* fields from {bpref "bridge_receive_chunked"}[].
+The invariant gives the reachable run that these theorems need, and the epoch bound gives their
+epoch premises.

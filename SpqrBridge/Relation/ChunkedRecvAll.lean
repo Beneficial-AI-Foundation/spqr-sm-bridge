@@ -26,6 +26,7 @@ namespace SpqrBridge
 
 open Aeneas Aeneas.Std Result spqr spqr.v1.chunked.states BraidModel
 open ErasureCodePayload.Streaming
+open SCKAScheme (RecvRel)
 
 /-- `BraidModel.receive codePrims σ (absMsg msg)` returns a state `σ'` with `ChunkedRel σ' r.state`
 and the key of `r`, and `r.receivingEpoch = msg'.epoch - 1`. -/

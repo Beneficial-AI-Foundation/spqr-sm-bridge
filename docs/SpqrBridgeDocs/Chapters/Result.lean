@@ -49,7 +49,7 @@ The correctness bound on the extracted code.
 :::defTitle "bridge_code_correctness" "Correctness of the extracted code"
 :::
 
-::::theorem "bridge_code_correctness" (parent := "bridge_result") (lean := "SpqrBridge.code_correctness_error_le, SpqrBridge.spqr_potential_ge_one, SpqrBridge.spqr_potential_init") (uses := "bridge_code_scheme, bridge_code_kem, bridge_budgeted_transfer, bridge_code_obligations, bridge_decoder_sound, bridge_code_params")
+::::theorem "bridge_code_correctness" (parent := "bridge_result") (lean := "SpqrBridge.code_correctness_error_le") (uses := "bridge_code_scheme, bridge_code_kem, bridge_budgeted_transfer, bridge_code_obligations, bridge_decoder_sound, bridge_code_params")
 Let $`\mathsf{sampleInitKey}` be any distribution on the {bpref "bridge_code_scheme"}[initial keys]. Let
 $`\adv` be an SCKA correctness adversary. Assume that $`\adv` makes at most $`q` send queries,
 counted over both parties, and that $`q + 2 < 2^{64}`. Then

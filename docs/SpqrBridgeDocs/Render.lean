@@ -34,7 +34,6 @@ def mainResultCss : String := r#"
 [id="--informal-preview-bridge_init_rel--statement"],
 [id="--informal-preview-bridge_send_chunked--statement"],
 [id="--informal-preview-bridge_receive_chunked--statement"],
-[id="--informal-preview-bridge_budgeted_transfer--statement"],
 [id="--informal-preview-bridge_code_obligations--statement"],
 [id="--informal-preview-bridge_rng_scheme_exp--statement"] {
   border: 2px solid #1e6b3a !important;

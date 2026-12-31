@@ -125,7 +125,7 @@ def runProg {R α : Type} (i : rand_1.rng.Rng R) (p : OracleComp fillSpec (Resul
 ```
 ::::
 
-{ref "rng-scheme"}[Section 3.7] states that [$`\mathsf{sendProg}`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/3454fe5447e44ad054fe8a2cd1268943e20c15e8/SpqrBridge/Code/Adapter.lean#L194), run with the `fill_bytes` of an
+{ref "rng-scheme"}[Section 3.6] states that [$`\mathsf{sendProg}`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/3454fe5447e44ad054fe8a2cd1268943e20c15e8/SpqrBridge/Code/Adapter.lean#L194), run with the `fill_bytes` of an
 RNG, gives the extracted `send` after it drops the buffer: $`\mathsf{sendResult}(s)` keeps only the
 second component of the value of $`\mathsf{sendProg}(s)` ({bpref "bridge_send_eq_prog"}[]).
 $`\mathsf{sendProg}` is an [$`\mathsf{OracleComp}`](https://github.com/Verified-zkEVM/VCVio/blob/72d5a06854a24492ca40b65f7c91b65c7023057a/VCVio/OracleComp/OracleComp.lean#L56) of VCVio.
@@ -282,7 +282,7 @@ tag := "correctness-game"
 number := false
 %%%
 
-The correctness game [`SCKAScheme.correctnessExp`](https://github.com/Beneficial-AI-Foundation/secure-messaging/blob/439f20daec64a088861aaa1ea4578b52d62d294e/SecureMessaging/SCKA/Defs.lean#L804) is the node
+The correctness game [`SCKAScheme.correctnessExp`](https://github.com/Beneficial-AI-Foundation/secure-messaging/blob/439f20daec64a088861aaa1ea4578b52d62d294e/SecureMessaging/SCKA/Defs.lean#L813) is the node
 [`scka_correctness`](https://beneficial-ai-foundation.github.io/secure-messaging/Sparse-Continuous-Key-Agreement/SCKA-Definitions/#--informal-preview-scka_correctness--statement)
 of secure-messaging, §3.1 of {Informal.citet SCKA25}[]. $`\mathsf{SendQueryBound}(\adv, q)` holds if the
 adversary makes at most $`q` send queries, counted over both parties. The *correctness error* of a
