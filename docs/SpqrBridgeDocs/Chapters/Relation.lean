@@ -325,7 +325,7 @@ def CodeGameInv (s : GameState States States (B 32) Message) : Prop :=
 :::defTitle "bridge_epoch_bound" "Epoch bounds within the send budget"
 :::
 
-::::theorem "bridge_epoch_bound" (parent := "bridge_relation") (lean := "SpqrBridge.epoch_bound_strong, SpqrBridge.codeGameInv_epochs") (uses := "bridge_reach, bridge_code_game_inv")
+::::theorem "bridge_epoch_bound" (parent := "bridge_relation") (lean := "SpqrBridge.epoch_bound, SpqrBridge.codeGameInv_epochs") (uses := "bridge_reach, bridge_code_game_inv")
 Let $`n = n_A + n_B` be the number of sends in a game state that satisfies
 {bpref "bridge_code_game_inv"}[$`\mathsf{CodeGameInv}`]. Then each party epoch is at most $`n + 1`,
 and each recorded message epoch is at most $`n`.
