@@ -82,7 +82,7 @@ The Lean proof of {bpref "bridge_fips203_correctness"}[] is short. {bpref "bridg
 
 Section 3.1 describes the three machines, and sections 3.2 to 3.5 supply the pieces of the map.
 Section 3.6 explains how the Lean code proves {bpref "bridge_rng_correctness"}[], the bound for a
-generator that meets {bpref "bridge_ideal_rng"}[$`\mathsf{IdealRng}`].
+generator that meets {bpref "bridge_fill_bytes_bridge"}[$`\mathsf{fill\_bytes\_bridge}`].
 
 A green frame marks the main theorems: the theorems of {ref "correctness-bounds"}[section 2.2] and,
 in each section of this chapter that has theorems, the theorems that the section exists to prove.

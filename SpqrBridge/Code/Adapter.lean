@@ -90,20 +90,12 @@ theorem sliceOf_length {n : ℕ} (t : B n) (h : n ≤ Std.Usize.max) : (sliceOf 
 
 /-! ## The RNG as an oracle
 
-The oracle `fillSpec` stands for `fill_bytes`. `fillImpl` answers it with an RNG of the code, and
-`unifImpl` with uniform bytes. -/
+The oracle `fillSpec` stands for `fill_bytes`. `unifImpl` answers it with uniform bytes. -/
 
 /-- The oracle of `fill_bytes`, from a buffer to the filled buffer. -/
 -- ANCHOR: fillSpec
 abbrev fillSpec : OracleSpec (Slice Std.U8) := Slice Std.U8 →ₒ Slice Std.U8
 -- ANCHOR_END: fillSpec
-
-/-- Answer a query `s` with the buffer that `fill_bytes` of the RNG `i` returns on `s`, and update
-the RNG state. -/
-def fillImpl {R : Type} (i : rand_1.rng.Rng R) : QueryImpl fillSpec (StateT R Result) where
-  toFun s rng := do
-      let (rng1, s1) ← i.rand_core_1RngCoreInst.fill_bytes rng s
-      ok (s1, rng1)
 
 /-- Answer a query `s` with `s.length` uniform bytes. -/
 -- ANCHOR: unifImpl
@@ -146,16 +138,6 @@ noncomputable def sendProg (s : States) :
   let b ← sendBuf s
   return (b, sendRest s b)
 -- ANCHOR_END: sendProg
-
-/-- Run `p` with `fillImpl i` from the RNG state `rng`. Return a failure of `fill_bytes` or of the
-result of `p`, and otherwise the value of `p` with the final RNG state. -/
--- ANCHOR: runProg
-def runProg {R α : Type} (i : rand_1.rng.Rng R) (p : OracleComp fillSpec (Result α)) (rng : R) :
-    Result (α × R) := do
-  let (r, rng1) ← (simulateQ (fillImpl i) p).run rng
-  let a ← r
-  ok (a, rng1)
--- ANCHOR_END: runProg
 
 /-! ## One step of the code -/
 

@@ -5,6 +5,7 @@ import SecureMessagingDocs.Visuals.GameBoxes
 import SecureMessagingDocs.Visuals.AnchorPill
 import SpqrBridgeDocs.Visuals.Figures
 import SpqrBridge.Rng.RngScheme
+import SpqrBridge.Rng.Tape
 import SpqrBridge.Fips203Bound
 
 /-! # Blueprint chapter: the code as an SCKA scheme -/
@@ -60,7 +61,7 @@ number := false
 :::defTitle "bridge_send_program" "The send as an oracle program"
 :::
 
-::::definition "bridge_send_program" (parent := "bridge_randomness") (lean := "SpqrBridge.fillSpec, spqr.v1.chunked.states.sendLen, SpqrBridge.sendBuf, spqr.v1.chunked.states.sendRest, SpqrBridge.sendProg, SpqrBridge.runProg")
+::::definition "bridge_send_program" (parent := "bridge_randomness") (lean := "SpqrBridge.fillSpec, spqr.v1.chunked.states.sendLen, SpqrBridge.sendBuf, spqr.v1.chunked.states.sendRest, SpqrBridge.sendProg")
 [$`\mathsf{fillSpec}`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/3454fe5447e44ad054fe8a2cd1268943e20c15e8/SpqrBridge/Code/Adapter.lean#L144) is the oracle specification of [`fill_bytes`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/d9b15d0cf912f5b98ce758bbe9eca23b0acb6b0c/SrcTranslated/Types.lean#L175): a query is a slice of bytes, and the
 answer is a slice of bytes.
 
@@ -108,26 +109,12 @@ noncomputable def sendProg (s : States) :
   return (b, sendRest s b)
 ```
 
-$`\mathsf{runProg}(i, p, \mathit{rng}) \to (x, \mathit{rng}')`: On input an implementation $`i` of `Rng`, an oracle program $`p` and a
-generator $`\mathit{rng}`, run $`p` and answer each query with the `fill_bytes` of $`i`, starting from
-$`\mathit{rng}`. If every call and $`p` itself succeed, output the result $`x` of $`p` and the final
-generator $`\mathit{rng}'`. Otherwise, output the error or the divergence.
-
-:::leanPillCaption "running a program with a generator"
-:::
-
-```anchor runProg (project := ".") (module := SpqrBridge.Code.Adapter)
-def runProg {R α : Type} (i : rand_1.rng.Rng R) (p : OracleComp fillSpec (Result α)) (rng : R) :
-    Result (α × R) := do
-  let (r, rng1) ← (simulateQ (fillImpl i) p).run rng
-  let a ← r
-  ok (a, rng1)
-```
 ::::
 
-{ref "rng-scheme"}[Section 3.6] states that [$`\mathsf{sendProg}`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/blob/3454fe5447e44ad054fe8a2cd1268943e20c15e8/SpqrBridge/Code/Adapter.lean#L194), run with the `fill_bytes` of an
-RNG, gives the extracted `send` after it drops the buffer: $`\mathsf{sendResult}(s)` keeps only the
-second component of the value of $`\mathsf{sendProg}(s)` ({bpref "bridge_send_eq_prog"}[]).
+The extracted `send` has the same shape for every RNG: it makes the call of `fill_bytes` of
+$`\mathsf{sendBuf}(s)` and then computes $`\mathsf{sendRest}(s, b)` on the buffer $`b` that the call returns
+([`send_eq_fill`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/d9b15d0cf912f5b98ce758bbe9eca23b0acb6b0c/Spqr/Specs/Braid/StateMachine/ConstRng.lean#L71), proved in SparsePostQuantumRatchet-verify). {ref "rng-scheme"}[Section 3.7] uses this
+shape.
 $`\mathsf{sendProg}` is an [$`\mathsf{OracleComp}`](https://github.com/Verified-zkEVM/VCVio/blob/72d5a06854a24492ca40b65f7c91b65c7023057a/VCVio/OracleComp/OracleComp.lean#L56) of VCVio.
 
 # Uniform answers (layer 3)
@@ -294,99 +281,146 @@ number := false
 %%%
 
 A generator is a value of a type $`R` with a [`fill_bytes`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/d9b15d0cf912f5b98ce758bbe9eca23b0acb6b0c/SrcTranslated/Types.lean#L175) function. It is not uniform by
-definition. This section defines the assumption {bpref "bridge_ideal_rng"}[$`\mathsf{IdealRng}`] that it
-behaves like {bpref "bridge_uniform_send"}[$`\mathsf{unifImpl}`], and the scheme
+definition. This section defines the assumption
+{bpref "bridge_fill_bytes_bridge"}[$`\mathsf{fill\_bytes\_bridge}`] that its `fill_bytes` fills every
+fixed list of buffers like {bpref "bridge_uniform_send"}[$`\mathsf{unifImpl}`], and the scheme
 {bpref "bridge_rng_scheme"}[$`\mathsf{rngScheme}`], which runs the extracted code with a generator.
 {bpref "bridge_rng_correctness"}[] states the bound for $`\mathsf{rngScheme}`, and the section
 {ref "rng-scheme"}[The scheme with an ideal generator] explains how the Lean code proves it.
 
-:::defTitle "bridge_ideal_rng" "Ideal generator"
+:::defTitle "bridge_fill_bytes_bridge" "Uniform fill_bytes"
 :::
 
-:::::::definition "bridge_ideal_rng" (parent := "bridge_randomness") (lean := "SpqrBridge.ByteBound, SpqrBridge.IdealRng, SpqrBridge.idealRng_tape, SpqrBridge.tapeRng, SpqrBridge.tapeSeed") (uses := "bridge_uniform_send, bridge_send_program")
-$`\mathsf{ByteBound}(p, n)` holds if, on every path of the oracle program $`p`, the queries ask for at
-most $`n` bytes in total.
-
-Let $`i` be an implementation of [`Rng`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/d9b15d0cf912f5b98ce758bbe9eca23b0acb6b0c/SrcTranslated/Types.lean#L182) for a type $`R`, let $`\mathit{seed}` be a distribution on $`R`, and
-let $`n` be a natural number. $`\mathsf{IdealRng}(i, \mathit{seed}, n)` holds if, for every program $`p`
-with $`\mathsf{ByteBound}(p, n)`, the two programs below have the same distribution.
+:::::::definition "bridge_fill_bytes_bridge" (parent := "bridge_randomness") (lean := "SpqrBridge.totalBytes, SpqrBridge.fillBytes, SpqrBridge.uniformFill, SpqrBridge.fill_bytes_bridge") (uses := "bridge_uniform_send")
+Let $`g` be an implementation of [`RngCore`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/d9b15d0cf912f5b98ce758bbe9eca23b0acb6b0c/SrcTranslated/Types.lean#L172) for a type $`R`, let
+$`\mathit{initial}` be a distribution on $`R`, and let $`n` be a natural number. For a list
+$`\mathit{bs}` of buffers, $`\mathsf{totalBytes}(\mathit{bs})` is the number of bytes in $`\mathit{bs}`.
+$`\mathsf{fillBytes}(g, \mathit{rng}, \mathit{bs})` calls `fill_bytes` of $`g` on each buffer of
+$`\mathit{bs}` in order, passes the state that each call returns to the next call, and returns the
+filled buffers. $`\mathsf{uniformFill}(\mathit{bs})` fills each buffer $`b` of $`\mathit{bs}` with
+$`\mathsf{unifImpl}(b)`. $`\mathsf{fill\_bytes\_bridge}(g, \mathit{initial}, n)` holds if, for every
+list $`\mathit{bs}` with $`\mathsf{totalBytes}(\mathit{bs}) \le n`, the two programs below have the same
+distribution.
 
 ::::::gameGrid
-:::::gameCell "\\mathsf{Real}_{i,\\mathit{seed}}(p)" (kind := "pair")
+:::::gameCell "\\mathsf{Real}_{g,\\mathit{initial}}(\\mathit{bs})" (kind := "pair")
 $`\begin{array}{l}
-\mathit{rng} \sample \mathit{seed}; \\
-\Return \mathsf{fst}(\mathsf{runProg}(i, p, \mathit{rng}))
+\mathit{rng} \sample \mathit{initial}; \\
+\Return \mathsf{fillBytes}(g, \mathit{rng}, \mathit{bs})
 \end{array}`
 :::::
-:::::gameCell "\\mathsf{Ideal}(p)" (kind := "pair")
+:::::gameCell "\\mathsf{Ideal}(\\mathit{bs})" (kind := "pair")
 $`\begin{array}{l}
-\textbf{run } p \textbf{ with } \mathsf{unifImpl} \textbf{ to get } x; \\
-\Return x
+\mathit{filled} \sample \mathsf{uniformFill}(\mathit{bs}); \\
+\Return \mathit{filled}
 \end{array}`
 :::::
 ::::::
 
-:::leanPillCaption "bounded byte budget"
+:::leanPillCaption "fill a list of buffers"
 :::
 
-```anchor ByteBound (project := ".") (module := SpqrBridge.Rng.IdealRng)
-def ByteBound {α : Type} (p : OracleComp fillSpec α) (n : ℕ) : Prop :=
-  p.IsQueryBound n (fun s b => s.length ≤ b) (fun s b => b - s.length)
+```anchor fillBytes (project := ".") (module := SpqrBridge.Rng.FillBytes)
+def fillBytes {R : Type} (g : rand_core_1.RngCore R) :
+    R → List (Slice Std.U8) → Result (List (Slice Std.U8))
+  | _, [] => ok []
+  | rng, buffer :: buffers => do
+    let (rng1, bytes) ← g.fill_bytes rng buffer
+    let filled ← fillBytes g rng1 buffers
+    ok (bytes :: filled)
 ```
 
-:::leanPillCaption "ideal generator"
+:::leanPillCaption "fill a list of buffers with uniform bytes"
 :::
 
-```anchor IdealRng (project := ".") (module := SpqrBridge.Rng.IdealRng)
-def IdealRng {R : Type} (i : rand_1.rng.Rng R) (seed : ProbComp R) (n : ℕ) : Prop :=
-  ∀ {α : Type} (p : OracleComp fillSpec (Result α)), ByteBound p n →
-    (do let rng ← seed
-        pure (Prod.fst <$> runProg i p rng)) =ᵈ
-    simulateQ unifImpl p
+```anchor uniformFill (project := ".") (module := SpqrBridge.Rng.FillBytes)
+def uniformFill : List (Slice Std.U8) → ProbComp (List (Slice Std.U8))
+  | [] => pure []
+  | buffer :: buffers => do
+    let bytes ← unifImpl buffer
+    let filled ← uniformFill buffers
+    pure (bytes :: filled)
+```
+
+:::leanPillCaption "uniform fill_bytes"
+:::
+
+```anchor fill_bytes_bridge (project := ".") (module := SpqrBridge.Rng.UniformSend)
+def fill_bytes_bridge {R : Type} (g : rand_core_1.RngCore R) (initial : ProbComp R) (n : ℕ) :
+    Prop :=
+  ∀ buffers, totalBytes buffers ≤ n →
+    (do
+      let rng ← initial
+      pure (fillBytes g rng buffers))
+    =ᵈ
+    (do
+      let filled ← uniformFill buffers
+      pure (ok filled))
 ```
 :::::::
 
-Here $`\mathsf{fst}` keeps the first component of a result pair and passes an error or a
-divergence on. In $`\mathsf{Real}`, $`\mathit{seed}` samples the generator once, and the generator passes through all the
-queries of $`p`. Therefore, $`\mathsf{IdealRng}` is about the joint distribution of the answers.
-$`\mathsf{IdealRng}` also implies that `fill_bytes` does not fail within the budget, because
-$`\mathsf{unifImpl}` never fails.
+The list of buffers is fixed before the first call. So $`\mathsf{fill\_bytes\_bridge}` is about the
+joint distribution of the answers to such a list, and says nothing about the final state of the
+generator. It also implies that `fill_bytes` does not fail on such a list, because
+$`\mathsf{unifImpl}` never fails. The assumption has the form of the assumption on `fill_bytes` in
+[bridging-examples](https://github.com/Beneficial-AI-Foundation/bridging-examples/blob/9aef1d5/BridgingExamples/ByteMask/Oracle/Bridge.lean).
 
-The assumption is satisfiable. Let $`n` be a natural number. Then
-$`\mathsf{IdealRng}(\mathsf{tapeRng}, \mathsf{tapeSeed}(n), n)` holds, where $`\mathsf{tapeSeed}(n)` samples $`n`
-uniform bytes and $`\mathsf{tapeRng}` answers each call of `fill_bytes` with the next bytes of that tape.
+bridging-examples names $`\mathsf{uniformFill}` `Crypto.fillBytes`, because there it applies the
+model of `fill_bytes` in the crypto program of each example. secure-messaging has no model of
+`fill_bytes`: its send draws its coins with `sampleKeygen` and `sampleEncaps1`. So this repository
+defines $`\mathsf{uniformFill}` itself, from $`\mathsf{unifImpl}`.
 
-:::leanPillCaption "an ideal generator exists"
+An earlier version of this repository stated the assumption for adaptive oracle programs, as
+$`\mathsf{IdealRng}`: the program can choose each buffer from the bytes of the earlier answers. The
+two forms are equivalent. $`\mathsf{IdealRng}` and the proof of the equivalence are archived at commit
+[`496c817`](https://github.com/Beneficial-AI-Foundation/spqr-sm-bridge/tree/496c817).
+
+:::defTitle "bridge_fill_bytes_tape" "A generator that meets the assumption"
 :::
 
-```anchor idealRng_tape (project := ".") (module := SpqrBridge.Rng.IdealRng)
-theorem idealRng_tape (n : ℕ) : IdealRng tapeRng (tapeSeed n) n
-```
+::::theorem "bridge_fill_bytes_tape" (parent := "bridge_randomness") (lean := "SpqrBridge.tapeCore, SpqrBridge.tapeSeed, SpqrBridge.fill_bytes_bridge_tape") (uses := "bridge_fill_bytes_bridge")
+Let $`n` be a natural number. Let $`\mathsf{tapeSeed}(n)` sample a tape of $`n` uniform bytes, and let
+$`\mathsf{tapeCore}` answer each call of `fill_bytes` with the next bytes of the tape. Then
+$`\mathsf{fill\_bytes\_bridge}(\mathsf{tapeCore}, \mathsf{tapeSeed}(n), n)` holds.
 
-*Remark* (not proved in Lean). If $`n \ge 1` and $`\mathit{seed}` has fewer than $`256^n` values, no
-generator meets $`\mathsf{IdealRng}(i, \mathit{seed}, n)`. So $`\mathsf{IdealRng}` is an idealization:
-`OsRng` does not meet it ({ref "assumptions"}[section 2.3]).
+:::leanPillCaption "the tape generator fills every list of buffers uniformly"
+:::
+
+```anchor fill_bytes_bridge_tape (project := ".") (module := SpqrBridge.Rng.Tape)
+theorem fill_bytes_bridge_tape (n : ℕ) : fill_bytes_bridge tapeCore (tapeSeed n) n
+```
+::::
+
+So the assumption is satisfiable. The proof is by induction on the list of buffers: the first
+buffer reads a uniform prefix of the tape, and the rest of the tape is uniform and independent of
+it.
+
+*Remark* (not proved in Lean). Let $`1 \le n \le 2^{64} - 1`. If $`\mathit{initial}` has fewer than
+$`256^n` values, no generator meets $`\mathsf{fill\_bytes\_bridge}(g, \mathit{initial}, n)`: the list
+with one buffer of $`n` bytes has $`256^n` results in $`\mathsf{Ideal}`, and at most one result for
+each value of $`\mathit{initial}` in $`\mathsf{Real}`. So the assumption is an idealization: `OsRng`
+does not meet it ({ref "assumptions"}[section 2.3]).
 
 :::defTitle "bridge_rng_scheme" "The scheme with a generator"
 :::
 
 :::::::definition "bridge_rng_scheme" (parent := "bridge_randomness") (lean := "SpqrBridge.rngSendA, SpqrBridge.rngScheme") (uses := "bridge_code_scheme")
 Let $`R` be a type, and let $`i_1` and $`i_2` be implementations of the Rust traits `Rng` and
-[`CryptoRng`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/d9b15d0cf912f5b98ce758bbe9eca23b0acb6b0c/SrcTranslated/Types.lean#L190) for $`R`. Let $`\mathit{seed}` be a distribution on $`R`.
+[`CryptoRng`](https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/blob/d9b15d0cf912f5b98ce758bbe9eca23b0acb6b0c/SrcTranslated/Types.lean#L190) for $`R`. Let $`\mathit{initial}` be a distribution on $`R`.
 
-$`\mathsf{rngSendA}(i_1, i_2, \mathit{seed}, s)`: On input a state $`s`, sample a generator from
-$`\mathit{seed}`, run the extracted `send` from $`s` with it, drop the final generator, and output the
+$`\mathsf{rngSendA}(i_1, i_2, \mathit{initial}, s)`: On input a state $`s`, sample a generator from
+$`\mathit{initial}`, run the extracted `send` from $`s` with it, drop the final generator, and output the
 key, the message, the send epoch and the next state, or $`\bot` if the send fails.
 
-$`\mathsf{rngScheme}(\mathsf{sampleInitKey}, i_1, i_2, \mathit{seed})` is
+$`\mathsf{rngScheme}(\mathsf{sampleInitKey}, i_1, i_2, \mathit{initial})` is
 {bpref "bridge_code_scheme"}[$`\mathsf{codeScheme}(\mathsf{sampleInitKey})`] with the send
-$`\mathsf{rngSendA}(i_1, i_2, \mathit{seed}, \cdot)` for both parties. The leaking sends are those of
+$`\mathsf{rngSendA}(i_1, i_2, \mathit{initial}, \cdot)` for both parties. The leaking sends are those of
 $`\mathsf{codeScheme}`.
 
 ::::::gameGrid
-:::::gameCell "\\mathsf{rngSendA}(i_1, i_2, \\mathit{seed}, s)" (kind := "game")
+:::::gameCell "\\mathsf{rngSendA}(i_1, i_2, \\mathit{initial}, s)" (kind := "game")
 $`\begin{array}{l}
-\mathit{rng} \sample \mathit{seed}; \\
+\mathit{rng} \sample \mathit{initial}; \\
 \Return \mathsf{stepOf}(\mathsf{fst}(\mathsf{States.send}(i_1, i_2, s, \mathit{rng}))) \pcomment{\text{the final } \mathit{rng} \text{ is dropped}}
 \end{array}`
 :::::
@@ -395,24 +429,24 @@ $`\begin{array}{l}
 :::leanPillCaption "one send with a generator"
 :::
 
-```anchor rngSendA (project := ".") (module := SpqrBridge.Rng.IdealRng)
+```anchor rngSendA (project := ".") (module := SpqrBridge.Rng.UniformSend)
 noncomputable def rngSendA {R : Type} (i₁ : rand_1.rng.Rng R) (i₂ : rand_core_1.CryptoRng R)
-    (seed : ProbComp R) (s : States) :
+    (initial : ProbComp R) (s : States) :
     ProbComp (Option (Option (ℕ × B 32) × Message × ℕ × States)) := do
-  let rng ← seed
+  let rng ← initial
   pure (stepOf (Prod.fst <$> States.send i₁ i₂ s rng))
 ```
 
 :::leanPillCaption "the scheme with a generator"
 :::
 
-```anchor rngScheme (project := ".") (module := SpqrBridge.Rng.IdealRng)
+```anchor rngScheme (project := ".") (module := SpqrBridge.Rng.UniformSend)
 noncomputable def rngScheme (sampleInitKey : ProbComp InitKey) {R : Type}
-    (i₁ : rand_1.rng.Rng R) (i₂ : rand_core_1.CryptoRng R) (seed : ProbComp R) :
+    (i₁ : rand_1.rng.Rng R) (i₂ : rand_core_1.CryptoRng R) (initial : ProbComp R) :
     SCKAScheme ProbComp InitKey States States (B 32) Message (Slice Std.U8) :=
   { codeScheme sampleInitKey with
-    sendA := rngSendA i₁ i₂ seed
-    sendB := rngSendA i₁ i₂ seed }
+    sendA := rngSendA i₁ i₂ initial
+    sendB := rngSendA i₁ i₂ initial }
 ```
 :::::::
 
